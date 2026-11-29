@@ -53,6 +53,14 @@ body.ui-off #uib{opacity:.3}
 #cbx{background:#101f2b;border:2px solid var(--ac);border-radius:14px;padding:16px 18px;max-width:min(92vw,380px);text-align:center;max-height:86vh;overflow:auto}
 #ckj{font-size:54px;line-height:1.1;font-weight:800}#cbx b{display:block;font-size:15px;margin:4px 0 8px}#cbx p{margin:5px 0;font-size:13px;line-height:1.45;text-align:left}
 #cbt{display:flex;gap:8px;justify-content:center;margin-top:12px}#cbt button{background:var(--ac);color:#201400;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-weight:700}#cbt button:first-child:not(:last-child){background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.25)}
+#sbk{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 90px);z-index:6;background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:7px 11px;font:inherit;font-weight:600}
+body.ui-off #sbk{display:none!important}
+.sbg{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+.sbs{border:1.5px dashed rgba(255,255,255,.25);border-radius:10px;padding:7px 6px 6px;text-align:center;font-size:11px;line-height:1.3;color:#9fb0bd}
+.sbs.on{border:1.5px solid #b88a4a;background:rgba(255,236,200,.07);color:#f2e6d0}
+.sbh{display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;border:3px solid #c0392b;color:#c0392b;font:700 24px serif;transform:rotate(-8deg);background:rgba(255,255,255,.04)}
+.sbs:not(.on) .sbh{border-color:#4a5663;color:#4a5663}
+.sbse{display:block;margin-top:3px;font-size:12px;letter-spacing:2px}
 #back{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(max(8px,env(safe-area-inset-top)) + 46px);z-index:6;background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:7px 11px;font:inherit;font-weight:600}
 #net{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(max(8px,env(safe-area-inset-top)) + 130px);z-index:5;background:var(--pn);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:4px 8px;max-width:46vw;font-size:11px}
 #net i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:#888;vertical-align:-1px}
@@ -79,6 +87,7 @@ body.ui-off #uib{opacity:.3}
 <div id="info"></div>
 <button id="board">⛵ Pulang ke Pulau Rumah</button>
 <button id="back">⬅ Pulang ke Pulau Rumah</button>
+<button id="sbk">📖 Stempel 0/10</button>
 <div id="net"><i></i><span>Menghubungkan…</span></div>
 <div id="mapp"><div id="mph"><b>🗺 Peta Pulau 3</b><div class="lg"><span><i style="background:#e6d3a1"></i>Pantai</span><span><i style="background:#8fc060"></i>Desa</span><span><i style="background:#c8c0b0"></i>Kuil</span><span><i style="background:#4aa0e0"></i>Air</span><span><i style="background:#d9d2c0"></i>Tangga</span><span><i style="background:#ff3b3b"></i>Kamu</span><span><i style="background:#4ad6ff"></i>Pemain lain</span></div><button id="mpx">✕ Tutup</button></div><div id="mpb"><canvas id="mpc"></canvas><div id="mpl"></div></div></div>
 <div id="gate"><div id="gmsg"></div></div>
@@ -109,6 +118,7 @@ const NET={ok:0,code:'',t:0,n:0};const OT={}; // OT: pemain lain di Pulau 3
 const netEl=document.querySelector('#net span'),netDot=document.querySelector('#net i');
 function netShow(){const n=Date.now();let c='#888',m='Menghubungkan…';
  if(NET.t){if(n-NET.t>12000){c='#e8a800';m='Menunggu koneksi…'}else if(!NET.ok){c='#e04a3a';m='Presence DITOLAK (kode '+NET.code+'). Cek Rules Firebase untuk i=3.'}else{c='#2fc46a';m='Online. '+NET.n+' pemain lain di Pulau 3'}}
+ const nel=document.getElementById('net');if(IS_GM){nel.style.display=''}else{if(NET.t&&NET.ok&&n-NET.t<=12000&&NET.n>0){nel.style.display='block';c='#2fc46a';m=NET.n===1?'1 pemain lain di sini':NET.n+' pemain lain di sini'}else nel.style.display='none'}
  netDot.style.background=c;netEl.textContent=m}
 let lastJ='',lastS=0,pBusy=0,gBusy=0;
 async function presTick(){if(pBusy||document.hidden)return;pBusy=1;try{const tok=await auToken();if(!tok){NET.ok=0;NET.code='token';NET.t=Date.now();pBusy=0;return}
@@ -1061,7 +1071,7 @@ function drawPin(g,camX,camY,t){if(!PIN)return;const px=PIN.x*T-camX,py=PIN.y*T-
 /* ---------- ukuran layar & varian ---------- */
 function resize(){
  DPR=window.devicePixelRatio||1;const cw=innerWidth*DPR,ch=innerHeight*DPR;
- K=Math.max(1,Math.floor(ch/V.H));H=V.H;W=Math.max(Math.round(H*4/3),Math.floor(cw/K));
+ K=Math.max(1,Math.round(ch/V.H));H=Math.max(Math.round(V.H*.7),Math.floor(ch/K));W=Math.max(Math.round(H*4/3),Math.floor(cw/K)); // skala bulat (piksel tetap tajam) tetapi tinggi layar logika mengikuti layar, jadi memenuhi layar tanpa garis hitam
  cv.width=W;cv.height=H;cv.style.width=(W*K/DPR)+'px';cv.style.height=(H*K/DPR)+'px';
 }
 function setVar(k){vkey=k;V=VAR[k];T=V.T;u=T/16;resize()}
@@ -1290,8 +1300,32 @@ function trNext(){return TRN.st==='away'?'Kereta berikutnya tiba sekitar '+Math.
 ACT.ticket={lab:'🎫 Beli tiket',cd:1.4,L:0,run(){sfx('beep');if(!IS_GM){showCard({kj:'🎫',title:'Tiket belum dijual',html:'<p>Jalur Shinkansen ke '+KOTA.name+' belum dibuka.</p><p>Kotanya masih dalam pembangunan. Nantikan ya!</p>',btns:[['Oke',null]]});return}if(TRN.ticket){toast('🎫 Kamu sudah punya tiket. Naik di peron saat kereta berhenti.',3200);return}TRN.ticket=1;setTimeout(()=>sfx('coin'),250);
   showCard({kj:'🎫',title:'Tiket Shinkansen',html:'<p>Shirasuna → '+KOTA.name+'</p><p>Sekali jalan. Naik di peron saat kereta berhenti.</p>'})}};
 ACT.timetable={lab:'🕐 Lihat jadwal',cd:1,L:0,run(){sfx('soft');if(!IS_GM){showCard({kj:'🕐',title:'Jadwal Shinkansen',html:'<p>Stasiun Shirasuna → '+KOTA.name+'</p><p>Belum beroperasi. Kotanya masih dalam pembangunan.</p>',btns:[['Oke',null]]});return}showCard({kj:'🕐',title:'Jadwal Shinkansen',html:'<p>Stasiun Shirasuna → '+KOTA.name+'</p><p>'+trNext()+'</p><p>'+(TRN.ticket?'Tiketmu sudah siap.':'Beli tiket di mesin di samping stasiun.')+'</p>'})}};
-ACT.board={lab:'🚆 Naik Shinkansen',cd:2,L:0,need:()=>TRN.st==='dwell'&&TRN.door>.6&&!RIDE.on,run(){if(!IS_GM){toast('🚆 Shinkansen ke '+KOTA.name+' belum beroperasi.',3000);return}if(!TRN.ticket){bubble('🎫');toast('🎫 Belum ada tiket. Beli dulu di mesin tiket di samping stasiun.',3400);return}rideStart()}};
-function stationTG(){TG.push({k:'ticket',r:[36,24,37,25],reach:1.4});TG.push({k:'timetable',r:[42,24,43,25],reach:1.4});TG.push({k:'board',r:[38,25,47,27],reach:.3})}
+ACT.trainboard={lab:'🚆 Naik Shinkansen',cd:2,L:0,need:()=>TRN.st==='dwell'&&TRN.door>.6&&!RIDE.on,run(){if(!IS_GM){toast('🚆 Shinkansen ke '+KOTA.name+' belum beroperasi.',3000);return}if(!TRN.ticket){bubble('🎫');toast('🎫 Belum ada tiket. Beli dulu di mesin tiket di samping stasiun.',3400);return}rideStart()}};
+function stationTG(){TG.push({k:'ticket',r:[36,24,37,25],reach:1.4});TG.push({k:'timetable',r:[42,24,43,25],reach:1.4});TG.push({k:'trainboard',r:[38,25,47,27],reach:.3})}
+
+/* ===== buku stempel (goshuin): disimpan di perangkat (localStorage), tidak menulis save ===== */
+const STAMPS=[
+ {id:'eki',kj:'駅',nm:'Stasiun Shirasuna',hint:'Lihat jadwal di papan stasiun',ks:['timetable','ticket']},
+ {id:'yu',kj:'湯',nm:'Pemandian kaki',hint:'Rendam kaki di pantai',ks:['ashiyu']},
+ {id:'ike',kj:'池',nm:'Kolam koi',hint:'Beri makan koi di kolam',ks:['koi']},
+ {id:'mura',kj:'村',nm:'Papan desa',hint:'Baca pengumuman di desa',ks:['board']},
+ {id:'yubin',kj:'郵',nm:'Kotak pos',hint:'Buka kotak pos desa',ks:['mailbox']},
+ {id:'jizo',kj:'地',nm:'Jizo',hint:'Rapikan syal patung kecil',ks:['jizo']},
+ {id:'neko',kj:'猫',nm:'Si kucing',hint:'Elus kucing desa',ks:['cat']},
+ {id:'mizu',kj:'水',nm:'Chōzuya',hint:'Basuh tangan di kuil',ks:['chozuya']},
+ {id:'kuji',kj:'籤',nm:'Omikuji',hint:'Kocok omikuji di kuil',ks:['omikuji']},
+ {id:'yashiro',kj:'社',nm:'Kuil',hint:'Berdoa di kotak saisen',ks:['saisen']}];
+const SSY=['🌸','☀','🍁','❄'];let SB={};try{SB=JSON.parse(localStorage.getItem('p3-stamps')||'{}')||{}}catch(e){}
+function sbSave(){try{localStorage.setItem('p3-stamps',JSON.stringify(SB))}catch(e){}}
+function sbCount(){return STAMPS.filter(x=>SB[x.id]).length}
+function updSbBtn(){document.getElementById('sbk').textContent='📖 Stempel '+sbCount()+'/'+STAMPS.length}
+function stampGrant(id){const x=STAMPS.find(q=>q.id===id);if(!x)return;const m=SB[id]|0,bit=1<<SEASON;if(m&bit)return;const first=!m;SB[id]=m|bit;sbSave();updSbBtn();
+ setTimeout(()=>{sfx('coin');toast('🔖 '+(first?'Stempel baru: ':'Cap musim '+SEAS[SEASON].toLowerCase()+': ')+x.kj+' '+x.nm,3800)},700);
+ if(first&&sbCount()===STAMPS.length&&!SB._done){SB._done=1;sbSave();setTimeout(()=>showCard({kj:'📖',title:'Buku stempel lengkap!',html:'<p>Semua tempat di pulau sudah kamu kunjungi. Kembali di tiap musim untuk melengkapi cap musimannya: 🌸 ☀ 🍁 ❄</p>',btns:[['Lihat buku',openBook],['Tutup',null]]}),4600)}}
+function openBook(){sfx('soft');const n=sbCount(),tiles=STAMPS.map(x=>{const m=SB[x.id]|0,on=m>0,ss=[0,1,2,3].map(i=>(m>>i&1)?SSY[i]:'·').join(' ');return '<div class="sbs'+(on?' on':'')+'"><span class="sbh">'+(on?x.kj:'？')+'</span><b style="font-size:12px;margin:4px 0 1px">'+(on?x.nm:'Belum ditemukan')+'</b><div>'+(on?'':x.hint)+'</div><span class="sbse">'+(on?ss:'· · · ·')+'</span></div>'}).join('');
+ showCard({kj:'📖',title:'Buku Stempel · '+n+'/'+STAMPS.length,html:'<p style="text-align:center;margin:0 0 4px">Cap muncul saat kamu berinteraksi dengan tempat-tempat di pulau. Kembali tiap musim untuk cap musimannya.</p><div class="sbg">'+tiles+'</div>',btns:[['Tutup',null]]})}
+STAMPS.forEach(x=>x.ks.forEach(k=>{const a=ACT[k];if(!a||!a.run)return;const o=a.run;a.run=function(){const r=o.apply(this,arguments);try{stampGrant(x.id)}catch(e){}return r}}));
+document.getElementById('sbk').addEventListener('click',()=>{if(!UI.card&&!UI.busy)openBook()});updSbBtn();
 /* perjalanan: pemandangan dari jendela */
 const RIDE={on:0,t:0,D:17,last:0,ck:0};let rideEl=null,rideCv=null,rideG=null;
 function rideBuild(){if(rideEl)return;rideEl=document.createElement('div');rideEl.style.cssText='position:fixed;inset:0;z-index:60;background:#000;opacity:0;transition:opacity .7s;display:none';
