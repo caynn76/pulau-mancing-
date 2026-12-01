@@ -2049,7 +2049,7 @@ function setHTMLraw(){const m=Math.round((S.vm??1)*100),v=Math.round((S.vs??1)*1
  return '<div class="sec">🔊 Suara</div><div class="row"><span>🎵 Musik <b>'+m+'%</b></span>'+r('m',m)+'</div><div class="row"><span>💥 Efek <b>'+v+'%</b></span>'+r('s',v)+'</div><div class="row"><span>🌊 Suara lingkungan <b>'+av+'%</b></span>'+r('a',av)+'</div><div class="row"><span>Bisukan semua</span><button data-mute="1">'+(mute?'Aktifkan':'Bisukan')+'</button></div><div class="sec">🌧 Hujan</div><div class="row">'+seg('crq',[['Mati',0],['Lembut',1],['Normal',2]],RQV())+'</div><p class="hint">Lembut: tetesan lebih sedikit dan samar, suara lebih teredam dan pelan. Mati: tanpa hujan dan suara hujan (petir tetap ada).</p>'
  +'<div class="sec">🧭 Minimap</div><div class="row"><span>Ukuran</span></div><div class="row">'+seg('mms',[['Mati',0],['Kecil',1],['Sedang',2],['Besar',3]],S.mms??2)+'</div><div class="row">'+seg('mmo',[['Solid',0],['Transparan',1]],S.mmo|0)+'</div><p class="hint">Ketuk minimap di layar untuk buka Peta, tahan untuk ciutkan.</p>'
  +'<div class="sec">🖼️ Grafik</div><div class="row">'+seg('gfx',[['Low',0],['Medium',1],['High',2],['Ultra',3],['Max',4],['HD',5]],GFX)+'</div><p class="hint">Low: efek air, bayangan awan, hewan, dan cahaya malam dimatikan (paling ringan). Medium: efek dikurangi separuh. High: semua efek. Max: Ultra + refleksi perahu di air, lens flare, butiran film, riak hujan, dan hujan terlebat (paling berat). Ultra: tambahan sinar matahari, sedikit debu cahaya dan kunang-kunang, pewarnaan sinematik, hujan lebih lebat (butuh HP kuat; otomatis turun kalau FPS drop). HD: semua efek Max ditambah resolusi render 2x (teks, gradasi cahaya, dan butiran film lebih tajam dan halus) serta air dan daratan lebih detail (ombak mulus, riak tipis, kilau lembut, busa pantai bergelombang, rumput halus bergoyang, butir pasir, pasir basah, bayangan pohon lembut), serta karakter dan perahu (bayangan lembut, ombak buritan halus, tali pancing mulus, riak pelampung). Karakter digambar baru secara halus (kepala, topi, baju, tangan, dan kaki beranimasi), sedangkan sprite lain dan rumah dihaluskan otomatis (Scale2x). Paling berat, hanya untuk HP atau PC yang sangat kuat; turunkan ke Max kalau patah-patah.</p>'
- +'<div class="sec">⏱ FPS</div><div class="row">'+seg('fps',[['30',30],['60',60],['90',90],['120',120]],FPS)+'</div><p class="hint">FPS rendah menghemat baterai. 90 dan 120 FPS hanya terasa di layar 90 Hz atau 120 Hz ke atas; di layar 60 Hz tetap berjalan 60. FPS tinggi lebih boros baterai.</p>'+'<div class="sec">🎮 Kontrol</div><div class="row"><span>Ukuran joystick</span></div><div class="row">'+seg('cj',[['Auto',0],['Kecil',96],['Sedang',128],['Besar',160]],S.jsz||0)+'</div><div class="row"><span>Getar (haptic)</span><button data-chap="1">'+(S.hap===0?'Mati':'Nyala')+'</button></div><div class="row"><span>Mode kidal (tukar posisi joystick dan menu)</span><button data-clefty="1">'+(S.lefty?'Nyala':'Mati')+'</button></div><p class="hint">👁 First person: joystick analog = jalan maju/mundur dan geser kiri/kanan. Geser layar = lihat atas, bawah, kiri, kanan.</p><div class="sec">👁 Tampilan</div><div class="row"><span>Kurangi kilatan (petir tidak menyilaukan)</span><button data-cnfl="1">'+(NFL()?'Nyala':'Mati')+'</button></div>'
+ +'<div class="sec">⏱ FPS</div><div class="row">'+seg('fps',[['30',30],['60',60],['90',90],['120',120]],FPS)+'</div><p class="hint">FPS rendah menghemat baterai. 90 dan 120 FPS hanya terasa di layar 90 Hz atau 120 Hz ke atas; di layar 60 Hz tetap berjalan 60. FPS tinggi lebih boros baterai.</p>'+'<div class="sec">🎮 Kontrol</div><div class="row"><span>Ukuran joystick</span></div><div class="row">'+seg('cj',[['Auto',0],['Kecil',96],['Sedang',128],['Besar',160]],S.jsz||0)+'</div><div class="row"><span>Getar (haptic)</span><button data-chap="1">'+(S.hap===0?'Mati':'Nyala')+'</button></div><div class="row"><span>Mode kidal (tukar posisi joystick dan menu)</span><button data-clefty="1">'+(S.lefty?'Nyala':'Mati')+'</button></div>'+(window.gpSetHTML?window.gpSetHTML():'')+'<p class="hint">👁 First person: joystick analog = jalan maju/mundur dan geser kiri/kanan. Geser layar = lihat atas, bawah, kiri, kanan.</p><div class="sec">👁 Tampilan</div><div class="row"><span>Kurangi kilatan (petir tidak menyilaukan)</span><button data-cnfl="1">'+(NFL()?'Nyala':'Mati')+'</button></div>'
  +perfHTML()+rdmHTML()+dataHTML()+gmHTML()+'<div class="bar"><button data-x="1">Tutup</button></div>'}
 const aqFish=i=>S.inv.find(f=>f.id===S.aq[i])||null,fdesc=f=>chip(f)+' '+(f.sz?SZ[f.sz].n+' ':'')+(MUT[f.m].n?MUT[f.m].n+' ':'')+wtxt(f)+' 💎 '+f.v;
 function aqHTML(){S.aq=S.aq.filter(id=>S.inv.some(f=>f.id===id));const cap=aqCap(),nx=aqNext(),rt=aqRate(),pd=aqPend(),bn=aqBonus();if(AQO.bag===undefined&&!S.aq.length)AQO.bag=1;
@@ -4405,6 +4405,7 @@ requestAnimationFrame(loop);
   scr(wx,wy,cw,ch){if(!F)return null;const rx=wx-F.cx,ry=wy-F.cy,d=rx*F.fx+ry*F.fy;if(d<10||d>T*28)return null;const l=rx*F.rx+ry*F.ry,s=F.foc/d;return[(F.W/2+l/d*F.foc)*cw/F.W,(F.hz+F.eye*F.foc/d-17.5*s)*ch/F.H,d>T*18?Math.max(0,1-(d-T*18)/(T*10)):1]},
   active(){return !!evId()&&!fpOff&&!HOME&&!document.getElementById('splash')},
   yaw(){return haveYaw?yaw:Math.atan2(P.fy,P.fx)},
+  look(dx,dy){if(!haveYaw||!F)return;const r=cv.getBoundingClientRect();pdy+=dx*(F.W/Math.max(1,r.width))/F.foc*FP_SENS_X;pdp-=dy*(F.H/Math.max(1,r.height))*FP_SENS_Y;snapTo=null},
   on(){const e=!!evId()&&!fpOff&&!HOME&&!document.getElementById('splash');
    if(e&&!wasOn){wasOn=true;enterT=performance.now();haveYaw=false;tex=null;pOff=0;pdy=0;pdp=0}else if(!e)wasOn=false;return e},
   draw(){try{frame()}catch(e){try{g.restore()}catch(x){}fpOff=true;try{console.error(e);toast('⚠️ Tampilan first person gagal, kembali ke tampilan atas')}catch(x){}}},
@@ -5364,11 +5365,19 @@ window.SEACR={near};
   const rows=[['<kbd>W A S D</kbd> / <kbd>←↑↓→</kbd>','Jalan (tahan <kbd>Shift</kbd> untuk lari)'],['<kbd>Spasi</kbd> / <kbd>Enter</kbd>','Aksi: lempar kail, tarik, bicara (tahan untuk lempar jauh)'],['<kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd>','Ganti joran, ganti umpan, lempar ulang'],['<kbd>1</kbd>–<kbd>4</kbd>','Pilih slot hotbar'],
    ['<kbd>I</kbd> Tas · <kbd>P</kbd> Toko · <kbd>G</kbd> Gacha','Buka menu'],['<kbd>B</kbd> Buku · <kbd>J</kbd> Tugas · <kbd>K</kbd> Skin','Buka menu'],['<kbd>O</kbd> Setelan · <kbd>Y</kbd> Mabar · <kbd>M</kbd> Peta · <kbd>H</kbd> Bantuan','Buka menu'],
    ['<kbd>T</kbd> Chat · <kbd>C</kbd> Emot','Teman'],['<kbd>Z</kbd> Pulang · <kbd>X</kbd> Ke pin · <kbd>F</kbd> Layar penuh','Pintasan'],
-   ['Di dalam menu: <kbd>W A S D</kbd>/<kbd>panah</kbd>','Pindah tombol'],['<kbd>Enter</kbd> / <kbd>Spasi</kbd>','Tekan tombol yang disorot'],['<kbd>Esc</kbd> atau tombol menu yang sama','Tutup menu'],['<kbd>?</kbd> / <kbd>F1</kbd>','Daftar ini']];
+   ['Di dalam menu: <kbd>W A S D</kbd>/<kbd>panah</kbd>','Pindah tombol'],['<kbd>Enter</kbd> / <kbd>Spasi</kbd>','Tekan tombol yang disorot'],['<kbd>Esc</kbd> atau tombol menu yang sama','Tutup menu'],['<kbd>?</kbd> / <kbd>F1</kbd>','Daftar ini']].concat(window.gpHelpRows?window.gpHelpRows():[]);
   o.innerHTML='<div><h3>⌨️ Pintasan keyboard</h3><table>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table><p style="margin:10px 0 0;opacity:.7">Tekan tombol apa saja untuk menutup.</p></div>';
   document.body.appendChild(o);const close=ev=>{if(ev&&ev.type==='keydown'&&(ev.key==='Shift'||ev.key==='Control'||ev.key==='Alt'))return;o.remove();removeEventListener('keydown',close,true);o.removeEventListener('pointerdown',close)};
   setTimeout(()=>{addEventListener('keydown',ev=>{ev.preventDefault();ev.stopImmediatePropagation();close(ev)},{capture:true,once:true});o.addEventListener('pointerdown',close)},60)}
+ // layar dialog NPC (Sosok Misterius, Kak Kerang, Kak Tanya) dan menu joran: Esc menutup, Enter/Spasi menekan tombol utama
+ const OVS=['mysov','sgov','tqov','rodm'];
+ function ovKeys(e){const o=OVS.map($).find(Boolean);if(!o||e.ctrlKey||e.metaKey||e.altKey)return false;
+  const bs=[...o.querySelectorAll('button')].filter(visible),cl=bs.find(b=>/^(tutup|pergi|batal|keluar|nanti|✕|×)/i.test((b.textContent||'').trim())),pr=bs.find(b=>b!==cl),inp=/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName||'');
+  if(e.code==='Escape'){if(cl){e.preventDefault();e.stopImmediatePropagation();cl.click();return true}return false}
+  if(e.code==='Enter'||(e.code==='Space'&&!inp)){if(pr){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)pr.click();return true}}
+  return false}
  addEventListener('keydown',e=>{
+  if(ovKeys(e))return;
   if(splash()||typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.code;
   // --- sedang di dalam panel: navigasi keyboard
@@ -5394,6 +5403,229 @@ window.SEACR={near};
  try{if(!matchMedia('(pointer:coarse)').matches&&!localStorage.getItem('pm-kbtip')){setTimeout(()=>{if(!splash()){localStorage.setItem('pm-kbtip','1');const t=$('toast');if(t){t.textContent='⌨️ Pintasan keyboard: tekan ? untuk daftar (I Tas · P Toko · G Gacha · B Buku)';t.style.display='block';setTimeout(()=>{t.style.display='none'},6000)}}},9000)}}catch(e){}
 })();
 
+</script>
+<script>
+/* ===== Dukungan gamepad (Xbox/PlayStation/Switch Pro, controller Bluetooth/USB) =====
+   Tombol gamepad diteruskan sebagai tombol keyboard yang sudah ada (menu, dialog NPC, panel ikut jalan);
+   stik kiri/D-pad memakai setMove() seperti joystick layar; stik kanan = scroll menu / lihat sekeliling di first person.
+   Default: A aksi · B tutup · X lempar ulang · Y Tas · LB joran · RB umpan · LT/RT slot hotbar · L3 lari · Start Setelan · R3 bantuan
+            Select = Peta; tahan Select + A Toko, B Buku, X Gacha, Y Tugas, LB Skin, RB Mabar, D-pad = slot 1-4
+   Label tombol menyesuaikan jenis controller (Xbox / PlayStation / Nintendo). Tombol bisa diganti dan controller
+   non-standar bisa dikalibrasi di Setelan > Gamepad. Getar controller mengikuti pengaturan Getar (haptic).
+   Joystick dan tombol aksi di layar otomatis disembunyikan saat gamepad dipakai; petunjuk aksi muncul di layar sebagai gantinya. */
+(function(){
+ if(!navigator.getGamepads)return;
+ const $=id=>document.getElementById(id);
+ const DZ=.25,RDZ=.2,NAVT=.55;
+ const DEF={act:0,esc:1,recast:2,bag:3,rod:4,bait:5,slotp:6,slotn:7,run:10,set:9,help:11,map:8};
+ const LAB={act:'Aksi (lempar, tarik, bicara)',esc:'Tutup / Batal',recast:'Lempar ulang',bag:'Tas',rod:'Ganti joran',bait:'Ganti umpan',slotp:'Slot hotbar sebelumnya',slotn:'Slot hotbar berikutnya',run:'Lari',set:'Setelan',help:'Bantuan',map:'Peta (tahan = menu cepat)'};
+ const TYPES={
+  xb:['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','↑','↓','←','→','Xbox'],
+  ps:['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3','↑','↓','←','→','PS'],
+  ns:['B','A','Y','X','L','R','ZL','ZR','−','+','L3','R3','↑','↓','←','→','Home']};
+ const TNAME={xb:'Xbox',ps:'PlayStation',ns:'Nintendo'};
+ const ptype=id=>{id=(id||'').toLowerCase();if(/054c|playstation|dualsense|dualshock|ps4|ps5|sony/.test(id))return 'ps';if(/057e|nintendo|switch|joy-?con|pro controller/.test(id))return 'ns';return 'xb'};
+ let PT='xb';const BN=i=>(TYPES[PT]||TYPES.xb)[i]||('#'+i);
+ const LRN=[0,1,2,3,4,5,6,7,8,9,10,11,16];
+ const CHORD={0:'KeyP',1:'KeyB',2:'KeyG',3:'KeyJ',4:'KeyK',5:'KeyY'};
+ const DIGIT={14:0,12:1,15:2,13:3};
+ const SENS=[['Pelan',.6],['Normal',1],['Cepat',1.6]];
+ const CAL=[['b',0,'tombol BAWAH (A / ✕)'],['b',1,'tombol KANAN (B / ○)'],['b',2,'tombol KIRI (X / □)'],['b',3,'tombol ATAS (Y / △)'],['b',4,'bumper kiri (LB / L1)'],['b',5,'bumper kanan (RB / R1)'],['b',6,'pelatuk kiri (LT / L2)'],['b',7,'pelatuk kanan (RT / R2)'],['b',8,'Select / Back / Share'],['b',9,'Start / Options'],['b',10,'tekan stik kiri (L3)'],['b',11,'tekan stik kanan (R3)'],['b',12,'D-pad ATAS'],['b',13,'D-pad BAWAH'],['b',14,'D-pad KIRI'],['b',15,'D-pad KANAN'],['a',0,'stik KIRI geser ke KANAN'],['a',1,'stik KIRI geser ke BAWAH'],['a',2,'stik KANAN geser ke KANAN'],['a',3,'stik KANAN geser ke BAWAH']];
+ let padIdx=-1,last=performance.now(),prev=[],chordUsed=false,selDown=false,nav={dir:'',t:0,n:0},actHeld=false,wasDrive=false,lastActive=-1e9,lastTouch=-1e9,learn='',learnT=0,rumT=[],cal=null,warned={},hk='',shownConn={};
+ const SS=()=>(typeof S!=='undefined'&&S)||{};
+ const M=()=>{const o=Object.assign({},DEF),u=SS().gpm;if(u)for(const k in DEF){const v=u[k];if(Number.isInteger(v)&&LRN.includes(v))o[k]=v}return o};
+ const persist=()=>{try{save()}catch(e){}};
+ const typing=()=>{const a=document.activeElement;return !!a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&!(a.type==='range'||a.type==='checkbox'||a.type==='button')};
+ const panelOpen=()=>{const p=$('panel');return !!p&&p.style.display==='block'};
+ const overlay=()=>!!($('sgov')||$('tqov')||$('rodm')||$('mysov')||$('kbh'));
+ const splash=()=>!!$('splash');
+ const esc=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+ function key(type,code,extra){const t=document.activeElement||document.body;let k=code;if(code==='Space')k=' ';else if(code.startsWith('Key'))k=code.slice(3).toLowerCase();
+  try{t.dispatchEvent(new KeyboardEvent(type,Object.assign({code:code,key:k,bubbles:true,cancelable:true,composed:true},extra||{})))}catch(e){}}
+ function tap(code){key('keydown',code);key('keyup',code)}
+ function helpKey(){const t=document.activeElement||document.body;['keydown','keyup'].forEach(ty=>{try{t.dispatchEvent(new KeyboardEvent(ty,{code:'Slash',key:'?',bubbles:true,cancelable:true,composed:true}))}catch(e){}})}
+ function say(t){try{if(typeof toast==='function')toast(t)}catch(e){}}
+ const shortId=id=>(id||'').replace(/\(.*$/,'').replace(/^[0-9a-f]{4}-[0-9a-f]{4}-/i,'').trim().slice(0,30)||'Gamepad';
+ /* ---- gaya: sembunyikan kontrol layar + petunjuk aksi ---- */
+ const css=document.createElement('style');css.textContent='body.gp-on #joy,body.gp-on .pad,body.gp-on #act{display:none!important}.gp-learn{outline:2px solid #ffd23f;animation:gpl .6s infinite alternate}@keyframes gpl{to{background:#ffd23f;color:#222}}'
+  +'#gphint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:2147483000;display:none;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:rgba(10,20,30,.84);border:2px solid rgba(255,255,255,.6);color:#fff;font:800 18px/1 "Baloo 2",Nunito,system-ui,sans-serif;pointer-events:none;box-shadow:0 4px 16px rgba(0,0,0,.45);white-space:nowrap;max-width:94vw}'
+  +'#gphint b{display:inline-flex;min-width:30px;height:30px;padding:0 7px;box-sizing:border-box;align-items:center;justify-content:center;border-radius:999px;background:#ffd23f;color:#222;font-size:16px}'
+  +'#gphint[data-s=wait]{border-color:#5aa8ff}#gphint[data-s=bite]{border-color:#ff5a5a;background:rgba(160,20,20,.92);animation:gpb .3s infinite alternate}#gphint[data-s=reel]{border-color:#4cd964}#gphint[data-s=show]{border-color:#ffd23f}'
+  +'#gphint.cal{top:calc(env(safe-area-inset-top,0px) + 14px);bottom:auto;white-space:normal;text-align:center;font-size:16px;line-height:1.25;border-color:#ffd23f}@keyframes gpb{to{transform:translateX(-50%) scale(1.1)}}';
+ document.head.appendChild(css);
+ const hint=document.createElement('div');hint.id='gphint';document.body.appendChild(hint);
+ function setHide(on){try{document.body.classList.toggle('gp-on',!!on&&SS().gpHide!==0)}catch(e){}}
+ function hintUpdate(){
+  let html='',s='',c='';
+  if(cal){const st0=CAL[cal.i];html='<span>🎮 Kalibrasi '+(cal.i+1)+'/'+CAL.length+': '+(cal.ph==='neutral'?'lepas semua tombol…':'tekan / geser <b style="min-width:0;height:auto;padding:2px 8px;font-size:15px">'+esc(st0[2])+'</b>')+'<br><small style="font-weight:600;opacity:.8">Diam 12 detik = lewati · Esc = batal</small></span>';c='cal'}
+  else if(document.body.classList.contains('gp-on')&&!splash()&&!panelOpen()&&!overlay()){
+   const a=$('act'),lab=a?(a.textContent||'').trim():'',sd=(a&&a.dataset.s)||'walk';
+   if(lab&&!(sd==='walk'&&lab==='Lempar')){s=sd;html='<b>'+esc(BN(M().act))+'</b><span>'+esc(lab)+'</span>'}}
+  const k=html+'|'+s+'|'+c;if(k===hk)return;hk=k;
+  if(!html){hint.style.display='none';return}
+  hint.className=c;hint.dataset.s=s;hint.innerHTML=html;hint.style.display='flex'}
+ addEventListener('pointerdown',e=>{if(e.pointerType==='touch'||e.pointerType==='pen'){lastTouch=performance.now();setHide(false)}},true);
+ addEventListener('gamepadconnected',e=>{padIdx=e.gamepad.index;const g=e.gamepad;PT=ptype(g.id);
+  if(!shownConn[g.id]){shownConn[g.id]=1;const m=M(),hasCal=!!(SS().gpcal&&SS().gpcal[g.id]);
+   if(g.mapping!=='standard'&&!hasCal)say('🎮 '+shortId(g.id)+' terdeteksi tapi non-standar. Kalau tombol/stik salah, kalibrasi di Setelan > Gamepad');
+   else say('🎮 '+shortId(g.id)+' ('+TNAME[PT]+') terhubung · tahan '+BN(m.map)+' lalu tekan '+BN(m.help)+' untuk daftar tombol')}});
+ addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===padIdx){padIdx=-1;release();setHide(false);cal=null;say('🎮 Gamepad terputus')}});
+ function release(){if(actHeld){actHeld=false;key('keyup','Space')}if(wasDrive){wasDrive=false;try{setMove(0,0);RUN=0}catch(e){}}}
+ function pick(){const L=navigator.getGamepads();if(!L)return null;let g=L[padIdx];if(g&&g.connected)return g;for(const p of L){if(p&&p.connected){padIdx=p.index;return p}}return null}
+ /* ---- baca controller (dengan kalibrasi bila ada) -> bentuk Standard Mapping ---- */
+ function readPad(g){
+  const cc=(SS().gpcal||{})[g.id];
+  const val=c=>{if(!c)return false;if(c.b!==undefined){const x=g.buttons[c.b];return !!x&&(x.pressed||x.value>.5)}return ((g.axes[c.a]||0)-(c.r||0))*c.s>.6};
+  const pr=[];for(let i=0;i<17;i++){const x=g.buttons[i];pr[i]=(cc&&cc.b&&cc.b[i])?val(cc.b[i]):(!!x&&(x.pressed||x.value>.5))}
+  const ax=[g.axes[0]||0,g.axes[1]||0,g.axes[2]||0,g.axes[3]||0];
+  if(cc&&cc.a)for(let k=0;k<4;k++){const c=cc.a[k];if(c)ax[k]=Math.max(-1,Math.min(1,((g.axes[c.a]||0)-(c.r||0))*c.s))}
+  return{pr,ax}}
+ /* ---- kalibrasi controller non-standar ---- */
+ function calStart(){const g=pick();if(!g){say('🎮 Gamepad belum terdeteksi. Tekan satu tombol di gamepad dulu.');return}
+  cal={i:0,ph:'neutral',t:performance.now()+20000,base0:Array.from(g.axes),b:{},a:[],id:g.id,usedA:{}};hk='';}
+ function calEnd(ok){if(ok){const all=Object.assign({},SS().gpcal||{});all[cal.id]={b:cal.b,a:cal.a};SS().gpcal=all;persist();say('🎮 Kalibrasi selesai dan disimpan')}else say('🎮 Kalibrasi dibatalkan');cal=null;hk='';rerender()}
+ function calFrame(g,n){
+  const step=CAL[cal.i];
+  const btn=Array.from(g.buttons).map(x=>!!x&&(x.pressed||x.value>.5));
+  const dA=Array.from(g.axes).map((v,i)=>v-(cal.base0[i]||0));
+  const neutral=!btn.some(Boolean)&&dA.every(v=>Math.abs(v)<.3);
+  if(cal.ph==='neutral'){if(neutral){cal.ph='input';cal.t=n+12000;hk=''}else if(n>cal.t){calEnd(false)}return}
+  let got=null;
+  if(step[0]==='b'){const used=Object.values(cal.b).filter(x=>x.b!==undefined).map(x=>x.b);const bi=btn.findIndex((v,i)=>v&&!used.includes(i));if(bi>=0)got={b:bi}}
+  if(!got){const ai=dA.findIndex((v,i)=>Math.abs(v)>.6&&!cal.usedA[i]);if(ai>=0)got={a:ai,s:dA[ai]>0?1:-1,r:cal.base0[ai]||0}}
+  if(got){if(step[0]==='b')cal.b[step[1]]=got;else{if(got.b!==undefined)return;cal.a[step[1]]=got}if(got.a!==undefined)cal.usedA[got.a]=1;cal.i++;cal.ph='neutral';cal.t=n+20000;hk='';if(cal.i>=CAL.length)calEnd(true);return}
+  if(n>cal.t){cal.i++;cal.ph='neutral';cal.t=n+20000;hk='';if(cal.i>=CAL.length)calEnd(true)}}
+ /* ---- getar controller: ikut semua getar yang sudah ada di game (gigitan, tarikan, tangkapan) ---- */
+ function rumble(pat){const g=pick();if(!g)return false;const a=g.vibrationActuator;if(!a||!a.playEffect)return false;
+  const seq=typeof pat==='number'?[pat]:Array.isArray(pat)?pat:[];if(!seq.length)return true;rumT.forEach(clearTimeout);rumT=[];let t=0;
+  seq.forEach((d,i)=>{if(i%2===0&&d>0){const dur=Math.min(500,d),w=dur<=25?.25:dur<=60?.45:dur<=110?.65:.9,st=dur<=25?.1:dur<=60?.35:dur<=110?.6:.9;
+   rumT.push(setTimeout(()=>{try{a.playEffect(a.type||'dual-rumble',{startDelay:0,duration:dur,weakMagnitude:w,strongMagnitude:st})}catch(e){}},t))}t+=d});
+  return true}
+ try{const ov=navigator.vibrate?navigator.vibrate.bind(navigator):null;
+  navigator.vibrate=function(p){const r=rumble(p);if(r&&performance.now()-lastActive<20000)return true;return ov?ov(p):r}}catch(e){}
+ /* ---- slot hotbar: geser ke slot ikan berikutnya / sebelumnya (setelah slot terakhir = simpan ikan) ---- */
+ function slotMove(d){try{if(st!=='walk')return;const sl=[];for(let i=0;i<4;i++)sl.push(hotFish(i));
+  let cur=-1;for(let i=0;i<4;i++)if(sl[i]&&sl[i]===held)cur=i;
+  let n=cur;for(let k=0;k<5;k++){n+=d;if(n>3)n=-1;if(n<-1)n=3;if(n===-1||sl[n])break}
+  if(n===-1){if(cur>=0)pickSlot(cur);else say('Hotbar ikan kosong. Ikan baru masuk otomatis.')}else pickSlot(n)}catch(e){}}
+ /* ---- baris bantuan di daftar pintasan (tombol ? / F1) ---- */
+ window.gpHelpRows=function(){const m=M(),n=i=>'<kbd>'+esc(BN(i))+'</kbd>';
+  return [['🎮 <b>Gamepad</b>: stik kiri / D-pad jalan · '+n(m.run)+' lari',n(m.act)+' aksi (tahan = lempar jauh) · '+n(m.esc)+' tutup · '+n(m.recast)+' lempar ulang'],
+   [n(m.rod)+' joran · '+n(m.bait)+' umpan · '+n(m.bag)+' Tas · '+n(m.set)+' Setelan · '+n(m.help)+' bantuan',n(m.slotp)+' / '+n(m.slotn)+' pilih slot hotbar'],
+   [n(m.map)+' = Peta. Tahan '+n(m.map)+' lalu:',n(0)+' Toko · '+n(1)+' Buku · '+n(2)+' Gacha · '+n(3)+' Tugas · '+n(4)+' Skin · '+n(5)+' Mabar · D-pad = slot 1-4'],
+   ['Di menu: stik / D-pad pindah tombol, '+n(m.act)+' tekan, '+n(m.esc)+' tutup','Stik kanan = scroll menu / lihat sekeliling (first person)']]};
+ /* ---- Setelan > Gamepad ---- */
+ window.gpSetHTML=function(){const m=M(),sc=SS().gpSens||1,on=SS().gpHide!==0,g=pick(),cc=g&&SS().gpcal&&SS().gpcal[g.id];
+  let h='<div class="sec">🎮 Gamepad</div><div class="row"><span>Controller: <b>'+(g?esc(shortId(g.id))+' · '+TNAME[PT]+' · '+(g.mapping==='standard'?'standar':'non-standar')+(cc?' · terkalibrasi':''):'belum terdeteksi (tekan satu tombol)')+'</b></span></div>'
+   +'<div class="row"><span>Sembunyikan joystick &amp; tombol aksi saat gamepad dipakai</span><button data-gphide="1">'+(on?'Nyala':'Mati')+'</button></div>'
+   +'<div class="row"><span>Sensitivitas stik kanan (first person)</span></div><div class="row"><div class="seg">'+SENS.map(x=>'<button data-gps="'+x[1]+'"'+(Math.abs(sc-x[1])<.01?' class="on"':'')+'>'+x[0]+'</button>').join('')+'</div></div>'
+   +'<div class="row"><span>Atur tombol (tekan nama aksi, lalu tekan tombol di gamepad)</span></div>';
+  for(const k in DEF){h+='<div class="row"><span>'+LAB[k]+'</span><button data-gpl="'+k+'"'+(learn===k?' class="gp-learn"':'')+'>'+(learn===k?'Tekan tombol…':esc(BN(m[k])))+'</button></div>'}
+  h+='<div class="row"><span>Kembalikan tombol ke bawaan</span><button data-gpreset="1">Reset</button></div>'
+   +'<div class="row"><span>Kalibrasi controller (kalau tombol atau stik salah / tertukar)</span><button data-gpcal="1">Mulai</button></div>'+(cc?'<div class="row"><span>Hapus kalibrasi controller ini</span><button data-gpcalx="1">Hapus</button></div>':'');
+  return h+'<p class="hint">Label tombol mengikuti jenis controller. Getar controller mengikuti pengaturan Getar (haptic) di atas. D-pad dan stik tetap untuk jalan dan navigasi menu. Menu cepat: tahan tombol Peta lalu A = Toko, B = Buku, X = Gacha, Y = Tugas, LB = Skin, RB = Mabar, D-pad = slot 1-4. Kalibrasi: ikuti petunjuk di layar, diam 12 detik untuk melewati tombol yang tidak ada.</p>'};
+ function rerender(){try{const p=$('panel'),y=p.scrollTop;openPanel(shopMode,'set');p.scrollTop=y}catch(e){}}
+ const pn=$('panel');
+ if(pn)pn.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.gpl===undefined&&d.gpreset===undefined&&d.gphide===undefined&&d.gps===undefined&&d.gpcal===undefined&&d.gpcalx===undefined)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  if(d.gphide!==undefined){SS().gpHide=SS().gpHide===0?1:0;persist();setHide(SS().gpHide!==0&&!!pick()&&performance.now()-lastActive<4000)}
+  if(d.gps!==undefined){SS().gpSens=+d.gps;persist()}
+  if(d.gpreset!==undefined){SS().gpm=null;learn='';persist();say('🎮 Tombol dikembalikan ke bawaan')}
+  if(d.gpcalx!==undefined){const all=Object.assign({},SS().gpcal||{}),g=pick();if(g)delete all[g.id];SS().gpcal=all;persist();say('🎮 Kalibrasi dihapus')}
+  if(d.gpcal!==undefined){calStart();return}
+  if(d.gpl!==undefined){if(learn===d.gpl)learn='';else{if(!pick()){say('🎮 Gamepad belum terdeteksi. Tekan satu tombol di gamepad dulu.');return}learn=d.gpl;learnT=performance.now()+8000}}
+  rerender()},true);
+ addEventListener('keydown',e=>{if(e.code==='Escape'){if(cal){e.preventDefault();e.stopImmediatePropagation();calEnd(false)}else if(learn){learn='';rerender()}}},true);
+ /* ---- navigasi menu ---- */
+ function navStep(d){
+  const a=document.activeElement;
+  if(a&&a.tagName==='INPUT'&&a.type==='range'&&(d==='l'||d==='r')){const st=+a.step||1,mn=a.min===''?0:+a.min,mx=a.max===''?100:+a.max,big=Math.max(st,(mx-mn)/20);a.value=Math.max(mn,Math.min(mx,+a.value+(d==='r'?big:-big)));a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}));return}
+  if(a&&a.tagName==='SELECT'){const n=a.selectedIndex+((d==='r'||d==='d')?1:-1);if(n>=0&&n<a.options.length){a.selectedIndex=n;a.dispatchEvent(new Event('input',{bubbles:true}));a.dispatchEvent(new Event('change',{bubbles:true}))}return}
+  tap({u:'ArrowUp',d:'ArrowDown',l:'ArrowLeft',r:'ArrowRight'}[d])}
+ function frame(n){
+  requestAnimationFrame(frame);
+  const dt=Math.min(.05,(n-last)/1000);last=n;
+  try{hintUpdate()}catch(e){}
+  const g=pick();if(!g)return;
+  PT=ptype(g.id);
+  const rd=readPad(g),pr=rd.pr;
+  const m=M(),used=new Set(Object.values(m));
+  const edge=i=>pr[i]&&!prev[i],rel=i=>!pr[i]&&prev[i];
+  const E=a=>edge(m[a]),D=a=>!!pr[m[a]];
+  let lx=rd.ax[0],ly=rd.ax[1],rx=rd.ax[2],ry=rd.ax[3];
+  const lm=Math.hypot(lx,ly),rm=Math.hypot(rx,ry);
+  if(lm<DZ){lx=0;ly=0}else{const k=(lm-DZ)/(1-DZ)/lm;lx*=k;ly*=k}
+  if(rm<RDZ){rx=0;ry=0}else{const k=(rm-RDZ)/(1-RDZ)/rm;rx*=k;ry*=k}
+  const dpx=(pr[15]?1:0)-(pr[14]?1:0),dpy=(pr[13]?1:0)-(pr[12]?1:0);
+  const any=pr.some(Boolean)||lm>DZ||rm>RDZ;
+  if(cal){release();calFrame(g,n);prev=pr;return}
+  if(any){lastActive=n;try{idleT=performance.now()}catch(e){}if(!splash()&&n-lastTouch>8000)setHide(true)}
+  if(learn){
+   if(n>learnT){learn='';rerender()}
+   else{for(const i of LRN){if(edge(i)){const cur=M(),old=cur[learn],other=Object.keys(cur).find(k=>k!==learn&&cur[k]===i);const u=Object.assign({},SS().gpm||{});u[learn]=i;if(other)u[other]=old;SS().gpm=u;persist();say('🎮 '+LAB[learn]+' = '+BN(i)+(other?' (tombol '+LAB[other]+' dipindah ke '+BN(old)+')':''));learn='';rerender();break}}}
+   release();prev=pr;return}
+  const sp=splash(),ov=overlay(),pan=panelOpen()&&!ov,txt=typing();
+  const SEL=m.map,actX=!used.has(7);
+  const aDown=D('act')||(actX&&pr[7]),aEdge=E('act')||(actX&&edge(7));
+  if(edge(SEL)){selDown=true;chordUsed=false}
+  if(selDown&&!sp&&!ov&&!txt){
+   for(const i in CHORD){if(+i===SEL)continue;if(edge(+i)){chordUsed=true;if(panelOpen())$('panel').style.display='none';tap(CHORD[i])}}
+   for(const i in DIGIT){if(+i===SEL)continue;if(edge(+i)){chordUsed=true;try{if(st==='walk')pickSlot(DIGIT[i])}catch(e){}}}
+   if(SEL!==11&&edge(11)){chordUsed=true;helpKey()}
+  }
+  if(rel(SEL)){selDown=false;if(!chordUsed&&!sp&&!txt){if(panelOpen())$('panel').style.display='none';else tap('KeyM')}chordUsed=false}
+  const chord=selDown;
+  if((sp||txt)&&!ov){
+   if(aEdge)tap('Enter');
+   if(E('esc'))tap('Escape');
+  }
+  if(pan||ov){
+   let d='';if(Math.abs(lx)>NAVT||Math.abs(ly)>NAVT){d=Math.abs(lx)>Math.abs(ly)?(lx>0?'r':'l'):(ly>0?'d':'u')}else if(dpx||dpy){d=dpx?(dpx>0?'r':'l'):(dpy>0?'d':'u')}
+   if(!d){nav.dir='';nav.n=0}
+   else if(d!==nav.dir){nav.dir=d;nav.t=n+380;nav.n=0;navStep(d)}
+   else if(n>nav.t){nav.t=n+(nav.n<4?150:90);nav.n++;navStep(d)}
+   if(pan){const p=$('panel');if(p&&Math.abs(ry)>.05)p.scrollBy(0,ry*dt*900)}
+   if(!chord){
+    if(aEdge)tap('Enter');
+    if(E('esc'))tap('Escape');
+    if(E('set')&&panelOpen())$('panel').style.display='none';
+   }
+  }
+  if(!sp&&!ov&&!txt&&!pan){
+   nav.dir='';
+   if(!chord){
+    if(aDown&&!actHeld){actHeld=true;key('keydown','Space')}
+    else if(!aDown&&actHeld){actHeld=false;key('keyup','Space')}
+    if(E('esc'))tap('Escape');
+    if(E('recast'))tap('KeyR');
+    if(E('bag'))tap('KeyI');
+    if(E('rod'))tap('KeyQ');
+    if(E('bait'))tap('KeyE');
+    if(E('set'))tap('KeyO');
+    if(E('help'))helpKey();
+    if(E('slotp'))slotMove(-1);
+    if(E('slotn'))slotMove(1);
+   }else if(actHeld){actHeld=false;key('keyup','Space')}
+   let mx=lx,my=ly,mm=Math.hypot(mx,my);
+   if(dpx||dpy){mx=dpx;my=dpy;mm=Math.hypot(mx,my)}
+   if(chord){mx=0;my=0;mm=0}
+   const fp=!!(window.FPV&&FPV.active&&FPV.active());
+   if(mm>.01){
+    try{setMove(mx,my);RUN=((mm>=.92&&!(dpx||dpy)&&lm>=.97)||D('run'))?1:0;window.__jm=1}catch(e){}
+    wasDrive=true;
+   }else if(wasDrive){wasDrive=false;try{setMove(0,0);RUN=0}catch(e){}}
+   if(fp&&(rx||ry)&&FPV.look){const k=SS().gpSens||1;FPV.look(rx*Math.abs(rx)*820*dt*k,ry*Math.abs(ry)*520*dt*k)}
+  }else{
+   if(actHeld){actHeld=false;key('keyup','Space')}
+   if(wasDrive){wasDrive=false;try{setMove(0,0);RUN=0}catch(e){}}
+  }
+  prev=pr;
+ }
+ requestAnimationFrame(frame);
+ addEventListener('blur',release);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)release()});
+})();
 </script>
 </body>
 </html>

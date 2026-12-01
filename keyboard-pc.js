@@ -35,7 +35,15 @@
   o.innerHTML='<div><h3>⌨️ Pintasan keyboard</h3><table>'+rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</table><p style="margin:10px 0 0;opacity:.7">Tekan tombol apa saja untuk menutup.</p></div>';
   document.body.appendChild(o);const close=ev=>{if(ev&&ev.type==='keydown'&&(ev.key==='Shift'||ev.key==='Control'||ev.key==='Alt'))return;o.remove();removeEventListener('keydown',close,true);o.removeEventListener('pointerdown',close)};
   setTimeout(()=>{addEventListener('keydown',ev=>{ev.preventDefault();ev.stopImmediatePropagation();close(ev)},{capture:true,once:true});o.addEventListener('pointerdown',close)},60)}
+ // layar dialog NPC (Sosok Misterius, Kak Kerang, Kak Tanya) dan menu joran: Esc menutup, Enter/Spasi menekan tombol utama
+ const OVS=['mysov','sgov','tqov','rodm'];
+ function ovKeys(e){const o=OVS.map($).find(Boolean);if(!o||e.ctrlKey||e.metaKey||e.altKey)return false;
+  const bs=[...o.querySelectorAll('button')].filter(visible),cl=bs.find(b=>/^(tutup|pergi|batal|keluar|nanti|✕|×)/i.test((b.textContent||'').trim())),pr=bs.find(b=>b!==cl),inp=/^(INPUT|TEXTAREA)$/.test((e.target||{}).tagName||'');
+  if(e.code==='Escape'){if(cl){e.preventDefault();e.stopImmediatePropagation();cl.click();return true}return false}
+  if(e.code==='Enter'||(e.code==='Space'&&!inp)){if(pr){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)pr.click();return true}}
+  return false}
  addEventListener('keydown',e=>{
+  if(ovKeys(e))return;
   if(splash()||typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.code;
   // --- sedang di dalam panel: navigasi keyboard
