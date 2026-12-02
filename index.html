@@ -537,6 +537,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
 #splash .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#ff7a4d);border-radius:99px;animation:spl-load 1s ease-out forwards}
 #spl-go{position:relative;appearance:none;border:0;cursor:pointer;font:800 clamp(16px,4.4vw,20px)/1 "Baloo 2",Nunito,system-ui,sans-serif;color:#fff;background:linear-gradient(#ff8a5c,#e4572e);padding:14px 38px;border-radius:999px;box-shadow:0 5px 0 #a8391a,0 10px 20px rgba(0,0,0,.35);opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s,box-shadow .1s;pointer-events:none}
 #splash.ready #spl-go{opacity:1;transform:none;pointer-events:auto;animation:spl-pulse 1.6s ease-in-out infinite}
+#spl-p3{position:relative;appearance:none;border:0;cursor:pointer;font:800 clamp(14px,3.8vw,17px)/1 "Baloo 2",Nunito,system-ui,sans-serif;color:#fff;background:linear-gradient(#4aa3df,#2a6fa8);padding:11px 28px;border-radius:999px;box-shadow:0 4px 0 #1b4c75,0 8px 16px rgba(0,0,0,.35);opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s,box-shadow .1s;pointer-events:none;display:none}
+#splash.ready #spl-p3{opacity:1;transform:none;pointer-events:auto}
+#spl-p3:active{transform:translateY(3px);box-shadow:0 1px 0 #1b4c75,0 4px 8px rgba(0,0,0,.35)}
 #spl-login{position:relative;display:none;flex-direction:column;gap:8px;width:min(280px,80vw)}
 #spl-login input{font:600 16px system-ui,sans-serif;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.45);background:rgba(8,20,34,.55);color:#fff;outline:none;box-sizing:border-box;width:100%}
 #spl-login input::placeholder{color:rgba(255,255,255,.55)}
@@ -641,6 +644,18 @@ button:active{transform:scale(.95);filter:brightness(1.08)}
 #menu button{border-radius:16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 #card{border-radius:18px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid var(--line);background:linear-gradient(160deg,color-mix(in srgb,var(--card) 94%,transparent),color-mix(in srgb,var(--bg) 92%,transparent));animation:cardin .28s cubic-bezier(.2,1.1,.3,1)}
 @keyframes cardin{from{transform:translateY(14px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+/* animasi kotak info ikan: masuk membal, isi muncul berurutan, keluar memudar */
+#card.cin{animation:cardIn2 .5s cubic-bezier(.2,.9,.25,1) both}
+#card.cout{animation:cardOut2 .22s ease-in both;pointer-events:none}
+@keyframes cardIn2{0%{opacity:0;transform:translate(-50%,-40%) scale(.7)}55%{opacity:1;transform:translate(-50%,-52%) scale(1.05)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes cardOut2{to{opacity:0;transform:translate(-50%,-56%) scale(.92)}}
+#card.cin #fc{animation:fcPop .6s .1s cubic-bezier(.2,1.3,.3,1) both}
+#card.cin #kn,#card.cin #kr,#card.cin #kw,#card.cin #kp,#card.cin #kx{animation:kUp .35s ease-out both}
+#card.cin #kn{animation-delay:.18s}#card.cin #kr{animation-delay:.26s}#card.cin #kw{animation-delay:.34s}#card.cin #kp{animation-delay:.42s}#card.cin #kx{animation-delay:.5s}
+#card.cin #kx u{animation:kBar .8s .6s ease-out both}
+@keyframes fcPop{0%{opacity:0;transform:scale(.3) rotate(-8deg)}100%{opacity:1;transform:none}}
+@keyframes kUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes kBar{from{width:0}}
 #mm{display:block;width:100%;height:auto;margin:8px 0;border-radius:18px;border:2px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35),0 0 0 4px var(--glow)}
 ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:var(--line);border-radius:6px}
 </style>
@@ -653,6 +668,7 @@ button:active{transform:scale(.95);filter:brightness(1.08)}
 <div id="spl-login"><input id="spl-u" placeholder="Username (3-14, huruf/angka/_)" maxlength="14" autocomplete="username" autocapitalize="off" spellcheck="false"><input id="spl-p" type="password" placeholder="Password (min 6)" autocomplete="current-password"><div class="r"><button id="spl-bl" type="button">Masuk</button><button id="spl-br" type="button" class="b2">Daftar</button></div></div>
 <div id="spl-msg"></div>
 <button id="spl-go" type="button">▶ MULAI</button>
+<button id="spl-p3" type="button">🗾 Mulai ke Pulau 3</button>
 <label><input type="checkbox" id="spl-fs" checked> Layar penuh</label>
 <div class="ver">v37 · Bisa dimainkan offline</div></div>
 <main>
@@ -1389,7 +1405,9 @@ const walkable=(x,y)=>sail?((x>=0&&y>=0&&x<MW&&y<MH)?(M[y][x]===0||M[y][x]===5||
 function setMove(dx,dy){window.__rawMv=[dx,dy];const d=Math.hypot(dx,dy);if(OCAP.on){if(d<.01)return;OCAP.stop(1)}if(d<.01){dir=null;mvx=0;mvy=0;RUN=0;return}if(window.FPV&&FPV.active()){const yw=FPV.yaw(),c=Math.cos(yw),sn=Math.sin(yw);mvx=(-dy*c-dx*sn)/d;mvy=(-dy*sn+dx*c)/d}else{const a=Math.round(Math.atan2(dy,dx)/(Math.PI/8))*(Math.PI/8);mvx=Math.cos(a);mvy=Math.sin(a)}if(Math.abs(mvx)<1e-6)mvx=0;if(Math.abs(mvy)<1e-6)mvy=0;dir=Math.abs(mvx)>=Math.abs(mvy)?(mvx>0?'r':'l'):(mvy>0?'d':'u')}
 let BKt=0;const bk=(nx,ny)=>{if(!sail)return false;for(const k in GH){const g=GH[k];if(!g||!g.sl)continue;const dn=Math.hypot((nx-g.vx)/1.1,(ny-g.vy)/.7);if(dn<1&&dn<Math.hypot((P.vx-g.vx)/1.1,(P.vy-g.vy)/.7)){if(performance.now()-BKt>600){BKt=performance.now();try{snd(140,.07,'triangle');vib(15)}catch(e){}}return true}}return false};
 const frOK=(x,y)=>{const hx=.27,t=y-.3,u=y+.4;return walkable(Math.round(x-hx),Math.round(t))&&walkable(Math.round(x+hx),Math.round(t))&&walkable(Math.round(x-hx),Math.round(u))&&walkable(Math.round(x+hx),Math.round(u))};
-function hideCard(){$('card').style.display='none'}
+let cardT=0;
+function hideCard(){const c=$('card');if(c.style.display!=='block'||c.classList.contains('cout'))return;c.classList.remove('cin');c.classList.add('cout');clearTimeout(cardT);cardT=setTimeout(()=>{c.style.display='none';c.classList.remove('cout')},230)}
+function cardShow(){const c=$('card');clearTimeout(cardT);c.classList.remove('cout','cin');c.style.display='block';void c.offsetWidth;c.classList.add('cin')}
 let fin=0,hold=false,RUN=0,RUNK=0;var CHG={on:false,t0:0,p:0,ov:0,go:false,perf:false,lo:0,pf:false},CHGN=0;const CHG_UP=1.1,CHG_TOP=.3,CHG_DN=1.1,CHG_PF=.9;
 const RQV=()=>S.rq===undefined?1:S.rq,RQF=()=>[0,.35,1][RQV()]??.35,RQS=()=>[0,.4,1][RQV()]??.4,RQC=()=>RQV()===2?'rgba(205,230,255,.65)':'rgba(205,230,255,.26)';
 const PT=[];let BV=.4,SB=0,DBT=null;const BOAT_V=3.4;let held=null,sail=false,shake=0,camX=0,camY=0,NT=.5,wx=0,wxT=40,flash=0,zbs='';const RN=[];
@@ -1595,7 +1613,7 @@ function act(){
    const xp=Math.max(1,Math.round(2*EXPB[fish.r]*.6*Math.sqrt(MUT[fish.m].x)*(1+S.sk[4]*.06)));S.exp+=xp;let up=false;while(S.exp>=need(S.lvl)){S.exp-=need(S.lvl);S.lvl++;S.sp++;S.spt++;up=true}
    const an=chk();save();card=fish;st='show';show=3;if(fish.sz){toast('🐋 '+SZ[fish.sz].n+' x'+SZ[fish.sz].x+'!');if(fish.sz>=2)shake=.5;if(fish.sz>=3){for(let i=0;i<8;i++)snd(523*Math.pow(1.19,i),.18,'square',.1+i*.08);burst(P.vx*T+8,P.vy*T,50,'#ffd23f',140);vib([100,50,100,50,200])}}burst(P.vx*T+8,P.vy*T,6+fish.r*8,RARF(fish).c,70+fish.r*15);if(up)burst(P.vx*T+8,P.vy*T,30,'#ffd23f',110);if(fish.r>=3)shake=.4;rareFx(fish);
    const R=RARF(fish),mu=MUT[fish.m];say('Dapat '+fname(fish)+' ('+R.n+')! +'+xp+' EXP, nilai '+fish.v+' gem.'+(nw?' Baru di buku ikan!':'')+(up?' LEVEL UP! Lv '+S.lvl+', +1 skill point':'')+an);
-   $('card').style.display='block';$('card').style.borderColor=R.c;$('card').style.boxShadow='0 0 18px '+R.c;
+   cardShow();$('card').style.borderColor=R.c;$('card').style.boxShadow='0 0 18px '+R.c;
    $('kn').textContent=fname(fish);$('kr').textContent=R.n+' · '+odds(SP.find(s=>s.n===fish.n).w,SPZ[fish.z])+(mu.n?' · x'+mu.x:'')+(fish.sz?' · '+SZ[fish.sz].n+' x'+SZ[fish.sz].x:'')+(nw?'  ★ BARU':'');$('kr').style.color=R.c;cardFx(fish,R);$('kw').textContent=wtxt(fish);$('kp').textContent='💎 '+fish.v+(streak>=3?'  🔥x'+streak:'')+(up?'  LEVEL UP!':'');$('kx').innerHTML='Lv '+S.lvl+' · +'+xp+' EXP<i><u style="width:'+Math.min(100,S.exp/need(S.lvl)*100)+'%"></u></i>';
    for(let i=0;i<fish.r+3;i++)snd(440*Math.pow(1.26,i),.14,'square',i*.09);if(up)for(let i=0;i<4;i++)snd(523*Math.pow(1.26,i),.14,'triangle',.9+i*.1)
   }else{st='walk';streak=0;vib(80);nz(.3,800,.7,.06,0,'lowpass',200);say('Ikan lepas. Streak putus. Coba lagi.');snd(160,.25,'sawtooth')}
@@ -3621,7 +3639,7 @@ requestAnimationFrame(loop);
  try{const d=JSON.parse(localStorage.getItem('pulau-mancing')||'null');if(d&&Array.isArray(d.inv)&&((d.tot|0)>0||(d.lvl|0)>1||(d.earn|0)>0)){go.textContent='▶ LANJUTKAN';inf.textContent='Lv '+(d.lvl||1)+'  ·  💎 '+Math.round(d.gems||0).toLocaleString('id-ID')}else inf.textContent='Petualangan baru menunggu'}catch(e){inf.textContent='Petualangan baru menunggu'}
  setTimeout(()=>sp.classList.add('ready'),1000);
  const lg=document.getElementById('spl-login'),who=document.getElementById('spl-who'),un=document.getElementById('spl-u'),pw=document.getElementById('spl-p'),bl=document.getElementById('spl-bl'),br=document.getElementById('spl-br'),msg=document.getElementById('spl-msg');
- let ok2=false;const ui=()=>{const ok=!!AU;lg.style.display=ok?'none':'flex';who.style.display=ok?'block':'none';go.style.display=(ok&&ok2)?'':'none';who.textContent='';if(ok){who.append('Masuk sebagai ');const b=document.createElement('b');b.textContent=AU.u;who.appendChild(b);const a=document.createElement('a');a.textContent='Ganti akun';a.onclick=()=>{auOut();ok2=false;msg.textContent='';ui()};who.appendChild(a)}};
+ let ok2=false;const ui=()=>{const ok=!!AU;lg.style.display=ok?'none':'flex';who.style.display=ok?'block':'none';go.style.display=(ok&&ok2)?'':'none';p3b.style.display=(ok&&ok2)?'block':'none';who.textContent='';if(ok){who.append('Masuk sebagai ');const b=document.createElement('b');b.textContent=AU.u;who.appendChild(b);const a=document.createElement('a');a.textContent='Ganti akun';a.onclick=()=>{auOut();ok2=false;msg.textContent='';ui()};who.appendChild(a)}};
  const doLogin=async reg=>{const u=un.value.trim(),p=pw.value;msg.textContent='Memproses...';bl.disabled=br.disabled=true;const e=await auSign(reg,u,p);bl.disabled=br.disabled=false;if(e){msg.textContent=e;return}pw.value='';ok2=false;ui();msg.textContent='☁️ Memeriksa progres cloud...';try{await cloudResolve()}catch(x){}ok2=true;msg.textContent='';ui();try{if(window.aqSync)window.aqSync()}catch(x){}};
  bl.onclick=()=>doLogin(false);br.onclick=()=>doLogin(true);
  pw.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doLogin(false)}});
@@ -3633,6 +3651,15 @@ requestAnimationFrame(loop);
   if(fc.checked)fsOn();else lk();try{if(typeof snd==='function')snd(660,.08,'triangle'),snd(990,.12,'triangle',.08)}catch(e){}
   sp.classList.add('out');setTimeout(()=>sp.remove(),600)};
  go.addEventListener('click',start);
+ /* Lobby: langsung berlayar ke Pulau 3 tanpa lewat Pulau Rumah. Perlu login + save (pulau3.html membacanya); save ditulis dulu di sini. */
+ p3b.addEventListener('click',()=>{if(!AU||!ok2||p3b.dataset.go||sp.classList.contains('out')||!sp.classList.contains('ready'))return;
+  try{save()}catch(e){}try{window.cloudSync()}catch(e){}
+  try{const d=JSON.parse(localStorage.getItem('pulau-mancing')||'null');if(!d||!Array.isArray(d.inv)){msg.textContent='Data game belum siap, coba lagi sebentar lagi.';return}}catch(e){msg.textContent='Data game belum siap, coba lagi sebentar lagi.';return}
+  p3b.dataset.go=1;try{localStorage.setItem('pm-fs',fc.checked?'1':'0')}catch(e){}
+  if(fc.checked)fsOn();else lk();try{if(typeof snd==='function')snd(660,.08,'triangle'),snd(990,.12,'triangle',.08)}catch(e){}
+  const o=document.createElement('div');o.id='p3ld';o.style.cssText='position:fixed;inset:0;z-index:99;background:linear-gradient(#0b2a45,#07182a);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#eaf2f7;font:600 16px system-ui,sans-serif;opacity:0;transition:opacity .35s';o.innerHTML='<div style="font-size:46px">\u26f5</div>Berlayar ke Pulau 3\u2026';document.body.appendChild(o);requestAnimationFrame(()=>{o.style.opacity=1});
+  setTimeout(()=>{location.href='pulau3.html'},450)});
+ addEventListener('pageshow',e=>{if(e.persisted){delete p3b.dataset.go;const o=document.getElementById('p3ld');if(o)o.remove()}});
  /* pulang dari Pulau 3: lewati layar awal (login tetap dipakai) */
  try{if(sessionStorage.getItem('pm-from3')==='1'){sessionStorage.removeItem('pm-from3');let n=0;const iv=setInterval(()=>{if(!document.getElementById('splash')||++n>100){clearInterval(iv);return}start()},100)}}catch(e){}
  addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&document.getElementById('splash')&&!/^(INPUT|TEXTAREA)$/.test((e.target&&e.target.tagName)||'')){e.preventDefault();start()}});
