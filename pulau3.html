@@ -118,6 +118,7 @@ body.photo #chb,body.photo #mcb,body.photo #vcp,body.photo #chp,body.photo #rcb,
 /* ===== v2: tombol roda gigi (bar GM) + tombol ⋯ (chat, mic, emoji, foto, sembunyikan UI) ===== */
 body.gearon #sbk{display:none!important}
 #fjoy{position:fixed;display:none;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);z-index:5;pointer-events:none}
+#fjoy.run{border-color:var(--ac);background:rgba(255,210,63,.14)}#fjoy.run #fknob{background:var(--ac)}
 #fknob{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.4);border:2px solid rgba(255,255,255,.65)}
 body.fpv #joy{opacity:.12;pointer-events:none}
 #mmw,#sbk,#pill,#info,#net,#gear,#more{transition:opacity .25s}
@@ -999,7 +1000,7 @@ function step(dt){
  if(SOAK.on){if(Math.hypot(ax,ay)>.35)soakEnd();else ax=ay=0}
  if(UI.card||UI.busy){ax=ay=0}
  let m=Math.hypot(ax,ay);if(m>1){ax/=m;ay/=m;m=1}
- const onSt=curStair(),SPD=3.4*(onSt?.6:inWater(Pl.x,Pl.y-.05)?.72:1);
+ const onSt=curStair(),SPD=3.4*(onSt?.6:inWater(Pl.x,Pl.y-.05)?.72:1)*(FPV.on&&!onSt&&!inWater(Pl.x,Pl.y-.05)?FPV.run:1);
  // akselerasi halus
  const k=1-Math.exp(-14*dt);Pl.vx+=(ax*SPD-Pl.vx)*k;Pl.vy+=(ay*SPD-Pl.vy)*k;
  const sp=Math.hypot(Pl.vx,Pl.vy);Pl.mv=sp>.3;
@@ -2088,14 +2089,14 @@ function drawSkyFx(g,t,dt){
 /* ===== MODE FIRST PERSON =====
    Lantai dihitung per piksel dari peta yang sudah dibake (perspektif), objek/NPC/pemain lain jadi papan tegak (billboard).
    Kontrol: joystick atas/bawah = maju/mundur, kiri/kanan = putar. Seret layar = menoleh. Keyboard: W/S maju-mundur, A/D geser, Q/E atau panah kiri-kanan putar. Tombol F atau 🚶 di menu ⋯ = ganti mode. */
-const FPV={on:0,yaw:0,pt:0,sens:1,fov:64,dist:20,ac:1,lt:0,bd:null,bkey:'',img:null,tc:null,tx:null,yb:null,ha:null,hb:null,cz:null,bc:{},q:0,zm:20,av:.0167,qt:0},BOXK=/^(house|shop)|^(station|shamusho|shrine)$/,FPN=['takibi','furin','kingyo','boat'];
+const FPV={on:0,yaw:0,pt:0,run:1,sens:1,fov:64,dist:20,ac:1,lt:0,bd:null,bkey:'',img:null,tc:null,tx:null,yb:null,ha:null,hb:null,cz:null,bc:{},q:0,zm:20,av:.0167,qt:0},BOXK=/^(house|shop)|^(station|shamusho|shrine)$/,FPN=['takibi','furin','kingyo','boat'];
 function fpSet(v){FPV.on=v?1:0;FPV.pt=0;if(typeof fjEnd==='function')fjEnd();document.body.classList.remove('fp-clean');FPV.uiU=performance.now()+3000;FPV.cz=null;FPV.av=.0167;FPV.qt=0;document.body.classList.toggle('fpv',!!v);if(v)FPV.yaw=[0,-Math.PI/2,Math.PI,Math.PI/2][Pl.dir]||0;else camInit=false}
 document.getElementById('fpb').addEventListener('click',()=>fpSet(!FPV.on));
 addEventListener('keydown',e=>{if((e.key==='f'||e.key==='F')&&!/INPUT|TEXTAREA/.test((e.target&&e.target.tagName)||''))fpSet(!FPV.on)});
 let fpDr=null;
 const fjE=document.createElement('div');fjE.id='fjoy';fjE.innerHTML='<i id="fknob"></i>';document.body.appendChild(fjE);const fkE=fjE.firstChild;let fj=null,fpTap=null;
-function fjMove(e){const R=56;let dx=e.clientX-fj.x,dy=e.clientY-fj.y;const m=Math.hypot(dx,dy);if(m>R){dx*=R/m;dy*=R/m}jx=dx/R;jy=dy/R;if(Math.hypot(jx,jy)<.15){jx=jy=0}fkE.style.transform='translate('+dx+'px,'+dy+'px)'}
-function fjEnd(){fj=null;jx=jy=0;fjE.style.display='none';fkE.style.transform=''}
+function fjMove(e){const R=56;let dx=e.clientX-fj.x,dy=e.clientY-fj.y;const m=Math.hypot(dx,dy);if(m>R){dx*=R/m;dy*=R/m}jx=dx/R;jy=dy/R;if(Math.hypot(jx,jy)<.15){jx=jy=0}fkE.style.transform='translate('+dx+'px,'+dy+'px)';fjE.classList.toggle('run',Math.hypot(jx,jy)>.85)}
+function fjEnd(){fj=null;jx=jy=0;fjE.classList.remove('run');fjE.style.display='none';fkE.style.transform=''}
 function fpShowUI(){FPV.uiU=performance.now()+4000;document.body.classList.remove('fp-clean')}
 setInterval(()=>{const b=document.body;if(FPV.on&&performance.now()>FPV.uiU&&!b.classList.contains('gearon')&&!b.classList.contains('moreon'))b.classList.add('fp-clean')},400);
 cv.addEventListener('pointerdown',e=>{if(!FPV.on)return;fpTap={id:e.pointerId,t:performance.now(),x:e.clientX,y:e.clientY};
@@ -2107,7 +2108,8 @@ const fjUp=e=>{if(fj&&e.pointerId===fj.id)fjEnd();if(fpTap&&e.pointerId===fpTap.
 addEventListener('pointerup',fjUp);addEventListener('pointercancel',fjUp);
 addEventListener('pointermove',e=>{if(fpDr&&e.pointerId===fpDr.id){FPV.yaw-=(e.clientX-fpDr.x)*.007*FPV.sens;FPV.pt=Math.max(-.34,Math.min(.4,FPV.pt-(e.clientY-fpDr.y)/Math.max(200,innerHeight)*.9*FPV.sens));fpDr.x=e.clientX;fpDr.y=e.clientY;FPV.lt=performance.now()}});
 const fpUp=e=>{if(fpDr&&e.pointerId===fpDr.id){fpDr=null;FPV.lt=performance.now()}};addEventListener('pointerup',fpUp);addEventListener('pointercancel',fpUp);
-function fpMove(dt){const kd=k=>keys[k]?1:0,turn=kd('arrowright')-kd('arrowleft')+kd('e')-kd('q'),fw=kd('w')+kd('arrowup')-kd('s')-kd('arrowdown')-jy,st=kd('d')-kd('a')+jx;
+function fpMove(dt){const kd=k=>keys[k]?1:0,turn=kd('arrowright')-kd('arrowleft')+kd('e')-kd('q'),kf=kd('w')+kd('arrowup')-kd('s')-kd('arrowdown'),ks=kd('d')-kd('a'),jm=Math.hypot(jx,jy),jf=jm?Math.min(1,jm/.8)/jm:0,fw=kf-jy*jf,st=ks+jx*jf;
+ {const q=Math.max(0,Math.min(1,(jm-.8)/.2));FPV.run=Math.max(keys.shift?1.7:1,1+.7*q*q*(3-2*q))}
  if(FPV.ac&&!fpDr&&FPV.pt!==0&&performance.now()-FPV.lt>1500){FPV.pt*=Math.exp(-2.2*dt);if(Math.abs(FPV.pt)<.002)FPV.pt=0}
  FPV.yaw-=turn*2.2*dt;const sn=Math.sin(FPV.yaw),cs=Math.cos(FPV.yaw);return[fw*sn-st*cs,fw*cs+st*sn]}
 (function(){const L=k=>{try{return localStorage.getItem(k)}catch(e){return null}},S=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}},
