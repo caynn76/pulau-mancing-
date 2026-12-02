@@ -1765,19 +1765,19 @@ function drawSteam(g,t,dt){
 /* ===== EVENT: hanabi (kembang api di laut selatan; musim panas, malam) =====
    Jadwal berdasarkan jam nyata (Date.now), jadi SEMUA pemain melihat kembang api yang sama di waktu yang sama.
    Setiap 10 menit ada pertunjukan 3 menit. Posisi dan warna dihitung dari nomor slot (tanpa menyimpan partikel). */
-const HB={force:0,P:600000,D:180000,SL:1500,wid:-1,snd:{},watch:0,done:0};
+const HNB={force:0,P:600000,D:180000,SL:1500,wid:-1,snd:{},watch:0,done:0};
 const HBC=[['#ff4d6d','#ffd1dc'],['#ffd23f','#fff3b0'],['#4dd2ff','#d6f4ff'],['#7dff8a','#e1ffe5'],['#c77dff','#f1d9ff'],['#ffffff','#ffd23f']];
-function hanabiOn(){if(HB.force)return true;return SEASON===1&&TS.n>.45&&WX.rain<.5&&(Date.now()%HB.P)<HB.D}
+function hanabiOn(){if(HNB.force)return true;return SEASON===1&&TS.n>.45&&WX.rain<.5&&(Date.now()%HNB.P)<HNB.D}
 function drawHanabi(g,t,dt){
- if(!hanabiOn()){HB.watch=0;return}
- const now=Date.now(),wid=Math.floor(now/HB.P);
- if(wid!==HB.wid){HB.wid=wid;HB.done=0;HB.watch=0;toast('🎆 Hanabi dimulai! Lihat langit di atas laut selatan, dekat dermaga.',4200)}
- const cur=Math.floor(now/HB.SL),s=Math.max(1,Math.round(u*1.6));let seen=false;
+ if(!hanabiOn()){HNB.watch=0;return}
+ const now=Date.now(),wid=Math.floor(now/HNB.P);
+ if(wid!==HNB.wid){HNB.wid=wid;HNB.done=0;HNB.watch=0;toast('🎆 Hanabi dimulai! Lihat langit di atas laut selatan, dekat dermaga.',4200)}
+ const cur=Math.floor(now/HNB.SL),s=Math.max(1,Math.round(u*1.6));let seen=false;
  g.save();g.globalCompositeOperation='lighter';
  for(let k=cur-2;k<=cur;k++){
-  if(!HB.force&&(k*HB.SL)%HB.P>=HB.D)continue;
+  if(!HNB.force&&(k*HNB.SL)%HNB.P>=HNB.D)continue;
   if(hs(k,1,77)<.12)continue;
-  const tau=(now-k*HB.SL)/1000;if(tau<0||tau>4.2)continue;
+  const tau=(now-k*HNB.SL)/1000;if(tau<0||tau>4.2)continue;
   const bx=15+hs(k,2,77)*18,by=21+hs(k,3,77)*5,ly=33.2,pal=HBC[Math.floor(hs(k,4,77)*HBC.length)],ty=Math.floor(hs(k,5,77)*3);
   const cx=bx*T-camX,cy=by*T-camY;
   if(tau<1){ // roket naik
@@ -1788,7 +1788,7 @@ function drawHanabi(g,t,dt){
    continue}
   const tb=tau-1,Lf=ty===2?3.0:2.4;if(tb>Lf)continue;
   if(cx>-T*4&&cx<W+T*4&&cy>-T*4&&cy<H+T*4)seen=true;
-  if(!HB.snd[k]){HB.snd[k]=1;if(Math.hypot(Pl.x-bx,Pl.y-by)<24)sfx('boom');for(const q in HB.snd)if(q<cur-12)delete HB.snd[q]}
+  if(!HNB.snd[k]){HNB.snd[k]=1;if(Math.hypot(Pl.x-bx,Pl.y-by)<24)sfx('boom');for(const q in HNB.snd)if(q<cur-12)delete HNB.snd[q]}
   if(tb<.28){const R=T*(ty===2?3.2:4.4),a=(1-tb/.28)*.32,gr=g.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,'rgba(255,240,210,1)');gr.addColorStop(1,'rgba(255,240,210,0)');g.globalAlpha=a;g.fillStyle=gr;g.fillRect(cx-R,cy-R,R*2,R*2)}
   const N=ty===1?30:ty===2?30:38,Rr=T*(ty===1?3.6:ty===2?3.0:3.9+hs(k,6,77)*.8),gv=T*(ty===2?2.3:1.1);
   for(let i=0;i<N;i++){
@@ -1801,7 +1801,7 @@ function drawHanabi(g,t,dt){
     g.globalAlpha=al;const z=j?Math.max(1,s-1):s;g.fillRect(sx,sy,z,z)}}
  }
  g.restore();g.globalAlpha=1;
- if(seen&&!HB.done){HB.watch+=dt;if(HB.watch>=15){HB.done=1;try{stampGrant('hanabi')}catch(e){}}}
+ if(seen&&!HNB.done){HNB.watch+=dt;if(HNB.watch>=15){HNB.done=1;try{stampGrant('hanabi')}catch(e){}}}
 }
 
 
@@ -2490,7 +2490,7 @@ setVar('C');setTod(-1);setPet(1);if(ECOF)ecoApply(1);else document.getElementByI
 if(!GATE){ldSet(50,'Menggambar musim');const keepS=SEASON;for(const q of [keepS]){SEASON=q;bake();bakeSprites()}SEASON=keepS}
 try{if(!GATE&&!sessionStorage.getItem('pm-fromkota')&&localStorage.getItem('p3start')!=='0'){const q=JSON.parse(localStorage.getItem('p3-pos')||'null');if(q&&isFinite(q.x)&&isFinite(q.y)){const o={x:Pl.x,y:Pl.y,L:Pl.L};Pl.x=+q.x;Pl.y=+q.y;Pl.L=q.L|0;if(!canStand(Pl.x,Pl.y)){Pl.x=o.x;Pl.y=o.y;Pl.L=o.L}else if(q.d>=0&&q.d<4)Pl.dir=q.d|0}}}catch(e){}
 try{if(!GATE&&sessionStorage.getItem('pm-fromkota')){sessionStorage.removeItem('pm-fromkota');Pl.x=41.2;Pl.y=26.4;Pl.L=0;TRN.st='dwell';TRN.t=2;TRN.x=TSTOP;TRN.vis=1;TRN.door=1;setTimeout(()=>{try{toast('🚉 Tiba di Stasiun Shirasuna')}catch(e){}},1800)}}catch(e){}
-window.__p3={HB,Pl,setVar,setTod,setPet,setWx,setSeason,WX,OT,NET,get K(){return K}};
+window.__p3={HB:HNB,Pl,setVar,setTod,setPet,setWx,setSeason,WX,OT,NET,get K(){return K}};
 if(GATE){ldDone();const gt=document.getElementById('gate');document.getElementById('gmsg').innerHTML=GATE+'<br><a href="'+BACK+'">⬅ Kembali ke game</a>';gt.style.display='flex';return}
 ldSet(65,'Menyambung ke pemain lain');
 setInterval(presTick,1000);setInterval(presClean,60000);setTimeout(presClean,8000);setInterval(getOthers,2000);setInterval(netShow,500);try{chInit()}catch(e){}
@@ -2680,7 +2680,7 @@ function wfWarp(){const w=WF,offs=[[-.9,0],[.9,0],[0,.9],[0,-.9],[-1.6,0],[1.6,0
 function wfUpdate(dt){const w=WF;if(!w.on)return;
  if(!w.init){wfWarp();w.init=1}
  let dx=Pl.x-w.x,dy=Pl.y-w.y,d=Math.hypot(dx,dy);
- if(d>10||RIDE.on){wfWarp();spark(w.x,w.y-1,5,['#ffb6cc','#fff']);dx=Pl.x-w.x;dy=Pl.y-w.y;d=Math.hypot(dx,dy)}
+ if(d>10||RIDE.on){wfWarp();if(!RIDE.on)spark(w.x,w.y-1,5,['#ffb6cc','#fff']);dx=Pl.x-w.x;dy=Pl.y-w.y;d=Math.hypot(dx,dy)}
  w.mv=0;
  if(d>1.5){const run=d>4.5,sp=(run?4.4:3.1)*dt,nx=w.x+dx/d*sp,ny=w.y+dy/d*sp;let moved=false;
   if(canStand(nx,ny)){w.x=nx;w.y=ny;moved=true}
@@ -2701,13 +2701,13 @@ function wfDraw(g,t){const w=WF;if(!w.on)return;const sx=Math.round(w.x*T-camX),
  if(Math.hypot(Pl.x-w.x,Pl.y-w.y)<3.4){g.font='bold '+Math.round(5*u)+'px system-ui,sans-serif';g.textAlign='center';g.lineWidth=Math.max(2,u);g.strokeStyle='rgba(10,20,30,.85)';g.fillStyle='#ffc4de';g.strokeText(w.cfg.name,sx,sy-25*u);g.fillText(w.cfg.name,sx,sy-25*u)}
  chDraw(g,sx,sy-3*u,'waifu',0)}
 cv.addEventListener('click',e=>{if(!WF.on||WF.open||FPV.on||UI.card||UI.busy||PH.on)return;const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*H,sx=WF.x*T-camX,sy=WF.y*T-camY;
- if(Math.abs(lx-sx)<9*u&&ly>sy-27*u&&ly<sy+3*u)wfOpen(0)});
+ if(Math.abs(lx-sx)<9*u&&ly>sy-27*u&&ly<sy+3*u){if(typeof HB!=='undefined'&&HB.sel>=0&&HB.s[HB.sel]&&window.hbGiveToWaifu)window.hbGiveToWaifu(HB.sel);else wfOpen(0)}});
 
 /* ---------- konteks dan balasan offline ---------- */
 function wfCtx(){const h=TS.h;return{sel:'Selamat '+(h<4?'malam':h<11?'pagi':h<15?'siang':h<18?'sore':'malam'),wx:WX.rain>.25?(SEASON===3?'bersalju':'hujan'):WX.mist>.3?'berkabut':'cerah',se:SEAS[SEASON].toLowerCase(),loc:'pulau ini'}}
-function wfFmt(s){const c=wfCtx(),m={u:(AU&&AU.u)||'kamu',w:WF.cfg.name,sel:c.sel,wx:c.wx,se:c.se,loc:c.loc};return String(s).replace(/\{(\w+)\}/g,(a,k)=>m[k]!=null?m[k]:a)}
+function wfFmt(s){const c=wfCtx(),m={u:(AU&&AU.u)||'kamu',w:WF.cfg.name,sel:c.sel,wx:c.wx,se:c.se,loc:c.loc,it:WF.itm||'ini'};return String(s).replace(/\{(\w+)\}/g,(a,k)=>m[k]!=null?m[k]:a)}
 const WFI=[['nsfw',/\b(seks|sex|bugil|telanjang|porno|mesum|ngentot|colmek|toket|payudara|nude|naked)\b/],
- ['rude',/\b(jelek|bodoh|bego|goblok|tolol|benci|bangsat|anjing|sialan|stupid|ugly)\b|hate you|diam kamu/],
+ ['rude',/\b(jelek|bodoh|bego|goblok|tolol|bangsat|sialan|stupid|ugly)\b|\b(dasar|kamu|lu|loe)\s+anjing\b|\bbenci (sama )?(kamu|mu)\b|hate you|diam kamu/],
  ['love',/suka (sama )?(kamu|mu)\b|sayang (sama )?(kamu|mu)|\bcinta\b|aishiteru|love you|jadian|pacar|kekasih|\bnikah/],
  ['touch',/peluk|elus|usap|cubit|pegang tangan|gandeng|gendong|tepuk|\bhug\b|\bpat\b/],
  ['praise',/cantik|imut|lucu|manis|keren|\bcute\b|pretty|hebat|pintar|kawaii/],
@@ -2723,7 +2723,7 @@ const WFI=[['nsfw',/\b(seks|sex|bugil|telanjang|porno|mesum|ngentot|colmek|toket
  ['joke',/lawak|lelucon|bercanda|\bjoke\b|humor|tebak/],
  ['bored',/bosan|gabut|bete|nganggur|ngapain/],
  ['greet',/\s(halo|hai|hi|hello|hei|oi|oy|yo|pagi|siang|sore|malam|selamat|ohayo|konnichiwa|konbanwa)(\s|[!.,?]|$)/]];
-function wfIntent(txt){const s=' '+String(txt).toLowerCase()+' ';for(const q of WFI)if(q[1].test(s))return q[0];return 'fb'}
+function wfIntent(txt){const s=' '+String(txt).toLowerCase().replace(/\b(nggak|ngga|enggak|gak|ga|tidak|tak|bukan|jangan)\s+(benci|jelek|bodoh|bego)\b/g,' ')+' ';for(const q of WFI)if(q[1].test(s))return q[0];return 'fb'}
 const WFR={
  ts:{greet:['{sel}, {u}. B-bukan berarti aku menunggumu ya! Aku cuma kebetulan di sini.','Hmph, akhirnya datang juga. {sel}, {u}.','Oh, {u}. {sel}. ...Jangan geer, aku cuma menyapa seperlunya.'],'greet+':['Oh, {u}. ...Aku senang kamu datang. B-bukan berarti aku sangat senang!'],
   how:['Aku baik-baik saja! Bukan berarti kamu perlu khawatir... tapi makasih sudah tanya.','Kenapa tanya? ...Aku sehat. Kamu sendiri sudah makan belum?'],
@@ -2824,7 +2824,7 @@ function wfPick(pool){let r=pool[(Math.random()*pool.length)|0];if(r===WF.lastRe
 function wfOffline(intent){const R=WFR[WF.cfg.type]||WFR.ge;let pool=R[intent]||R.fb;if(WF.aff>=60&&R[intent+'+']&&Math.random()<.6)pool=R[intent+'+'];return wfFmt(wfPick(pool))}
 function wfAmbient(){const A=WFA[WF.cfg.type]||WFA.ge;let p=A.gen.slice();if(WX.rain>.3)p=p.concat(A.rain,A.rain);if(TS.n>.6)p=p.concat(A.night,A.night);wfSay(wfFmt(wfPick(p)),true)}
 function wfTier(){return WF.aff<20?'Baru kenal':WF.aff<45?'Teman':WF.aff<75?'Dekat':'Spesial'}
-function wfAffect(intent){const dm={love:3,praise:2,thanks:1,touch:2,rude:-5,nsfw:-3,greet:1},n=Date.now();let v=dm[intent];if(v==null)v=1;if(v>0&&n-WF.affT<4000&&intent!=='love')v=0;
+function wfAffect(intent){const dm={love:3,praise:2,thanks:1,touch:2,rude:-5,nsfw:-3,greet:1},n=Date.now();let v=dm[intent];if(v==null)v=1;if(v>0&&n-WF.affT<4000)v=0;if(v>0){const room=Math.max(0,15-(WF.cg||0));v=Math.min(v,room);WF.cg=(WF.cg||0)+v}
  WF.aff=Math.max(0,Math.min(100,WF.aff+v));if(v>0)WF.affT=n;
  if(intent==='love'||intent==='praise'||intent==='touch'||intent==='thanks'){WF.mood=1;WF.moodT=4;if(WF.on)spark(WF.x,WF.y-1.4,7,['#ff7aa8','#ffb6cc','#ffffff'])}
  wfSave()}
@@ -2860,7 +2860,8 @@ function wfAddMsg(r,t,silent){WF.log.push({r,t});if(WF.log.length>30)WF.log.shif
 function wfRenderMsg(r,t,cls){const l=wfGet('wfl');if(!l)return null;const d=document.createElement('div');d.className='wfm '+r+(cls?' '+cls:'');
  if(r==='w'){const b=document.createElement('b');b.textContent=WF.cfg.name;d.appendChild(b)}d.appendChild(document.createTextNode(t));l.appendChild(d);l.scrollTop=l.scrollHeight;return d}
 function wfRenderLog(){const l=wfGet('wfl');l.textContent='';WF.log.forEach(m=>wfRenderMsg(m.r,m.t))}
-async function wfSend(txt){txt=String(txt||'').replace(/\s+/g,' ').trim().slice(0,160);if(!txt||WF.busy)return;WF.busy=1;wfGet('wfi').value='';
+async function wfSend(txt){if(WF.busy)return;try{return await wfSend0(txt)}finally{WF.busy=0}}
+async function wfSend0(txt){txt=String(txt||'').replace(/\s+/g,' ').trim().slice(0,160);if(!txt||WF.busy)return;WF.busy=1;wfGet('wfi').value='';
  wfAddMsg('u',txt);const typing=wfRenderMsg('w','…','t'),intent=wfIntent(txt);wfAffect(intent);wfHeader();let rep=null;
  if(WF.ai.on&&/^https:\/\//i.test(WF.ai.url||'')){try{rep=await wfAskAI(txt)}catch(e){rep=null}}
  if(!rep){await new Promise(r=>setTimeout(r,450+Math.random()*500));rep=wfOffline(intent)}
@@ -2892,13 +2893,14 @@ function wfBuild(){if(wfEl)return;const d=document.createElement('div');d.id='wf
  '</div>';
  document.body.appendChild(d);wfEl=d;
  const q=wfGet('wfq');WFQ.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.addEventListener('click',()=>wfSend(t));q.appendChild(b)});
+ {const b=document.createElement('button');b.textContent='🎁 Beri item';b.addEventListener('click',()=>{if(typeof HB==='undefined'||!window.hbGiveToWaifu)return;const i=HB.sel>=0&&HB.s[HB.sel]?HB.sel:HB.s.findIndex(x=>x);if(i<0){toast('Hotbar kosong. Beli sesuatu dulu.',2400);return}window.hbGiveToWaifu(i)});q.appendChild(b)}
  d.querySelectorAll('#wftabs button').forEach((b,i)=>b.addEventListener('click',()=>wfTab(i)));
  wfGet('wfx').addEventListener('click',wfClose);
  wfGet('wfs').addEventListener('click',()=>wfSend(wfGet('wfi').value));
  d.querySelectorAll('input').forEach(i=>{i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&i.id==='wfi'){e.preventDefault();wfSend(i.value)}else if(e.key==='Escape')wfClose()});i.addEventListener('keyup',e=>e.stopPropagation())});
  wfGet('wfname').addEventListener('input',e=>{WF.cfg.name=(e.target.value.replace(/[<>&"'`]/g,'').trim().slice(0,12))||'Sakura';wfSave();wfHeader()});
  wfGet('wfcust').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.k==null)return;const k=b.dataset.k;WF.cfg[k]=k==='type'?b.dataset.v:(+b.dataset.v|0);wfSave();wfRenderCustom();if(k==='type'){sfx('chime')}});
- const summon=()=>{if(!WF.on){WF.on=1;WF.init=0;wfSave();const g=wfFmt(wfPick(WFR[WF.cfg.type].greet));wfAddMsg('w',g,true);wfTab(0);wfRenderLog();wfSay(g)}else wfTab(0)};
+ const summon=()=>{if(!WF.on){WF.on=1;WF.init=0;WF.daily=0;wfSave();const g=wfFmt(wfPick(WFR[WF.cfg.type].greet));wfAddMsg('w',g,true);wfTab(0);wfRenderLog();wfSay(g)}else wfTab(0)};
  wfGet('wftog2').addEventListener('click',summon);
  wfGet('wftog').addEventListener('click',()=>{if(WF.on){WF.on=0;wfSave();wfRenderSet();toast('🙈 '+WF.cfg.name+' disembunyikan')}else{wfClose();summon();wfOpen(0)}});
  wfGet('wfvt').addEventListener('click',()=>{WF.voice.on=WF.voice.on?0:1;if(!WF.voice.on&&('speechSynthesis' in window))speechSynthesis.cancel();wfSave();wfRenderSet()});
@@ -2936,18 +2938,19 @@ document.head.appendChild(st);
 wb.appendChild(document.createElement('i'));
 
 /* ---- simpan tambahan (harian, tempat yang pernah dikunjungi) ---- */
-Object.assign(WF,{pg:0,day:'',seen:{},unread:0,dist:0,tt:0,p0:0,pl:null,plc:null,plt:0,pb:0,pw:0,rn:0,nt:0,ss:-1,ecd:{},rcd:0,phq:0,phT:0,daily:0,dailyT:6,lx:0,ly:0});
-try{const s=JSON.parse(localStorage.getItem('p3-waifu')||'null');if(s){if(isFinite(s.pg))WF.pg=Math.max(0,+s.pg);if(typeof s.day==='string')WF.day=s.day.slice(0,10);if(s.seen&&typeof s.seen==='object')WF.seen=s.seen}}catch(e){}
-wfSave=function(){try{localStorage.setItem('p3-waifu',JSON.stringify({on:WF.on,cfg:WF.cfg,aff:Math.round(WF.aff),voice:WF.voice,ai:WF.ai,pg:WF.pg,day:WF.day,seen:WF.seen}))}catch(e){}};
-const dt0=new Date(),today=dt0.getFullYear()+'-'+(dt0.getMonth()+1)+'-'+dt0.getDate();
-if(WF.day!==today){WF.day=today;WF.pg=0;WF.daily=1;wfSave()}
+Object.assign(WF,{pg:0,cg:0,hbg:0,itm:'',dayT:30,day:'',seen:{},unread:0,dist:0,tt:0,p0:0,pl:null,plc:null,plt:0,pb:0,pw:0,rn:0,nt:0,ss:-1,ecd:{},rcd:0,phq:0,phT:0,daily:0,dailyT:6,lx:0,ly:0});
+try{const s=JSON.parse(localStorage.getItem('p3-waifu')||'null');if(s){if(isFinite(s.pg))WF.pg=Math.max(0,+s.pg);if(isFinite(s.cg))WF.cg=Math.max(0,+s.cg);if(isFinite(s.hbg))WF.hbg=Math.max(0,+s.hbg);if(typeof s.day==='string')WF.day=s.day.slice(0,10);if(s.seen&&typeof s.seen==='object')WF.seen=s.seen}}catch(e){}
+wfSave=function(){try{localStorage.setItem('p3-waifu',JSON.stringify({on:WF.on,cfg:WF.cfg,aff:Math.round(WF.aff),voice:WF.voice,ai:WF.ai,pg:WF.pg,cg:WF.cg,hbg:WF.hbg,day:WF.day,seen:WF.seen}))}catch(e){}};
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function dayRoll(){const k=dayKey();if(WF.day!==k){WF.day=k;WF.pg=0;WF.cg=0;WF.hbg=0;WF.daily=1;WF.dailyT=6;wfSave();return 1}return 0}
+dayRoll();
 
 /* ---- notifikasi ---- */
 function wfNote(){if(WF.open||!WF.on)return;WF.unread++;wb.classList.add('has')}
 const _wo=wfOpen;wfOpen=function(t){WF.unread=0;wb.classList.remove('has');return _wo(t)};
 function wfAnnounce(t,loud){t=wfFmt(t);
  if(WF.open){wfAddMsg('w',t);wfSay(t,true)}
- else{WF.log.push({r:'w',t:t});if(WF.log.length>30)WF.log.shift();wfSaveLog();wfSay(t,!loud);wfNote()}}
+ else{WF.log.push({r:'w',t:t});if(WF.log.length>30)WF.log.shift();wfSaveLog();if(!(UI.card||UI.busy||PH.on))wfSay(t,!loud);wfNote()}}
 
 /* ---- tingkat kedekatan ---- */
 const wfTi=a=>a<20?0:a<45?1:a<75?2:3;
@@ -3001,7 +3004,16 @@ function wfReact(ev,force){const T0=WF.cfg.type,E=WFE[T0]||WFE.ge,now=performanc
  wfAnnounce(wfPick(pool),false)}
 document.getElementById('phs')&&document.getElementById('phs').addEventListener('click',()=>{if(WF.on){WF.phq=1;WF.phT=1.4}});
 
-function wfTick(dt){if(!WF.on)return;
+const WFG={
+ts:{gift:['E-eh?! Buat aku? {it}...? B-bukan berarti aku senang, tapi... makasih.','Hmph, mau menyogokku dengan {it}? ...Enak sih. Makasih, {u}.'],eat:['Makan {it} sendirian? ...J-jangan lupa sisakan buatku!'],drink:['Minum {it}? ...Hmph, jangan sampai tersedak.']},
+ge:{gift:['Waaah, {it}! Buat aku?! Makasih banget, {u}! Itadakimasu~!','Yeay, {it}! Kamu baik banget! Enak, enak!'],eat:['Wah, {it}! Kelihatannya enak banget!'],drink:['Glek glek! Segarnya {it}, ya!']},
+ku:{gift:['...{it}. Untukku? Terima kasih. Aku akan menghargainya.','Hm. Kamu perhatian. Terima kasih, {u}.'],eat:['{it}. Nikmati makananmu.'],drink:['Minumlah pelan-pelan.']},
+da:{gift:['E-eh... {it}...? u-untukku...? t-terima kasih... a-aku senang sekali...','A-aku... a-akan memakannya pelan-pelan... t-terima kasih, {u}...'],eat:['A-ano... {it}-nya... k-kelihatan enak...'],drink:['K-kamu haus, ya...? m-minum yang cukup...']},
+on:{gift:['Ara, {it} untukku? Terima kasih, {u}. Kamu baik sekali.','Fufu, perhatian sekali. Kakak terima, ya.'],eat:['Ara, {it}. Makan yang pelan-pelan, ya.'],drink:['Ara, minum yang cukup, ya.']}};
+window.wfCanGift=()=>(WF.hbg||0)<3;
+window.wfOnGift=function(x){WF.hbg=(WF.hbg||0)+1;WF.itm=x.n;wfGain(2,true);WF.mood=1;WF.moodT=4;try{spark(WF.x,WF.y-1.4,9,['#ff7aa8','#ffb6cc','#ffffff']);sfx('chime')}catch(e){}wfAnnounce(wfPick((WFG[WF.cfg.type]||WFG.ge).gift),true)};
+window.wfOnEat=function(x){const now=performance.now();if(!WF.on||WF.open||UI.card||UI.busy||PH.on||now<(WF.ecd.food||0)||Math.random()>.6)return;WF.ecd.food=now+45000;WF.itm=x.n;wfAnnounce(wfPick((WFG[WF.cfg.type]||WFG.ge)[x.dr?'drink':'eat']),false)};
+function wfTick(dt){WF.dayT-=dt;if(WF.dayT<=0){WF.dayT=30;dayRoll()}if(!WF.on)return;
  const raining=WX.rain>.25?1:WX.rain<.08?0:WF.rn,night=TS.n>.6?1:TS.n<.4?0:WF.nt;
  let tl=null,lv=-9,ty=-1;try{tl=tileAt(Pl.x,Pl.y);if(tl){ty=typ[tl[1]][tl[0]];lv=lvl[tl[1]][tl[0]]}}catch(e){}
  const inb=ty===BRIDGE,inw=!!inWater(Pl.x,Pl.y-.05);
@@ -3063,15 +3075,23 @@ window.hbGive=function(e,n,d,dr){try{
  if(i<0)return ' Hotbar penuh, langsung dinikmati.';
  if(HB.s[i])HB.s[i].c++;else HB.s[i]={k:k,e:e,n:n,c:1,dr:isDr};
  sv();render();return ' Masuk hotbar slot '+(i+1)+'.'}catch(x){return ''}};
+window.hbGiveToWaifu=function(i){const x=HB.s[i];if(!x)return false;
+ if(typeof WF==='undefined'||!WF.on){toast('💞 Panggil Waifu dulu lewat tombol 💞.',2400);return false}
+ if(Math.hypot(Pl.x-WF.x,Pl.y-WF.y)>4.5){toast(WF.cfg.name+' agak jauh. Dekati dulu.',2200);return false}
+ if(window.wfCanGift&&!window.wfCanGift()){toast('💞 '+WF.cfg.name+' sudah kenyang hari ini. Besok lagi, ya.',2600);return false}
+ x.c--;if(x.c<=0){HB.s[i]=null;if(HB.sel===i)HB.sel=-1}
+ sv();render();sfx('soft');
+ try{window.wfOnGift&&window.wfOnGift(x)}catch(e){}
+ return true};
 function hold(i){const x=HB.s[i];
  if(!x){toast('Slot '+(i+1)+' kosong. Beli di toko, mesin minuman, atau yatai.',2600);return}
  if(HB.sel===i){HB.sel=-1;sfx('soft');render();return}
- HB.sel=i;sfx('soft');bubble(x.e);render();toast(x.e+' '+x.n+' dipegang. Ketuk lagi untuk simpan, tahan untuk '+(x.dr?'minum':'makan')+'.',2600)}
+ HB.sel=i;sfx('soft');bubble(x.e);render();toast(x.e+' '+x.n+' dipegang. Ketuk lagi untuk simpan, tahan untuk '+(x.dr?'minum':'makan')+'.'+((typeof WF!=='undefined'&&WF.on)?' Ketuk '+WF.cfg.name+' untuk memberi.':''),3000)}
 function eat(i){const x=HB.s[i];if(!x)return;
  x.c--;if(x.c<=0){HB.s[i]=null;if(HB.sel===i)HB.sel=-1}
  sv();render();sfx(x.dr?'can':'soft');setTimeout(()=>{try{sfx('chime')}catch(e){}},300);bubble(x.dr?'😋':x.e);
  try{spark(Pl.x,Pl.y-1.2,8,['#ffd23f','#fff3b0','#ffffff'])}catch(e){}
- toast((x.dr?'😋 Glek glek... ':'😋 Itadakimasu! ')+x.n+(x.dr?'. Segar!':'. Enak sekali!'),2800)}
+ toast((x.dr?'😋 Glek glek... ':'😋 Itadakimasu! ')+x.n+(x.dr?'. Segar!':'. Enak sekali!'),2800);try{window.wfOnEat&&window.wfOnEat(x)}catch(e){}}
 btn.forEach((b,i)=>{let t=0,long=0;
  b.addEventListener('pointerdown',e=>{e.stopPropagation();long=0;clearTimeout(t);t=setTimeout(()=>{long=1;if(navigator.vibrate)try{navigator.vibrate(15)}catch(x){}eat(i)},550)});
  const end=()=>clearTimeout(t);
