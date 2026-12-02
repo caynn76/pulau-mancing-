@@ -1121,10 +1121,10 @@ function render(t,dt){
  const list=[];
  for(const o of OBJ){if(o.se!=null&&o.se!==SEASON)continue;const bx=(o.x-1)*T,by=(o.y-4)*T,bw=(o.w+2)*T,bh=(o.h+4)*T;if(bx+bw<camX||bx>camX+W||by+bh<camY||by>camY+H)continue;list.push({b:o.y+o.h,o})}
  if(FX&&TS.sh>.04){for(const it of list){const o=it.o;if(o.k==='boat'||o.k==='furin'||o.k==='kingyo'||o.k==='takibi')continue;const sh=spr.sh[o.k],sw=spr[o.k];g.globalAlpha=TS.sh;g.drawImage(sh,Math.round(o.x*T+T*o.w/2-sw.width/2-camX),Math.round((o.y+o.h)*T-camY)-1);g.globalAlpha=1}}
- if(TRN.vis)list.push({b:TY,tr:1});if(!PH.hide)list.push({b:Pl.y,p:1});if(CAT.on)list.push({b:CAT.y,c:1});for(const n of NPCS)if(n.vis!==0)list.push({b:n.y,n:n});for(const id in OT){const g=OT[id];list.push({b:g.vy,q:g})}list.sort((a,b)=>a.b-b.b);
+ if(TRN.vis)list.push({b:TY,tr:1});if(!PH.hide)list.push({b:Pl.y,p:1});if(CAT.on)list.push({b:CAT.y,c:1});if(typeof WF!=='undefined'&&WF.on)list.push({b:WF.y,w:1});for(const n of NPCS)if(n.vis!==0)list.push({b:n.y,n:n});for(const id in OT){const g=OT[id];list.push({b:g.vy,q:g})}list.sort((a,b)=>a.b-b.b);
  const glows=[];for(const q of TORO)glows.push([q.x,q.y,T*1.5*q.k]);
  for(const it of list){
-  if(it.tr){drawTrain(g,t);continue}if(it.c){drawCat(g,t);continue}if(it.n){drawNpc(g,it.n,t);continue}
+  if(it.tr){drawTrain(g,t);continue}if(it.c){drawCat(g,t);continue}if(it.w){wfDraw(g,t);continue}if(it.n){drawNpc(g,it.n,t);continue}
   if(it.p){const px=Math.round(Pl.x*T-camX),py=Math.round(Pl.y*T-camY);reflPl(g,Pl,px,py,t);drawPlayer(g,px,py);drawCos(g,px,py,Pl);if(inWater(Pl.x,Pl.y-.05))wadeFx(g,px,py,t);chDraw(g,px,py,AU.uid,1);continue}
   if(it.q){const q=it.q,qx=Math.round(q.vx*T-camX),qy=Math.round(q.vy*T-camY);reflPl(g,q,qx,qy,t);drawPlayer(g,qx,qy,q);if(inWater(q.vx,q.vy-.05))wadeFx(g,qx,qy,t);g.font='bold '+Math.round(5*u)+'px system-ui,sans-serif';g.textAlign='center';g.lineWidth=Math.max(2,u);g.strokeStyle='rgba(10,20,30,.85)';g.fillStyle='#fff';g.strokeText(q.n,qx,qy-21*u);g.fillText(q.n,qx,qy-21*u);chDraw(g,qx,qy,q.uid,0);continue}
   const o=it.o;if(o.k==='takibi'){const lit=NE>.2||SEASON===3;drawTakibi(g,o,t,lit);if(lit)glows.push([Math.round((o.x+.5)*T-camX),Math.round((o.y+o.h)*T-camY-4*u),T*2.6]);continue}if(o.k==='furin'){drawFurin(g,o,t);continue}if(o.k==='kingyo'){drawKingyoStall(g,o,t);if(NE>.2)glows.push([Math.round((o.x+1)*T-camX),Math.round(o.y*T-camY-T*.15),T*1.9]);continue}const s=spr[o.k];const dx=Math.round(o.x*T+T*o.w/2-s.width/2-camX),dy=Math.round((o.y+o.h)*T-s.height-camY);if(RA>.03){if(o.rf===undefined)o.rf=waterBelow(o.x-.1,o.x+o.w+.1,o.y+o.h,o.y+o.h+1.3);if(o.rf)reflect(g,s,dx,dy+s.height+(o.k==='boat'?Math.round(Math.sin(t*1.7)*u):0),t,RA)}
@@ -2179,7 +2179,7 @@ function renderFP(t,dt){
   const a=pr(ob.x+ob.w/2,ob.y+ob.h);if(!a)continue;const sw=s.width*a[3];if(a[1]+sw/2<0||a[1]-sw/2>W||sw>W*10)continue;L.push([a[0],0,s,a])}
  for(const n of NPCS){if(n.vis===0)continue;const a=pr(n.x,n.y);if(a)L.push([a[0],1,n,a])}
  for(const id in OT){const q=OT[id],a=pr(q.vx,q.vy);if(a)L.push([a[0],2,q,a])}
- if(CAT.on){const a=pr(CAT.x,CAT.y);if(a)L.push([a[0],3,CAT,a])}
+ if(CAT.on){const a=pr(CAT.x,CAT.y);if(a)L.push([a[0],3,CAT,a])}if(typeof WF!=='undefined'&&WF.on){const a=pr(WF.x,WF.y);if(a)L.push([a[0],5,WF,a])}
  const boxDraw=(ob,s)=>{const bc=fpCol(ob.k,s),x0=ob.x,x1=ob.x+ob.w,y0=ob.y,y1=ob.y+ob.h,bgz=hAt((x0+x1)/2,y1-.1),hd=Math.min(ob.w,ob.h)/2,RH=bc.flat?.25:Math.max(.8,s.height/T-bc.wh),WT=bc.wh*T;let xa=1e9,xb=-1e9;
   for(const[cx,cy]of[[x0,y0],[x1,y0],[x0,y1],[x1,y1]]){const rx=cx-px,ry=cy-py,zz=rx*sn+ry*cs;if(zz<.3){xa=0;xb=W-1;break}const q=W/2+(-rx*cs+ry*sn)/zz*f;if(q<xa)xa=q;if(q>xb)xb=q}
   xa=Math.max(0,Math.floor(xa));xb=Math.min(W-1,Math.ceil(xb));
@@ -2206,7 +2206,7 @@ function renderFP(t,dt){
   if(k===0){const sc=a[3],sw=e.width*sc,sh=e.height*sc,x0=Math.round(a[1]-sw/2),top=Math.round(a[2]-sh);
    for(let xs=Math.max(0,x0);xs<Math.min(W,x0+sw);xs+=2){const vis=Math.min(sh,YB[xs*NB+bi]-top);if(vis<=0)continue;const su=(xs-x0)/sc;if(su>=e.width)break;g.drawImage(e,su,0,Math.min(2/sc,e.width-su),vis/sc,xs,top,2,vis)}}
   else{const cx=Math.max(0,Math.min(W-1,Math.round(a[1])));g.save();g.beginPath();g.rect(0,0,W,YB[cx*NB+bi]);g.clip();g.translate(Math.round(a[1]),Math.round(a[2]));g.scale(a[3],a[3]);
-   if(k===1||k===3){const sx0=camX,sy0=camY;camX=e.x*T;camY=e.y*T;if(k===1)drawNpc(g,e,t);else drawCat(g,t);camX=sx0;camY=sy0}else{drawPlayer(g,0,0,e);chDraw(g,0,0,e.uid,0)}
+   if(k===1||k===3){const sx0=camX,sy0=camY;camX=e.x*T;camY=e.y*T;if(k===1)drawNpc(g,e,t);else drawCat(g,t);camX=sx0;camY=sy0}else if(k===5){const sx0=camX,sy0=camY;camX=e.x*T;camY=e.y*T;wfDraw(g,t);camX=sx0;camY=sy0}else{drawPlayer(g,0,0,e);chDraw(g,0,0,e.uid,0)}
    g.restore();
    if(k===2&&e.n&&a[2]-20*u*a[3]<YB[cx*NB+bi]){g.globalAlpha=Math.min(1,al*1.3);g.font='bold '+Math.max(6,Math.round(5*u*a[3]))+'px system-ui,sans-serif';g.textAlign='center';g.lineWidth=2;g.strokeStyle='rgba(10,20,30,.85)';const ty=a[2]-20*u*a[3]-2;g.strokeText(e.n,a[1],ty);g.fillStyle='#fff';g.fillText(e.n,a[1],ty)}}
   g.globalAlpha=1}
@@ -2222,7 +2222,7 @@ const fr=[];let last=performance.now(),lastInfo=0;
 function loop(now){
  let dt=(now-last)/1000;last=now;if(dt>.1)dt=.1;
  fr.push(dt*1000);if(fr.length>120)fr.shift();
- step(dt);updOthers(dt);updCat(dt);updNpc(dt);updSoak(dt);updTrain(dt);(FPV.on?renderFP(now/1000,dt):render(now/1000,dt));mmDraw(now/1000);fpStep();sndFoot();sndUpdate(now/1000,dt);updAct();
+ step(dt);updOthers(dt);updCat(dt);updNpc(dt);if(typeof wfUpdate==='function')try{wfUpdate(dt)}catch(e){}updSoak(dt);updTrain(dt);(FPV.on?renderFP(now/1000,dt):render(now/1000,dt));mmDraw(now/1000);fpStep();sndFoot();sndUpdate(now/1000,dt);updAct();
  if(now-lastInfo>400){lastInfo=now;const avg=fr.reduce((a,b)=>a+b,0)/fr.length,worst=Math.max(...fr);
   info.innerHTML='FPS <b>'+(1000/avg).toFixed(0)+'</b> (min '+(1000/worst).toFixed(0)+') · '+W+'x'+H+' · x'+K+(FPV.on?' · Q'+(3-FPV.q):'');
   {const bd=document.getElementById('board');bd.style.display=(Pl.x>=21.6&&Pl.x<=24.4&&Pl.y>34.2)?'block':'none';bd.style.bottom=ACTT?'calc(max(14px,env(safe-area-inset-bottom)) + var(--lift) + 56px)':''}
@@ -2537,5 +2537,395 @@ const savePos=()=>{try{const ld=document.getElementById('load');if(ld&&!ld.class
 setInterval(savePos,2000);addEventListener('pagehide',savePos);document.addEventListener('visibilitychange',()=>{if(document.hidden)savePos()});
 })();
 </script>
+<style id="wf-css">
+#wfb{position:fixed;z-index:6;width:40px;height:40px;padding:0;border-radius:50%;font-size:18px;line-height:1;background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.18);bottom:var(--mb);display:none}
+body.moreon #wfb{display:block;right:calc(max(8px,env(safe-area-inset-right)) + 324px)}
+body.lefty.moreon #wfb{right:auto;left:calc(max(8px,env(safe-area-inset-left)) + 324px)}
+body.ui-off #wfb,body.photo #wfb,body.photo #wfp{display:none!important}
+#wfp{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);height:min(80vh,660px);z-index:47;display:none;flex-direction:column;background:rgba(10,20,30,.97);border:1px solid rgba(255,255,255,.22);border-radius:16px 16px 0 0;touch-action:auto;user-select:text;-webkit-user-select:text;padding-bottom:env(safe-area-inset-bottom);font-size:13px}
+#wfp.on{display:flex}
+#wfp button{font:inherit}
+#wfh{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,.12)}
+#wfpv{width:56px;height:64px;image-rendering:pixelated;background:rgba(255,255,255,.07);border-radius:10px;flex:none}
+#wfhm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#wfhm b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wfhm small{opacity:.7}
+#wfhe{letter-spacing:1px;color:#ff7aa8;font-size:13px}
+#wfx{width:34px;height:34px;border-radius:50%;background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.2);padding:0}
+#wftabs{display:flex;gap:4px;padding:6px 10px}
+#wftabs button{flex:1;background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:7px 4px;font-weight:600}
+#wftabs button.on{background:var(--ac);color:#201400;border-color:transparent}
+#wfbody{flex:1;min-height:0;position:relative}
+.wfpg{display:none;position:absolute;inset:0;overflow-y:auto;padding:8px 12px 14px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.wfpg.on{display:block}
+.wfpg[data-p="0"].on{display:flex;flex-direction:column;gap:6px;overflow:hidden}
+#wfl{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;touch-action:pan-y;-webkit-overflow-scrolling:touch;padding:2px}
+.wfm{max-width:86%;padding:7px 10px;border-radius:12px;line-height:1.4;word-break:break-word}
+.wfm.w{align-self:flex-start;background:rgba(255,255,255,.1);border-bottom-left-radius:4px}
+.wfm.u{align-self:flex-end;background:var(--ac);color:#201400;border-bottom-right-radius:4px}
+.wfm b{display:block;font-size:11px;opacity:.7;margin-bottom:1px}
+.wfm.t{opacity:.6;font-style:italic}
+#wfq{display:flex;gap:6px;overflow-x:auto;padding:2px 0;flex:none;touch-action:pan-x}
+#wfq button{flex:none;background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 11px;white-space:nowrap}
+#wfr{display:flex;gap:6px;flex:none}
+#wfi,#wfname,#wfurl{flex:1;min-width:0;background:rgba(255,255,255,.1);color:var(--fg);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:8px 10px;font:inherit;font-size:16px;user-select:text;-webkit-user-select:text;touch-action:auto;outline:0}
+#wfr button{background:var(--ac);color:#201400;border:0;border-radius:10px;padding:0 13px;font-weight:700}
+#wfmic{background:var(--pn)!important;color:var(--fg)!important;border:1px solid rgba(255,255,255,.25)!important}
+#wfmic.rec{background:#e04a3a!important}
+.wfsec{margin:10px 0 4px;font-weight:700;font-size:12px;opacity:.75;letter-spacing:.4px}
+.wfrow{display:flex;flex-direction:column;gap:4px;margin:6px 0}.wfrow>span{font-size:12px;opacity:.75}.wfrow>div{display:flex;flex-wrap:wrap;gap:5px}
+.wfchip{background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 10px}
+.wfchip.on{background:var(--ac);color:#201400;border-color:transparent;font-weight:700}
+.wfsw{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.25);padding:0}
+.wfsw.on{border-color:#fff;box-shadow:0 0 0 2px var(--ac)}
+.wftype{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:7px 10px;margin:0 0 5px}
+.wftype small{display:block;opacity:.65}.wftype.on{border-color:var(--ac);background:rgba(255,179,71,.16)}
+.wftype i{font-style:normal;font-size:20px}
+#wfbig{display:block;margin:2px auto 6px;width:112px;height:128px;image-rendering:pixelated;background:rgba(255,255,255,.07);border-radius:12px}
+.wfbtn{background:var(--ac);color:#201400;border:0;border-radius:10px;padding:9px 14px;font-weight:700;width:100%;margin:6px 0}
+.wfbtn.s{background:var(--pn);color:var(--fg);border:1px solid rgba(255,255,255,.22)}
+.wfline{display:flex;align-items:center;gap:8px;margin:6px 0}.wfline label{min-width:70px;font-size:12px;opacity:.8}.wfline input[type=range]{flex:1;touch-action:none;accent-color:var(--ac)}
+#wfvs{flex:1;min-width:0;background:rgba(255,255,255,.1);color:var(--fg);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:7px;font:inherit;font-size:14px}
+#wfvs option{color:#000}
+.wfnote{font-size:11.5px;opacity:.65;line-height:1.45;margin:4px 0}
+</style>
+<script>
+'use strict';
+/* =====================================================================
+   WAIFU: pendamping yang mengikuti pemain.
+   - Custom karakter (rambut, mata, baju, aksesori, nama) dan 5 tipe kepribadian.
+   - Chat: balasan offline berbasis tipe + konteks (jam, cuaca, musim, lokasi, kedekatan).
+     Opsional: balasan AI online lewat endpoint Firebase Cloud Function (lihat waifu-function/).
+   - Suara: speechSynthesis bawaan perangkat, nada dan kecepatan mengikuti tipe.
+   Semua tersimpan di perangkat (localStorage), TIDAK menulis save game utama.
+   ===================================================================== */
+var WF={on:0,x:0,y:0,dir:0,ph:0,mv:0,init:0,stuck:0,talk:0,idle:0,amb:45,mood:0,moodT:0,aff:10,busy:0,open:0,tab:0,heldBusy:0,affT:0,lastRep:'',log:[],
+ cfg:{name:'Sakura',type:'ge',hair:0,hc:3,ec:1,fit:0,oc:0,acc:1},voice:{on:1,name:'',pitch:1,rate:1},ai:{on:0,url:''}};
+const WFP={hair:['Twin-tail','Panjang','Ekor kuda','Bob'],
+ hcN:['Hitam','Cokelat','Pirang','Merah muda','Biru','Perak','Merah','Ungu'],
+ hc:[['#2a1b22','#1a1015','#4a3a44'],['#6b4226','#4a2c17','#8a5a3a'],['#f0d070','#d4b04a','#fff0a8'],['#f49ac1','#d9739f','#ffc4de'],['#5a8fe0','#3f6cb8','#8ab4f5'],['#dfe6ee','#b4c0cf','#ffffff'],['#d9453a','#a82f27','#f27a6e'],['#9a6ad6','#7549ad','#c19cf0']],
+ ecN:['Cokelat','Biru','Hijau','Merah','Ungu','Emas'],ec:['#6b4226','#3f8fe0','#3fb36a','#d9453a','#9a6ad6','#f2b92a'],
+ fitN:['Seifuku','Kimono','Gaun','Hoodie','Miko'],
+ ocN:['Mawar','Biru','Hijau','Kuning','Ungu','Putih','Hitam','Oranye'],
+ oc:[['#e8566d','#b83a50'],['#4a7fd6','#335aa3'],['#4cae6a','#348a4e'],['#f2b92a','#c48f14'],['#9a6ad6','#7549ad'],['#f4f4f8','#c8ccd6'],['#2f3340','#1d2029'],['#f08a4c','#c26a2f']],
+ accN:['Tanpa','Pita','Telinga kucing','Kacamata','Bunga']};
+const WFT={ts:{n:'Tsundere',d:'Galak di luar, perhatian di dalam',p:1.25,r:1.08,e:'😤'},ge:{n:'Genki',d:'Ceria dan penuh semangat',p:1.45,r:1.18,e:'✨'},ku:{n:'Kuudere',d:'Tenang dan datar, diam-diam peduli',p:.95,r:.9,e:'❄️'},da:{n:'Dandere',d:'Pemalu dan pelan, tapi hangat',p:1.2,r:.85,e:'🌸'},on:{n:'Onee-san',d:'Dewasa, lembut, suka mengurus',p:.95,r:.92,e:'🍵'}};
+(function(){try{const s=JSON.parse(localStorage.getItem('p3-waifu')||'null');if(s){if(s.cfg)Object.assign(WF.cfg,s.cfg);if(s.voice)Object.assign(WF.voice,s.voice);if(s.ai)Object.assign(WF.ai,s.ai);WF.on=s.on?1:0;if(isFinite(s.aff))WF.aff=Math.max(0,Math.min(100,+s.aff))}
+ const l=JSON.parse(localStorage.getItem('p3-waifu-log')||'[]');if(Array.isArray(l))WF.log=l.filter(m=>m&&typeof m.t==='string'&&(m.r==='u'||m.r==='w')).slice(-30)}catch(e){}
+ const c=WF.cfg,cl=(v,n)=>{v=v|0;return v<0||v>=n?0:v};c.hair=cl(c.hair,4);c.hc=cl(c.hc,8);c.ec=cl(c.ec,6);c.fit=cl(c.fit,5);c.oc=cl(c.oc,8);c.acc=cl(c.acc,5);if(!WFT[c.type])c.type='ge';c.name=String(c.name||'Sakura').slice(0,12)||'Sakura'})();
+function wfSave(){try{localStorage.setItem('p3-waifu',JSON.stringify({on:WF.on,cfg:WF.cfg,aff:Math.round(WF.aff),voice:WF.voice,ai:WF.ai}))}catch(e){}}
+function wfSaveLog(){try{localStorage.setItem('p3-waifu-log',JSON.stringify(WF.log.slice(-30)))}catch(e){}}
+
+/* ---------- gambar karakter (dipakai di dunia dan di pratinjau). Kaki di (sx,sy), skala s ---------- */
+function wfPaint(g,sx,sy,s,o){
+ const c=o.cfg,hc=WFP.hc[c.hc],ec=WFP.ec[c.ec],oc=WFP.oc[c.oc],d=o.dir|0,mv=!!o.mv,ph=o.ph||0,mood=o.mood|0,talk=!!o.talk,hb=hc[0],hs2=hc[1],hl=hc[2];
+ const bob=mv?Math.round(Math.abs(Math.sin(ph*2))*s):0,lg=mv?Math.sin(ph*2):0,swu=mv?Math.sin(ph*2+1)*.8:0;
+ const SK='#f7d6bd',DK='#2a1b22',WH='#f6f4f8',RD='#d9453a';
+ const P=(x,y,w,h,col)=>rect(g,sx+x*s,sy+y*s+bob,w*s,h*s,col),Q=(x,y,w,h,col)=>rect(g,sx+x*s,sy+y*s,w*s,h*s,col);
+ const X=(x,w)=>d===3?-x-w:x,front=d===0,back=d===2,side=d===1||d===3,fit=c.fit;
+ if(!o.ns){g.fillStyle='rgba(20,25,45,.30)';for(let dy=-1.6*s;dy<=1.6*s;dy++){const w=Math.round(9*s*Math.sqrt(1-(dy/(1.6*s))**2));g.fillRect(sx-w*.35,Math.round(sy+dy),w*1.35,1)}}
+ // rambut belakang
+ if(c.hair===1)P(-5,-19,10,13,hs2);
+ if(c.hair===0){if(side)P(X(2.6,2.2)+swu,-17.5,2.2,9,hb);else{P(-6.2-swu,-17.5,2.4,9,hb);P(3.8+swu,-17.5,2.4,9,hb)}}
+ if(c.hair===2){const tx=back?3.2:front?3.8:X(3.2,2);P(tx+swu,-18.5,2,9,hb)}
+ // kaki
+ if(fit===1||fit===4){Q(-3,-1.6,2,.8,WH);Q(1,-1.6,2,.8,WH);Q(-3,-1,2,1,'#6b4226');Q(1,-1,2,1,'#6b4226')}
+ else{Q(-3,-5,2,5,SK);Q(1,-5,2,5,SK);Q(-3,-2.5,2,1.5,WH);Q(1,-2.5,2,1.5,WH);Q(-3.3,-1+(lg>.3?-1:0),2.6,1,'#3a2a30');Q(.7,-1+(lg<-.3?-1:0),2.6,1,'#3a2a30')}
+ // pakaian
+ if(fit===0){P(-4,-11,8,5,WH);P(-4,-11,8,1.5,oc[0]);P(-1.2,-10,2.4,2.2,oc[0]);P(-.9,-9.4,1.8,1.2,RD);P(-5,-6.5,10,3.4,oc[0]);P(-2.6,-6.5,.6,3.4,oc[1]);P(.2,-6.5,.6,3.4,oc[1]);P(2.8,-6.5,.6,3.4,oc[1]);P(-5,-3.4,10,.5,oc[1])}
+ else if(fit===1){P(-4.5,-11,9,10,oc[0]);P(-1,-11,2,3.2,WH);P(-4.5,-7.5,9,2,oc[1]);P(-1.5,-7.8,3,2.6,oc[1]);[[-3,-4],[2,-3],[-2,-2],[3,-5.5]].forEach(a=>P(a[0],a[1],1,1,'#fde0ea'));P(-4.5,-1.2,9,.6,oc[1])}
+ else if(fit===2){P(-4,-11,8,4,oc[0]);P(-1,-11,2,1,WH);P(-1.6,-7.4,3.2,1,oc[1]);P(-5,-7,10,1.8,oc[0]);P(-5.6,-5.2,11.2,1.8,oc[0]);P(-6,-3.4,12,1.6,oc[1]);P(-6,-3.6,12,.6,WH)}
+ else if(fit===3){P(-4.5,-11,9,7,oc[0]);P(-3.5,-12.2,7,1.8,oc[1]);P(-2.5,-6.6,5,1.6,oc[1]);P(-1.8,-10.4,.6,3,WH);P(1.2,-10.4,.6,3,WH);P(-4,-4.2,8,2.2,'#2f3340')}
+ else{P(-4,-11,8,5,'#f6f2ea');P(-1,-11,2,1.2,RD);P(-5,-6.8,10,6.2,RD);P(-5,-6.8,10,.6,WH);P(-.4,-6.8,.8,6.2,'#a82f27')}
+ // lengan
+ const wide=fit===1||fit===4,armC=[WH,oc[0],oc[0],oc[0],WH][fit],aw=wide?2.2:1.2,ax=wide?-6.6:-5.4,ah=wide?6:4.5;
+ P(ax,-10.5,aw,ah,armC);P(-ax-aw,-10.5,aw,ah,armC);
+ if(fit===4){P(ax,-5.2,aw,.8,RD);P(-ax-aw,-5.2,aw,.8,RD)}
+ if(!wide){P(-5.2,-6.2,1.2,1.2,SK);P(4,-6.2,1.2,1.2,SK)}
+ // kepala
+ P(-3.5,-18.5,7,7,SK);
+ if(front){
+  if(mood===1){P(-2.6,-15,1.8,.6,DK);P(.8,-15,1.8,.6,DK)}
+  else{P(-2.4,-15.6,1.6,2.2,ec);P(-2.4,-15.6,.7,.8,WH);P(.8,-15.6,1.6,2.2,ec);P(.8,-15.6,.7,.8,WH);P(-2.5,-15.9,1.8,.4,DK);P(.7,-15.9,1.8,.4,DK)}
+  P(-3.2,-13.4,1.5,.8,'#f6a6a6');P(1.7,-13.4,1.5,.8,'#f6a6a6');
+  if(talk)P(-.5,-13,1,1,'#a84a4a');else P(-.6,-12.8,1.2,.5,'#c46a6a');
+ }else if(side){
+  if(mood===1)P(X(-2.7,1.5),-15,1.5,.6,DK);
+  else{P(X(-2.7,1.5),-15.6,1.5,2.2,ec);P(X(-2.7,.7),-15.6,.7,.8,WH);P(X(-2.9,1.8),-15.9,1.8,.4,DK)}
+  P(X(-3.2,1.3),-13.4,1.3,.8,'#f6a6a6');P(X(-3,.9),-12.9,.9,talk?1:.6,talk?'#a84a4a':'#c46a6a');
+ }
+ // rambut depan
+ if(back){P(c.hair===1?-5:-4.3,-19.8,c.hair===1?10:8.6,c.hair===1?13.6:8.8,hb);P(-2.5,-19.3,4,.6,hl)}
+ else if(front){
+  P(-4.1,-19.8,8.2,2.4,hb);P(-4.1,-18,2.9,1.5,hb);P(-1.2,-18,2.6,1,hb);P(1.4,-18,2.7,1.6,hb);
+  const sh=c.hair===3||c.hair===1?7.6:5.2;P(-4.6,-19,1.6,sh,hb);P(3,-19,1.6,sh,hb);P(-2.6,-19.4,3.4,.6,hl);
+ }else{
+  P(X(-4.1,8.2),-19.8,8.2,2.4,hb);P(X(.2,4),-19.4,4,c.hair===3||c.hair===1?8.2:6.6,hb);P(X(-4.1,3.2),-18,3.2,1.6,hb);P(X(-2.6,3.4),-19.4,3.4,.6,hl);
+ }
+ if(c.hair===0&&!side){P(-6.2-swu,-18.4,2.4,1,oc[0]);P(3.8+swu,-18.4,2.4,1,oc[0])}
+ if(c.hair===2){const tx=back?3.2:front?3.8:X(3.2,2);P(tx+swu,-19,2,1,oc[0])}
+ // aksesori
+ const acc=c.acc,GL='#2a2a33';
+ if(acc===1){P(X(1.2,3.8),-21.6,1.6,2.2,oc[0]);P(X(3.2,1.6),-21.6,1.6,2.2,oc[0]);P(X(2.6,.8),-21,.8,1,oc[1])}
+ else if(acc===2){P(-4.1,-21.2,2.6,1.6,hb);P(-3.5,-22.6,1.4,1.5,hb);P(1.5,-21.2,2.6,1.6,hb);P(2.1,-22.6,1.4,1.5,hb);if(!back){P(-3.5,-21.2,1.2,1,'#f6a6b6');P(2.3,-21.2,1.2,1,'#f6a6b6')}}
+ else if(acc===3&&!back){
+  if(front){[-3.1,.3].forEach(lx=>{P(lx,-16.1,2.8,.5,GL);P(lx,-13.6,2.8,.5,GL);P(lx,-16.1,.5,3,GL);P(lx+2.3,-16.1,.5,3,GL)});P(-.3,-15.2,.6,.4,GL)}
+  else{const lx=X(-3.1,2.8);P(lx,-16.1,2.8,.5,GL);P(lx,-13.6,2.8,.5,GL);P(lx,-16.1,.5,3,GL);P(lx+2.3,-16.1,.5,3,GL);P(X(-.3,3.5),-15.6,3.5,.4,GL)}}
+ else if(acc===4){const fx=X(3.2,0);disc(g,sx+fx*s,sy-19.4*s+bob,Math.max(1,1.3*s),'#f49ac1');disc(g,sx+fx*s,sy-19.4*s+bob,Math.max(1,.6*s),'#f2c230')}
+}
+
+/* ---------- di dunia: mengikuti pemain ---------- */
+function wfWarp(){const w=WF,offs=[[-.9,0],[.9,0],[0,.9],[0,-.9],[-1.6,0],[1.6,0],[0,1.6],[0,-1.6],[-2.2,.6],[2.2,-.6],[0,0]];
+ for(const o of offs){if(canStand(Pl.x+o[0],Pl.y+o[1])){w.x=Pl.x+o[0];w.y=Pl.y+o[1];w.stuck=0;return}}w.x=Pl.x;w.y=Pl.y;w.stuck=0}
+function wfUpdate(dt){const w=WF;if(!w.on)return;
+ if(!w.init){wfWarp();w.init=1}
+ let dx=Pl.x-w.x,dy=Pl.y-w.y,d=Math.hypot(dx,dy);
+ if(d>10||RIDE.on){wfWarp();spark(w.x,w.y-1,5,['#ffb6cc','#fff']);dx=Pl.x-w.x;dy=Pl.y-w.y;d=Math.hypot(dx,dy)}
+ w.mv=0;
+ if(d>1.5){const run=d>4.5,sp=(run?4.4:3.1)*dt,nx=w.x+dx/d*sp,ny=w.y+dy/d*sp;let moved=false;
+  if(canStand(nx,ny)){w.x=nx;w.y=ny;moved=true}
+  else if(canStand(nx,w.y)){w.x=nx;moved=true}
+  else if(canStand(w.x,ny)){w.y=ny;moved=true}
+  else{const px=-dy/d*sp,py=dx/d*sp;if(canStand(w.x+px,w.y+py)){w.x+=px;w.y+=py;moved=true}else if(canStand(w.x-px,w.y-py)){w.x-=px;w.y-=py;moved=true}}
+  if(moved){w.mv=1;w.ph+=dt*(run?10:7);w.dir=Math.abs(dx)>Math.abs(dy)*1.05?(dx>0?3:1):(dy>0?0:2);w.stuck=Math.max(0,w.stuck-dt);w.idle=0}else w.stuck+=dt;
+  if(w.stuck>1.8){wfWarp();spark(w.x,w.y-1,5,['#ffb6cc','#fff'])}
+ }else if(d<.55){const sp=.9*dt,ax=d>.01?-dx/d:1,ay=d>.01?-dy/d:0;if(canStand(w.x+ax*sp,w.y+ay*sp)){w.x+=ax*sp;w.y+=ay*sp;w.mv=1;w.ph+=dt*4;w.dir=Math.abs(dx)>Math.abs(dy)*1.05?(dx>0?3:1):(dy>0?0:2)}}
+ if(!w.mv){w.idle+=dt;if(w.idle>.4&&d>.05)w.dir=Math.abs(dx)>Math.abs(dy)*1.05?(dx>0?3:1):(dy>0?0:2)}
+ if(w.moodT>0){w.moodT-=dt;if(w.moodT<=0)w.mood=0}
+ w.amb-=dt;if(w.amb<=0){w.amb=70+Math.random()*80;if(!w.open&&!UI.card&&!UI.busy&&!PH.on)wfAmbient()}}
+function wfDraw(g,t){const w=WF;if(!w.on)return;const sx=Math.round(w.x*T-camX),sy=Math.round(w.y*T-camY);if(sx<-40||sx>W+40||sy<-10||sy>H+60)return;
+ const talk=performance.now()<w.talk&&Math.sin(t*14)>0;
+ wfPaint(g,sx,sy,u,{cfg:w.cfg,dir:w.dir,mv:w.mv,ph:w.ph,mood:w.mood,talk:talk});
+ if(inWater(w.x,w.y-.05))wadeFx(g,sx,sy,t);
+ if(FPV.on)return;
+ if(Math.hypot(Pl.x-w.x,Pl.y-w.y)<3.4){g.font='bold '+Math.round(5*u)+'px system-ui,sans-serif';g.textAlign='center';g.lineWidth=Math.max(2,u);g.strokeStyle='rgba(10,20,30,.85)';g.fillStyle='#ffc4de';g.strokeText(w.cfg.name,sx,sy-25*u);g.fillText(w.cfg.name,sx,sy-25*u)}
+ chDraw(g,sx,sy-3*u,'waifu',0)}
+cv.addEventListener('click',e=>{if(!WF.on||WF.open||FPV.on||UI.card||UI.busy||PH.on)return;const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*H,sx=WF.x*T-camX,sy=WF.y*T-camY;
+ if(Math.abs(lx-sx)<9*u&&ly>sy-27*u&&ly<sy+3*u)wfOpen(0)});
+
+/* ---------- konteks dan balasan offline ---------- */
+function wfCtx(){const h=TS.h;return{sel:'Selamat '+(h<4?'malam':h<11?'pagi':h<15?'siang':h<18?'sore':'malam'),wx:WX.rain>.25?(SEASON===3?'bersalju':'hujan'):WX.mist>.3?'berkabut':'cerah',se:SEAS[SEASON].toLowerCase(),loc:'pulau ini'}}
+function wfFmt(s){const c=wfCtx(),m={u:(AU&&AU.u)||'kamu',w:WF.cfg.name,sel:c.sel,wx:c.wx,se:c.se,loc:c.loc};return String(s).replace(/\{(\w+)\}/g,(a,k)=>m[k]!=null?m[k]:a)}
+const WFI=[['nsfw',/\b(seks|sex|bugil|telanjang|porno|mesum|ngentot|colmek|toket|payudara|nude|naked)\b/],
+ ['rude',/\b(jelek|bodoh|bego|goblok|tolol|benci|bangsat|anjing|sialan|stupid|ugly)\b|hate you|diam kamu/],
+ ['love',/suka (sama )?(kamu|mu)\b|sayang (sama )?(kamu|mu)|\bcinta\b|aishiteru|love you|jadian|pacar|kekasih|\bnikah/],
+ ['touch',/peluk|elus|usap|cubit|pegang tangan|gandeng|gendong|tepuk|\bhug\b|\bpat\b/],
+ ['praise',/cantik|imut|lucu|manis|keren|\bcute\b|pretty|hebat|pintar|kawaii/],
+ ['thanks',/makasih|terima kasih|thanks|thank you|arigato|trims/],
+ ['bye',/dadah|dah dulu|sampai jumpa|sampai nanti|\bbye\b|pamit|aku pergi|mau pergi|jaa ne|selamat tinggal|off dulu/],
+ ['sad',/sedih|capek|lelah|galau|nangis|kesepian|sendirian|stres|stress|kecewa|menyerah|\bdown\b/],
+ ['sleep',/ngantuk|tidur|begadang|mengantuk|sleepy/],
+ ['food',/lapar|makan|minum|ramen|dango|onigiri|haus|kenyang|masak/],
+ ['how',/apa kabar|kabarmu|gimana kabar|lagi apa|sedang apa|how are/],
+ ['who',/siapa|nama ?mu|perkenalan|who are/],
+ ['weather',/cuaca|hujan|panas|dingin|salju|mendung|cerah|kabut|musim/],
+ ['island',/pulau|desa|kuil|pantai|stasiun|jalan[- ]jalan|kemana|ke mana|tempat/],
+ ['joke',/lawak|lelucon|bercanda|\bjoke\b|humor|tebak/],
+ ['bored',/bosan|gabut|bete|nganggur|ngapain/],
+ ['greet',/\s(halo|hai|hi|hello|hei|oi|oy|yo|pagi|siang|sore|malam|selamat|ohayo|konnichiwa|konbanwa)(\s|[!.,?]|$)/]];
+function wfIntent(txt){const s=' '+String(txt).toLowerCase()+' ';for(const q of WFI)if(q[1].test(s))return q[0];return 'fb'}
+const WFR={
+ ts:{greet:['{sel}, {u}. B-bukan berarti aku menunggumu ya! Aku cuma kebetulan di sini.','Hmph, akhirnya datang juga. {sel}, {u}.','Oh, {u}. {sel}. ...Jangan geer, aku cuma menyapa seperlunya.'],'greet+':['Oh, {u}. ...Aku senang kamu datang. B-bukan berarti aku sangat senang!'],
+  how:['Aku baik-baik saja! Bukan berarti kamu perlu khawatir... tapi makasih sudah tanya.','Kenapa tanya? ...Aku sehat. Kamu sendiri sudah makan belum?'],
+  who:['Aku {w}! Ingat baik-baik, aku nggak akan ulangi lagi, tahu!','Namaku {w}. Masa lupa? Dasar bodoh... eh, maksudku, wajar sih kalau lupa.'],
+  love:['H-hah?! Ngomong apa sih tiba-tiba! A-aku... aku nggak benci kamu, itu saja!','B-bodoh! Jangan bilang hal memalukan begitu! ...Tapi aku nggak keberatan sih.'],'love+':['...Aku juga. Puas?! Jangan minta aku ulangi!'],
+  praise:['J-jangan memuji sembarangan! Wajahku jadi panas, tahu!','Hmph, aku sudah tahu. ...Tapi makasih.'],
+  rude:['Hah?! Kamu mau cari gara-gara ya?!','Kasar sekali. ...Minta maaf dulu baru aku mau bicara lagi!'],
+  thanks:['Sama-sama. B-bukan karena aku peduli, ya!','Nggak perlu berterima kasih. ...Tapi boleh kalau kamu mau.'],
+  bye:['Pergi? Ya sudah, sana. ...Hati-hati di jalan, {u}.','Hmph, jangan lama-lama ya. Aku bukan menunggu, cuma... bosan.'],'bye+':['Pulang sana... tapi cepat balik. Aku... kesepian kalau nggak ada kamu.'],
+  food:['Kalau lapar, mampir ke toko Bu Aiko sana. Dangonya enak. B-bukan rekomendasi spesial!','Aku bisa bikin onigiri sih... Tapi jangan harap aku buatkan tiap hari!'],
+  sleep:['Ngantuk? Tidur sana! Jangan paksakan dirimu, bodoh.','Istirahat yang cukup. ...Kalau kamu sakit, aku yang repot.'],
+  sad:['Hei... jangan pasang muka begitu. Aku di sini, jadi... cerita saja kalau mau.','B-bukan berarti aku khawatir! Tapi duduklah di sini dulu sebentar.'],
+  weather:['Cuaca {wx}, musim {se}. Kamu juga sudah lihat sendiri, kan?','Hari ini {wx}. Jangan sampai masuk angin, nanti aku yang repot!'],
+  island:['Kita lagi di {loc}. Pulau ini bagus sih... kalau mau diajak jalan, aku ikut. Cuma ikut, ya!','Banyak yang bisa dilihat: stasiun, kuil, pantai... Aku nggak keberatan menemanimu.'],
+  joke:['Lelucon? Kenapa ikan nggak pernah kesepian? Karena selalu ada kawanan. ...J-jangan tertawa!','Aku nggak jago bercanda. Tapi kalau kamu tertawa, ya sudah, bagus.'],
+  bored:['Bosan? Ayo jalan ke pantai. Aku temani, tapi cuma karena aku juga bosan!','Bosan itu salahmu sendiri. Ayo main kingyo sukui, aku lihat dari samping.'],
+  touch:['K-kamu ngapain?! Jangan sentuh sembarangan! ...Sebentar saja boleh.','H-hentikan! Rambutku berantakan! ...Eh, jangan berhenti juga sih.'],'touch+':['B-bodoh... tapi... jangan lepas dulu.'],
+  nsfw:['Hah?! Jangan bicara hal begitu! Aku nggak mau dengar!','Mesum! Ganti topik sekarang juga!'],
+  fb:['Hmm? Aku nggak terlalu paham. Coba bilang dengan cara lain.','Apa maksudnya itu? ...Ya sudah, aku tetap dengarkan.']},
+ ge:{greet:['{sel}, {u}! Yaaay, kamu datang! Hari ini kita main apa?','{sel}~! Aku dari tadi nungguin lho! Ayo jalan-jalan!'],'greet+':['{u}! Akhirnya! Aku kangen banget, tahu! Peluk dulu~!'],
+  how:['Aku super semangat! Energiku 100 persen! Kamu gimana, {u}?','Baik banget~! Apalagi ketemu kamu! Kamu sendiri?'],
+  who:['Aku {w}! Teman jalan-jalanmu yang paling berisik! Salam kenal lagi ya~!','{w} di sini! Panggil aku kapan pun, aku pasti datang!'],
+  love:['Eh?! Eeeh?! Jantungku deg-deg-deg! Aku juga suka kamu, tahu~!','Hehehe, aku juga! Suka banget! Ayo kita jadi teman selamanya!'],'love+':['Aku juga sayang kamu, {u}! Banget banget banget!'],
+  praise:['Kyaaa, makasih! Aku jadi makin semangat!','Hehe, kamu juga keren, {u}! Tos dulu, tos!'],
+  rude:['Ehh, kok gitu... aku sedih lho. Tapi aku maafin kalau kamu minta maaf~','Hmm?! Jangan marah-marah dong! Ayo makan dango biar tenang!'],
+  thanks:['Sama-sama! Kapan pun kamu butuh, aku siap!','Hehe, senang bisa bantu!'],
+  bye:['Eh, udah mau pergi? Cepat balik ya! Aku tunggu di sini~!','Dadah, {u}! Hati-hati! Besok kita main lagi ya!'],'bye+':['Cepat pulang ya... aku bakal kangen, janji deh!'],
+  food:['Makan?! Ayo ayo! Dango di toko Bu Aiko enak banget! Atau ramen Bu Mei!','Aku lapar juga! Perutku bunyi, dengar nggak?'],
+  sleep:['Ngantuk? Tidur yang nyenyak ya, supaya besok kita bisa lari-larian lagi!','Ayo istirahat! Nanti mimpi indah, mimpiin aku ya~'],
+  sad:['Eh, {u} sedih? Sini sini, aku peluk! Ada aku kok, semangat ya!','Jangan sedih dong... Ayo kita ke pantai, lihat ombak, pasti lega!'],
+  weather:['Hari ini {wx}! Musim {se} itu seru banget!','Wah, {wx}! Apa pun cuacanya, jalan sama kamu tetap seru!'],
+  island:['Kita lagi di {loc}! Habis ini ke mana? Kuil? Pantai? Stasiun?!','Pulau ini luas banget! Ayo keliling, aku jadi pemandu!'],
+  joke:['Ikan apa yang suka main petak umpet? ...Ikan mas-ih sembunyi! Hehehe!','Kenapa kucing naik sepeda? ...Biar kucing-kucingan! Hahaha!'],
+  bored:['Bosan?! Nggak boleh! Ayo main kingyo sukui, aku jago lho!','Gabut ya? Ayo lomba lari ke dermaga! Satu, dua, tiga!'],
+  touch:['Kyaa! Geli, hihi! Lagi lagi~!','Pelukan! Hangat banget, aku suka!'],'touch+':['Hehe, aku bahagia banget kalau dekat kamu~!'],
+  nsfw:['E-eh?! Itu nggak boleh, ah! Ganti topik yuk!','Nggak mau bahas itu! Ayo ngobrol hal yang seru aja!'],
+  fb:['Hmm? Aku nggak terlalu ngerti, tapi kedengarannya seru!','Eh, gimana gimana? Ceritain lagi dong!']},
+ ku:{greet:['{sel}, {u}.','...Oh. {sel}. Kamu datang.'],'greet+':['{sel}, {u}. ...Aku senang kamu datang.'],
+  how:['Biasa saja. Tidak ada yang berubah. Kamu?','Baik. Terima kasih sudah bertanya.'],
+  who:['{w}. Itu namaku. Ingat saja.','Aku {w}. Teman jalanmu. Untuk sekarang.'],
+  love:['...Begitu. Aku tidak membencimu. Itu jawaban jujurku.','Pernyataan yang berani. Wajahku... sedikit panas. Mungkin cuacanya.'],'love+':['Aku juga. ...Itu pertama kalinya aku mengatakannya dengan jelas.'],
+  praise:['Terima kasih. Aku tidak biasa dipuji.','...Hm. Pujianmu diterima.'],
+  rude:['Kata-katamu tidak perlu sekasar itu.','Aku tidak akan marah. Tapi aku akan ingat.'],
+  thanks:['Tidak perlu berterima kasih. Itu wajar.','Sama-sama. Senang bisa membantu.'],
+  bye:['Sampai jumpa. Jaga dirimu.','Pergilah. Aku akan menunggu di sini.'],'bye+':['Cepat kembali. Aku... akan merindukanmu.'],
+  food:['Makan itu penting. Toko Bu Aiko buka dari pagi sampai sore.','Ramen Bu Mei. Itu rekomendasiku. Hanya satu.'],
+  sleep:['Tidurlah. Tubuhmu perlu istirahat.','Kurang tidur membuatmu ceroboh. Istirahat.'],
+  sad:['...Duduklah. Aku tidak pandai menghibur, tapi aku akan di sini.','Kamu tidak sendiri. Ceritakan jika mau. Aku mendengarkan.'],
+  weather:['Cuaca {wx}. Musim {se}. Aku suka yang seperti ini.','{wx}. Pakai pakaian yang cocok.'],
+  island:['Kita di {loc}. Tempat ini tenang. Aku menyukainya.','Ke mana pun kamu pergi, aku ikut. Tidak masalah.'],
+  joke:['Lelucon? ...Aku tidak punya. Tapi aku bisa tersenyum kalau kamu bercanda.','Sungai itu tidak pernah terlambat, karena selalu mengalir. ...Itu lelucon.'],
+  bored:['Bosan? Jalan ke pantai. Dengarkan ombak.','Cari kesibukan. Kolam koi cukup menenangkan.'],
+  touch:['...Tidak apa-apa. Hangat.','Sentuhanmu... tidak buruk.'],'touch+':['Tetap begini sebentar. ...Tolong.'],
+  nsfw:['Tidak pantas. Hentikan.','Aku tidak mau membahas itu.'],
+  fb:['...Aku tidak yakin maksudmu. Ulangi?','Hm. Teruskan, aku mendengarkan.']},
+ da:{greet:['A-ano... {sel}, {u}...','Eh... h-halo... {sel}...'],'greet+':['{u}...! A-aku senang sekali kamu datang...'],
+  how:['A-aku baik... t-terima kasih sudah tanya... Kamu sendiri?','Eh... baik, kok... a-aku senang kamu peduli...'],
+  who:['A-aku {w}... salam kenal... l-lagi...','Namaku {w}... m-maaf kalau suaraku kecil...'],
+  love:['E-eh?! A-aku... aku juga... s-suka... kamu...','K-kamu bilang apa... w-wajahku panas... t-tapi aku senang...'],'love+':['A-aku... aku sayang kamu... s-selalu...'],
+  praise:['E-eh... t-terima kasih... a-aku malu...','J-jangan lihat aku begitu... t-tapi makasih...'],
+  rude:['A-ah... m-maaf... a-aku salah apa...?','K-kenapa... aku sedih... t-tapi nggak apa-apa...'],
+  thanks:['S-sama-sama... aku senang bisa membantu...','A-aku nggak melakukan apa-apa... t-tapi sama-sama...'],
+  bye:['O-oh... sudah mau pergi? H-hati-hati... ya...','S-sampai nanti... a-aku tunggu...'],'bye+':['J-jangan lama-lama... a-aku kesepian kalau nggak ada kamu...'],
+  food:['A-ano... dango di toko Bu Aiko... e-enak... mau bareng?','K-kalau lapar... a-aku punya onigiri... s-sedikit...'],
+  sleep:['K-kamu mengantuk? T-tidur saja... a-aku jaga di sini...','I-istirahat ya... s-selamat tidur...'],
+  sad:['A-aku di sini... k-kalau mau cerita... a-aku dengar...','J-jangan sedih... a-aku nggak pandai... t-tapi aku temani...'],
+  weather:['C-cuacanya {wx}... m-musim {se}... a-aku suka...','{wx}... k-kamu jangan kedinginan... atau kepanasan...'],
+  island:['K-kita di {loc}... t-tempat yang tenang... a-aku suka...','K-ke mana pun... a-aku ikut... a-asal bersamamu...'],
+  joke:['L-lelucon...? A-aku nggak pandai... t-tapi... kucing itu lucu...','M-maaf... a-aku nggak punya... t-tapi aku tersenyum kok...'],
+  bored:['B-bosan...? A-ayo lihat ikan koi... t-tenang lho...','K-kita duduk di bangku pantai...? s-sambil dengar ombak...'],
+  touch:['H-hyaa... a-ah... h-hangat...','E-eh... t-tangannya... a-aku... n-nggak keberatan...'],'touch+':['A-aku nggak mau lepas... b-biarkan sebentar...'],
+  nsfw:['H-hentikan...! A-aku nggak mau...','T-tidak boleh... a-aku pergi nih...'],
+  fb:['E-eh... m-maaf, a-aku nggak ngerti... b-bisa ulangi...?','U-um... a-aku dengar kok... l-lanjut...']},
+ on:{greet:['{sel}, {u}. Ara ara, wajahmu cerah sekali hari ini.','{sel}~. Kamu datang tepat waktu, {u}. Duduk sini, sini.'],'greet+':['Ara, {u}~. Kakak sudah rindu. Sini, duduk dekat kakak.'],
+  how:['Aku baik, terima kasih. Kamu sendiri sudah makan dan istirahat cukup?','Ara, perhatian sekali. Aku baik-baik saja. Kamu yang kelihatannya lelah.'],
+  who:['Aku {w}. Anggap saja kakak yang suka mengurusmu, ya.','Namaku {w}. Panggil seperti apa pun yang kamu suka.'],
+  love:['Ara ara... kamu sungguh berani, ya. Aku juga menyukaimu, lho.','Fufu, jantungmu pasti berdebar. Aku juga, sedikit.'],'love+':['Kakak juga sangat menyayangimu, {u}. Sungguh.'],
+  praise:['Ara, pintar sekali memuji. Aku jadi senang.','Fufu, terima kasih. Kamu juga manis.'],
+  rude:['Ara, kata-katamu agak tajam. Tarik napas dulu, ya?','Nakal. Kalau marah, ceritakan dulu kenapa.'],
+  thanks:['Sama-sama, sayang. Itu gunanya aku di sini.','Fufu, senang mendengarnya.'],
+  bye:['Hati-hati di jalan, ya. Bawa jaket kalau dingin.','Pulanglah dengan selamat. Aku akan menunggu.'],'bye+':['Cepat pulang ya, kakak sudah rindu sebelum kamu pergi.'],
+  food:['Lapar? Ayo, kakak traktir dango di toko Bu Aiko.','Makan yang teratur, ya. Mau ramen hangat dari Bu Mei?'],
+  sleep:['Sudah waktunya istirahat. Tidurlah, aku akan menjaga di sini.','Kamu terlalu memaksakan diri. Istirahat, ya.'],
+  sad:['Ara... sini, duduk. Ceritakan pelan-pelan. Aku mendengarkan.','Tidak apa-apa menangis. Kakak di sini, kok.'],
+  weather:['Cuaca {wx} di musim {se}. Bawa payung atau jaket kalau perlu, ya.','{wx}, ya. Cocok untuk berjalan santai, bukan?'],
+  island:['Kita ada di {loc}. Ayo jalan santai, kakak temani.','Pulau ini indah. Minum teh di kuil juga menyenangkan.'],
+  joke:['Fufu, apa bedanya kamu dan ombak? Ombak selalu kembali, dan itu bagus.','Kakak nggak pandai melucu, tapi senyummu sudah cukup lucu.'],
+  bored:['Bosan? Ayo ke kuil, minum teh hangat bersama.','Ara, kalau begitu temani kakak jalan sore, sambil lihat matahari terbenam.'],
+  touch:['Ara ara, manja sekali. Boleh, sebentar saja.','Fufu... hangat. Tetaplah di dekat kakak.'],'touch+':['Tenang saja, kakak tidak akan ke mana-mana.'],
+  nsfw:['Ara, hati-hati ya. Kakak tidak suka bicara seperti itu.','Cukup. Ganti topik, sayang.'],
+  fb:['Ara, kakak kurang paham. Bisa jelaskan lagi pelan-pelan?','Hmm, menarik. Teruskan, kakak dengar.']}};
+const WFA={ts:{gen:['Hmph, jalannya lambat sekali. Cepatlah sedikit.','B-bukan berarti aku menikmati jalan-jalan ini, ya.'],rain:['Hujan... hmph, jangan sampai kamu kedinginan.'],night:['Sudah malam. Jangan pulang terlalu larut, bodoh.']},
+ ge:{gen:['Hei hei, kita ke mana nih?!','Ah, lihat itu! Bagus banget, kan?!'],rain:['Hujan! Aku suka suara rintiknya!'],night:['Bintangnya banyak! Cantik banget!']},
+ ku:{gen:['...Tenang sekali.','Aku suka berjalan bersamamu.'],rain:['Hujan. Suaranya menenangkan.'],night:['Langit malam. Indah.']},
+ da:{gen:['A-ano... pemandangannya bagus ya...','...a-aku senang bisa ikut...'],rain:['H-hujan... a-aku suka... t-tapi jangan kehujanan ya...'],night:['M-malam hari... t-tenang... a-aku suka...']},
+ on:{gen:['Ara, pemandangan yang indah, ya.','Santai saja, kita tidak perlu terburu-buru.'],rain:['Ara, hujan. Jangan lupa jaga badan, ya.'],night:['Malam yang tenang. Cocok untuk mengobrol.']}};
+function wfPick(pool){let r=pool[(Math.random()*pool.length)|0];if(r===WF.lastRep&&pool.length>1)r=pool[(pool.indexOf(r)+1)%pool.length];WF.lastRep=r;return r}
+function wfOffline(intent){const R=WFR[WF.cfg.type]||WFR.ge;let pool=R[intent]||R.fb;if(WF.aff>=60&&R[intent+'+']&&Math.random()<.6)pool=R[intent+'+'];return wfFmt(wfPick(pool))}
+function wfAmbient(){const A=WFA[WF.cfg.type]||WFA.ge;let p=A.gen.slice();if(WX.rain>.3)p=p.concat(A.rain,A.rain);if(TS.n>.6)p=p.concat(A.night,A.night);wfSay(wfFmt(wfPick(p)),true)}
+function wfTier(){return WF.aff<20?'Baru kenal':WF.aff<45?'Teman':WF.aff<75?'Dekat':'Spesial'}
+function wfAffect(intent){const dm={love:3,praise:2,thanks:1,touch:2,rude:-5,nsfw:-3,greet:1},n=Date.now();let v=dm[intent];if(v==null)v=1;if(v>0&&n-WF.affT<4000&&intent!=='love')v=0;
+ WF.aff=Math.max(0,Math.min(100,WF.aff+v));if(v>0)WF.affT=n;
+ if(intent==='love'||intent==='praise'||intent==='touch'||intent==='thanks'){WF.mood=1;WF.moodT=4;if(WF.on)spark(WF.x,WF.y-1.4,7,['#ff7aa8','#ffb6cc','#ffffff'])}
+ wfSave()}
+
+/* ---------- AI online (opsional) ---------- */
+async function wfAskAI(txt){const tok=await auToken();if(!tok)throw 0;const c=wfCtx(),ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+ try{const r=await fetch(WF.ai.url,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},
+   body:JSON.stringify({type:WF.cfg.type,name:WF.cfg.name,user:String((AU&&AU.u)||'').slice(0,14),aff:Math.round(WF.aff),msg:txt,hist:WF.log.slice(-11,-1).map(m=>({r:m.r,t:m.t.slice(0,200)})),ctx:{sel:c.sel,wx:c.wx,se:c.se,loc:c.loc}})});
+  if(!r.ok)throw 0;const j=await r.json(),rep=j&&typeof j.reply==='string'?j.reply.replace(/\s+/g,' ').trim().slice(0,300):'';if(!rep)throw 0;return rep}finally{clearTimeout(to)}}
+
+/* ---------- suara ---------- */
+function wfVoices(){return('speechSynthesis' in window)?speechSynthesis.getVoices():[]}
+function wfPickVoice(){const vs=wfVoices();if(WF.voice.name){const v=vs.find(x=>x.name===WF.voice.name);if(v)return v}return vs.find(x=>/^id/i.test(x.lang))||vs.find(x=>/^ja/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang))||vs[0]||null}
+function wfSpeak(text){if(!WF.voice.on||!('speechSynthesis' in window)||!window.SpeechSynthesisUtterance)return;
+ try{speechSynthesis.cancel();const clean=String(text).replace(/\p{Extended_Pictographic}/gu,'').replace(/[*_~#]/g,'').replace(/\.{2,}/g,', ').replace(/\s+/g,' ').trim();if(!clean)return;
+  const ut=new SpeechSynthesisUtterance(clean),v=wfPickVoice(),ty=WFT[WF.cfg.type]||WFT.ge;if(v){ut.voice=v;ut.lang=v.lang}else ut.lang='id-ID';
+  ut.pitch=Math.max(.1,Math.min(2,ty.p*WF.voice.pitch));ut.rate=Math.max(.5,Math.min(2,ty.r*WF.voice.rate));
+  WF.talk=performance.now()+Math.min(9000,clean.length*75+400);ut.onend=()=>{WF.talk=0};speechSynthesis.speak(ut)}catch(e){}}
+function wfSay(text,quiet){CH.bub['waifu']={m:text.slice(0,140),t0:performance.now(),d:Math.min(9000,3500+text.length*70)};
+ if(!(WF.voice.on&&('speechSynthesis' in window)))WF.talk=performance.now()+Math.min(6000,text.length*60);
+ if(!quiet)sfx('beep');wfSpeak(text)}
+if('speechSynthesis' in window)try{speechSynthesis.onvoiceschanged=()=>{if(WF.open)wfVoiceList()}}catch(e){}
+
+/* ---------- panel ---------- */
+const WFQ=['Halo','Apa kabar?','Cuaca hari ini?','Ayo jalan-jalan','Aku capek','Kamu cantik','Peluk','Ceritakan lelucon'];
+let wfEl=null,wfSR=null;
+function wfGet(id){return document.getElementById(id)}
+function wfHearts(){const n=Math.round(WF.aff/20);return '❤'.repeat(n)+'♡'.repeat(5-n)}
+function wfHeader(){if(!wfEl)return;const ty=WFT[WF.cfg.type];wfGet('wfn').textContent=WF.cfg.name;wfGet('wft').textContent=ty.e+' '+ty.n+' · '+wfTier();wfGet('wfhe').textContent=wfHearts();
+ const pv=wfGet('wfpv'),g=pv.getContext('2d');g.clearRect(0,0,56,64);g.imageSmoothingEnabled=false;wfPaint(g,28,58,2,{cfg:WF.cfg,dir:0,mood:WF.mood})}
+function wfBig(){const cv2=wfGet('wfbig');if(!cv2)return;const g=cv2.getContext('2d');g.clearRect(0,0,112,128);g.imageSmoothingEnabled=false;wfPaint(g,56,118,4,{cfg:WF.cfg,dir:WF.prevDir|0,mood:0})}
+function wfAddMsg(r,t,silent){WF.log.push({r,t});if(WF.log.length>30)WF.log.shift();wfSaveLog();if(!silent)wfRenderMsg(r,t);}
+function wfRenderMsg(r,t,cls){const l=wfGet('wfl');if(!l)return null;const d=document.createElement('div');d.className='wfm '+r+(cls?' '+cls:'');
+ if(r==='w'){const b=document.createElement('b');b.textContent=WF.cfg.name;d.appendChild(b)}d.appendChild(document.createTextNode(t));l.appendChild(d);l.scrollTop=l.scrollHeight;return d}
+function wfRenderLog(){const l=wfGet('wfl');l.textContent='';WF.log.forEach(m=>wfRenderMsg(m.r,m.t))}
+async function wfSend(txt){txt=String(txt||'').replace(/\s+/g,' ').trim().slice(0,160);if(!txt||WF.busy)return;WF.busy=1;wfGet('wfi').value='';
+ wfAddMsg('u',txt);const typing=wfRenderMsg('w','…','t'),intent=wfIntent(txt);wfAffect(intent);wfHeader();let rep=null;
+ if(WF.ai.on&&/^https:\/\//i.test(WF.ai.url||'')){try{rep=await wfAskAI(txt)}catch(e){rep=null}}
+ if(!rep){await new Promise(r=>setTimeout(r,450+Math.random()*500));rep=wfOffline(intent)}
+ if(typing&&typing.parentNode)typing.remove();wfAddMsg('w',rep);wfSay(rep);WF.busy=0;wfHeader()}
+function wfRenderCustom(){const c=WF.cfg;
+ const chips=(lb,k,names,cur)=>'<div class="wfrow"><span>'+lb+'</span><div>'+names.map((n,i)=>'<button class="wfchip'+(i===cur?' on':'')+'" data-k="'+k+'" data-v="'+i+'">'+n+'</button>').join('')+'</div></div>';
+ const sws=(lb,k,cols,names,cur)=>'<div class="wfrow"><span>'+lb+'</span><div>'+cols.map((col,i)=>'<button class="wfsw'+(i===cur?' on':'')+'" data-k="'+k+'" data-v="'+i+'" title="'+names[i]+'" aria-label="'+names[i]+'" style="background:'+(Array.isArray(col)?col[0]:col)+'"></button>').join('')+'</div></div>';
+ let h='<div class="wfsec">TIPE KEPRIBADIAN</div>'+Object.keys(WFT).map(k=>'<button class="wftype'+(k===c.type?' on':'')+'" data-k="type" data-v="'+k+'"><i>'+WFT[k].e+'</i><span><b>'+WFT[k].n+'</b><small>'+WFT[k].d+'</small></span></button>').join('');
+ h+='<div class="wfsec">PENAMPILAN</div>'+chips('Gaya rambut','hair',WFP.hair,c.hair)+sws('Warna rambut','hc',WFP.hc,WFP.hcN,c.hc)+sws('Warna mata','ec',WFP.ec,WFP.ecN,c.ec)+chips('Pakaian','fit',WFP.fitN,c.fit)+sws('Warna pakaian','oc',WFP.oc,WFP.ocN,c.oc)+chips('Aksesori','acc',WFP.accN,c.acc);
+ wfGet('wfcust').innerHTML=h;wfBig();wfHeader()}
+function wfVoiceList(){const s=wfGet('wfvs');if(!s)return;const vs=wfVoices();s.innerHTML='';const o0=document.createElement('option');o0.value='';o0.textContent='Otomatis (utamakan Indonesia)';s.appendChild(o0);
+ vs.forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name+' ('+v.lang+')';s.appendChild(o)});s.value=WF.voice.name||''}
+function wfRenderSet(){wfGet('wfvt').textContent=WF.voice.on?'🔊 Suara ON':'🔇 Suara OFF';wfGet('wfvp').value=WF.voice.pitch;wfGet('wfvr').value=WF.voice.rate;
+ wfGet('wfat').textContent=WF.ai.on?'🤖 AI online ON':'🤖 AI online OFF';wfGet('wfurl').value=WF.ai.url||'';wfGet('wftog').textContent=WF.on?'🙈 Sembunyikan '+WF.cfg.name:'💞 Panggil '+WF.cfg.name;wfVoiceList()}
+function wfTab(n){WF.tab=n;wfEl.querySelectorAll('#wftabs button').forEach((b,i)=>b.classList.toggle('on',i===n));wfEl.querySelectorAll('.wfpg').forEach((p,i)=>p.classList.toggle('on',i===n));
+ if(n===0){const l=wfGet('wfl');l.scrollTop=l.scrollHeight}if(n===1)wfRenderCustom();if(n===2)wfRenderSet()}
+function wfBuild(){if(wfEl)return;const d=document.createElement('div');d.id='wfp';
+ d.innerHTML='<div id="wfh"><canvas id="wfpv" width="56" height="64"></canvas><div id="wfhm"><b id="wfn"></b><small id="wft"></small><div id="wfhe"></div></div><button id="wfx" aria-label="Tutup">✕</button></div>'+
+ '<div id="wftabs"><button>💬 Obrolan</button><button>🎨 Karakter</button><button>🔊 Suara &amp; AI</button></div>'+
+ '<div id="wfbody">'+
+ '<div class="wfpg" data-p="0"><div id="wfl"></div><div id="wfq"></div><div id="wfr"><button id="wfmic" aria-label="Bicara">🎤</button><input id="wfi" maxlength="160" placeholder="Ketik pesan…" autocomplete="off" enterkeyhint="send"><button id="wfs">Kirim</button></div></div>'+
+ '<div class="wfpg" data-p="1"><canvas id="wfbig" width="112" height="128"></canvas><div class="wfrow"><span>Nama</span><div><input id="wfname" maxlength="12" placeholder="Nama Waifu"></div></div><div id="wfcust"></div><button class="wfbtn" id="wftog2">💞 Selesai</button></div>'+
+ '<div class="wfpg" data-p="2"><div class="wfsec">SUARA</div><button class="wfbtn s" id="wfvt"></button>'+
+ '<div class="wfline"><label>Suara</label><select id="wfvs"></select></div><div class="wfline"><label>Nada</label><input type="range" id="wfvp" min="0.6" max="1.6" step="0.05"></div><div class="wfline"><label>Kecepatan</label><input type="range" id="wfvr" min="0.7" max="1.4" step="0.05"></div>'+
+ '<button class="wfbtn s" id="wfvtest">▶ Tes suara</button><div class="wfnote">Memakai suara teks-ke-bicara bawaan perangkat. Nada dan kecepatan dasar mengikuti tipe kepribadian. Kualitas dan pilihan suara tergantung HP.</div>'+
+ '<div class="wfsec">AI ONLINE (OPSIONAL)</div><button class="wfbtn s" id="wfat"></button><div class="wfline"><label>Endpoint</label><input id="wfurl" placeholder="https://…cloudfunctions.net/waifuChat" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'+
+ '<div class="wfnote">Tanpa endpoint, Waifu memakai balasan offline sesuai tipe. Dengan endpoint (Firebase Cloud Function, lihat folder waifu-function), obrolan jadi bebas lewat AI. Kalau gagal, otomatis kembali ke offline.</div>'+
+ '<div class="wfsec">LAINNYA</div><button class="wfbtn s" id="wftog"></button><button class="wfbtn s" id="wfclr">🗑 Hapus riwayat obrolan</button></div>'+
+ '</div>';
+ document.body.appendChild(d);wfEl=d;
+ const q=wfGet('wfq');WFQ.forEach(t=>{const b=document.createElement('button');b.textContent=t;b.addEventListener('click',()=>wfSend(t));q.appendChild(b)});
+ d.querySelectorAll('#wftabs button').forEach((b,i)=>b.addEventListener('click',()=>wfTab(i)));
+ wfGet('wfx').addEventListener('click',wfClose);
+ wfGet('wfs').addEventListener('click',()=>wfSend(wfGet('wfi').value));
+ d.querySelectorAll('input').forEach(i=>{i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&i.id==='wfi'){e.preventDefault();wfSend(i.value)}else if(e.key==='Escape')wfClose()});i.addEventListener('keyup',e=>e.stopPropagation())});
+ wfGet('wfname').addEventListener('input',e=>{WF.cfg.name=(e.target.value.replace(/[<>&"'`]/g,'').trim().slice(0,12))||'Sakura';wfSave();wfHeader()});
+ wfGet('wfcust').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dataset.k==null)return;const k=b.dataset.k;WF.cfg[k]=k==='type'?b.dataset.v:(+b.dataset.v|0);wfSave();wfRenderCustom();if(k==='type'){sfx('chime')}});
+ const summon=()=>{if(!WF.on){WF.on=1;WF.init=0;wfSave();const g=wfFmt(wfPick(WFR[WF.cfg.type].greet));wfAddMsg('w',g,true);wfTab(0);wfRenderLog();wfSay(g)}else wfTab(0)};
+ wfGet('wftog2').addEventListener('click',summon);
+ wfGet('wftog').addEventListener('click',()=>{if(WF.on){WF.on=0;wfSave();wfRenderSet();toast('🙈 '+WF.cfg.name+' disembunyikan')}else{wfClose();summon();wfOpen(0)}});
+ wfGet('wfvt').addEventListener('click',()=>{WF.voice.on=WF.voice.on?0:1;if(!WF.voice.on&&('speechSynthesis' in window))speechSynthesis.cancel();wfSave();wfRenderSet()});
+ wfGet('wfvs').addEventListener('change',e=>{WF.voice.name=e.target.value;wfSave()});
+ wfGet('wfvp').addEventListener('input',e=>{WF.voice.pitch=+e.target.value;wfSave()});
+ wfGet('wfvr').addEventListener('input',e=>{WF.voice.rate=+e.target.value;wfSave()});
+ wfGet('wfvtest').addEventListener('click',()=>{const was=WF.voice.on;WF.voice.on=1;wfSpeak(wfFmt(wfPick(WFR[WF.cfg.type].greet)));WF.voice.on=was});
+ wfGet('wfat').addEventListener('click',()=>{WF.ai.on=WF.ai.on?0:1;wfSave();wfRenderSet()});
+ wfGet('wfurl').addEventListener('change',e=>{WF.ai.url=e.target.value.trim().slice(0,300);wfSave()});
+ wfGet('wfclr').addEventListener('click',()=>{WF.log=[];wfSaveLog();wfGet('wfl').textContent='';toast('🗑 Riwayat obrolan dihapus')});
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mic=wfGet('wfmic');
+ if(!SR)mic.style.display='none';else mic.addEventListener('click',()=>{if(wfSR){try{wfSR.stop()}catch(e){}return}
+  try{const r=new SR();wfSR=r;r.lang='id-ID';r.interimResults=false;r.maxAlternatives=1;mic.classList.add('rec');
+   r.onresult=ev=>{const t=ev.results&&ev.results[0]&&ev.results[0][0]&&ev.results[0][0].transcript;if(t)wfSend(t)};
+   r.onend=r.onerror=()=>{wfSR=null;mic.classList.remove('rec')};r.start()}catch(e){wfSR=null;mic.classList.remove('rec');toast('🎤 Pengenalan suara tidak tersedia di sini.',3000)}});
+ if(window.visualViewport){const vv=visualViewport,fix=()=>{const off=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));d.style.bottom=off+'px'};vv.addEventListener('resize',fix);vv.addEventListener('scroll',fix)}
+ wfGet('wfname').value=WF.cfg.name}
+function wfOpen(tab){if(WF.open)return;wfBuild();WF.open=1;if(!UI.busy){UI.busy=1;WF.heldBusy=1}if(typeof chFreeze==='function')chFreeze();
+ wfEl.classList.add('on');wfGet('wfname').value=WF.cfg.name;
+ let t=tab;if(t==null)t=WF.on?0:1;
+ if(WF.on&&!WF.log.length){const g=wfFmt(wfPick(WFR[WF.cfg.type][WF.aff>=60&&WFR[WF.cfg.type]['greet+']?'greet+':'greet']));WF.log.push({r:'w',t:g});wfSaveLog();setTimeout(()=>{if(WF.open)wfSay(g)},250)}
+ wfRenderLog();wfTab(t);wfHeader()}
+function wfClose(){if(!WF.open)return;WF.open=0;wfEl.classList.remove('on');try{document.activeElement&&document.activeElement.blur()}catch(e){}
+ if(WF.heldBusy){UI.busy=0;WF.heldBusy=0}if(wfSR){try{wfSR.stop()}catch(e){}}if('speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}WF.talk=0}
+(function(){const b=document.createElement('button');b.id='wfb';b.title='Waifu';b.textContent='💞';b.addEventListener('click',()=>{document.body.classList.remove('moreon');WF.open?wfClose():wfOpen()});document.body.appendChild(b)})();
+addEventListener('keydown',e=>{if(e.key==='Escape'&&WF.open)wfClose()});
+</script>
+
 </body>
 </html>
