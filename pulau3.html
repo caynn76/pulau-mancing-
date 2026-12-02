@@ -970,8 +970,13 @@ function canStand(px,py){
  const pts=[[px-R,py],[px+R,py],[px-R,py-.3],[px+R,py-.3]];const onSt=curStair();
  for(const[a,b]of pts){const t=tileAt(a,b);if(!t)return false;const[tx,ty]=t;
   if(sol[ty][tx]||!(walkType(typ[ty][tx])||wadeAt(tx,ty)))return false;
-  for(let i=0;i<COL.length;i++){const q=COL[i];if(a>q[0]&&a<q[2]&&b>q[1]&&b<q[3])return false}
   const tl=lvl[ty][tx];if(!(tl===-2||onSt||tl===Pl.L))return false}
+ // benda kecil (batang pohon, tiang, dll): cek tumpang-tindih kotak kaki pemain, bukan hanya 4 titik sudut (kalau tidak, benda yang lebih sempit dari badan pemain bisa ditembus)
+ const rc=R*.8;for(let i=0;i<COL.length;i++){const q=COL[i];if(px+rc>q[0]&&px-rc<q[2]&&py>q[1]&&py-.3<q[3])return false}
+ // semua warga (NPC) tidak bisa ditembus. Kalau sudah terlanjur menempel (dia yang berjalan ke arah pemain), pemain tetap boleh menjauh.
+ if(typeof NPCS!=='undefined')for(const n of NPCS){if(n.vis===0)continue;
+  const hw=.2,ov=(x,y)=>x+rc>n.x-hw&&x-rc<n.x+hw&&y>n.y-.3&&y-.3<n.y;
+  if(ov(px,py)&&Math.hypot(px-n.x,py-n.y)<=Math.hypot(Pl.x-n.x,Pl.y-n.y)+1e-6)return false}
  return true}
 function step(dt){
  let ax=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),ay=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);
@@ -2428,6 +2433,21 @@ addEventListener('pagehide',()=>{if(VC.url){try{fetch(VC.url,{method:'DELETE',ke
 function chInit(){document.getElementById('chb').style.display='block';rcB.style.display='block';mcB.style.display='block';chPoll();setInterval(chPoll,1500);setInterval(chClean,120000);setTimeout(chClean,10000)}
 
 const T0=performance.now();
+/* ===== tabrakan pas dasar objek: batang pohon, tiang, lentera, tiang torii (bukan satu petak penuh) ===== */
+(function(){
+ const clr=o=>{for(let j=Math.floor(o.y);j<o.y+o.h;j++)for(let i=Math.floor(o.x);i<o.x+o.w;i++)if(inB(i,j))sol[j][i]=false};
+ const bx=(o,x0,y0,x1,y1)=>COL.push([o.x+x0,o.y+y0,o.x+x1,o.y+y1]);
+ for(const o of OBJ){const k=o.k;
+  if(k==='tree'||/^pink\d?$/.test(k)){clr(o);bx(o,.3,.55,.7,1)}            // batang pohon
+  else if(k==='pole'||k==='mirror'){clr(o);bx(o,.33,.55,.67,1)}            // tiang listrik, cermin cembung
+  else if(k==='mailbox'){clr(o);bx(o,.3,.55,.7,1)}
+  else if(k==='lantern'){clr(o);bx(o,.2,.5,.8,1)}                          // lentera batu
+  else if(k==='torii'){clr(o);bx(o,.2,.6,.8,1);bx(o,o.w-.8,.6,o.w-.2,1)}   // dua tiang torii
+  else if(k==='post'||k==='pierlamp'){bx(o,-.05,.2,o.w+.05,o.h)}           // tiang dermaga
+  else if(/^(house\d?|shop)$/.test(k)){clr(o);bx(o,.15,0,o.w-.15,o.h)}   // rumah & toko: dinding menyisakan tepi atap 0.15 petak
+  else if(k==='shrine'){clr(o);bx(o,.3,0,o.w-.3,o.h)}                    // kuil: mengikuti lebar alas
+ }
+})();
 function boot(){
 ldSet(35,'Menggambar pulau');
 setVar('C');setTod(-1);setPet(1);if(ECOF)ecoApply(1);else document.getElementById('ecb').textContent='Hemat OFF';
