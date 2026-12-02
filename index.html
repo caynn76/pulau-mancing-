@@ -3634,7 +3634,7 @@ requestAnimationFrame(loop);
  const chk=async()=>{if(shown||document.hidden)return;const x=await sig();if(!x)return;if(base===null){base=x;return}if(x!==base)show()};
  sig().then(x=>{if(x)base=x});setInterval(chk,45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})})();
 /* ===== Layar pembuka + layar penuh + offline ===== */
-(()=>{const sp=document.getElementById('splash'),go=document.getElementById('spl-go'),fc=document.getElementById('spl-fs'),inf=document.getElementById('spl-info');
+(()=>{const sp=document.getElementById('splash'),go=document.getElementById('spl-go'),p3b=document.getElementById('spl-p3'),fc=document.getElementById('spl-fs'),inf=document.getElementById('spl-info');
  let pref=true;try{pref=localStorage.getItem('pm-fs')!=='0'}catch(e){}fc.checked=pref;
  try{const d=JSON.parse(localStorage.getItem('pulau-mancing')||'null');if(d&&Array.isArray(d.inv)&&((d.tot|0)>0||(d.lvl|0)>1||(d.earn|0)>0)){go.textContent='▶ LANJUTKAN';inf.textContent='Lv '+(d.lvl||1)+'  ·  💎 '+Math.round(d.gems||0).toLocaleString('id-ID')}else inf.textContent='Petualangan baru menunggu'}catch(e){inf.textContent='Petualangan baru menunggu'}
  setTimeout(()=>sp.classList.add('ready'),1000);
