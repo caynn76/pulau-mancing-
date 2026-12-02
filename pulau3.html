@@ -2120,13 +2120,14 @@ function renderFP(t,dt){
  for(let x=0;x<W;x++){const k=(x-W/2)/f,dxr=sn-cs*k,dyr=cs+sn*k;let ymin=H,z=.3,bq=0;
   while(z<ZM&&ymin>0){
    const bi=Math.min(NB-1,(z/ZM*NB)|0);while(bq<=bi){YB[x*NB+bq]=ymin;bq++}
-   const wx=px+dxr*z,wy=py+dyr*z,ix=Math.floor(wx),iy=Math.floor(wy);let h,r,gg,b;
+   const wx=px+dxr*z,wy=py+dyr*z,ix=Math.floor(wx),iy=Math.floor(wy);let h,r,gg,b,cl=0,u1=0,tyb=0;
    if(ix<0||iy<0||ix>=MW||iy>=MH){h=-.14;r=43;gg=115;b=179}
    else{const i=iy*MW+ix,tt=typ[iy][ix];h=HA[i]+(HB[i]-HA[i])*(wy-iy);let sx=wx,sy=wy;if(tt===SEA||tt===WATER){sx+=Math.sin(wy*7+t*1.6)*.025;sy+=Math.cos(wx*6+t*1.2)*.02}
-    let u1=(sx*TW)|0,v1=(sy*TW)|0;u1=u1<0?0:u1>=BW?BW-1:u1;v1=v1<0?0:v1>=BH?BH-1:v1;const q=(v1*BW+u1)*4;r=D[q];gg=D[q+1];b=D[q+2]}
+    u1=(sx*TW)|0;let v1=(sy*TW)|0;u1=u1<0?0:u1>=BW?BW-1:u1;v1=v1<0?0:v1>=BH?BH-1:v1;const q=(v1*BW+u1)*4;r=D[q];gg=D[q+1];b=D[q+2];cl=tt===CLIFF?1:0;tyb=iy*TW}
    const ys=(hz+(ez-h)*f/z)|0;
    if(ys<ymin){const y0=ys<0?0:ys,fg=Math.min(1,Math.pow(z/(ZM*.9),1.6)),ia=1-fg,cr=r*ia+s1[0]*fg,cg=gg*ia+s1[1]*fg,cb=b*ia+s1[2]*fg;
-    for(let y=y0;y<ymin;y++){const o=(y*W+x)*4;P[o]=cr;P[o+1]=cg;P[o+2]=cb;P[o+3]=255}ymin=y0}
+    if(cl){for(let y=y0;y<ymin;y++){const vv=Math.max(0,Math.min(1,(h-(ez-(y-hz)*z/f))/1.25)),q=((tyb+(vv*(TW-1)|0))*BW+u1)*4,o=(y*W+x)*4;P[o]=D[q]*ia+s1[0]*fg;P[o+1]=D[q+1]*ia+s1[1]*fg;P[o+2]=D[q+2]*ia+s1[2]*fg;P[o+3]=255}}
+    else for(let y=y0;y<ymin;y++){const o=(y*W+x)*4;P[o]=cr;P[o+1]=cg;P[o+2]=cb;P[o+3]=255}ymin=y0}
    z+=Math.max(.06*SF,z*.025*SF)}
   while(bq<NB){YB[x*NB+bq]=ymin;bq++}}
  FPV.tx.putImageData(FPV.img,0,0);g.drawImage(FPV.tc,0,0);
@@ -2445,8 +2446,8 @@ requestAnimationFrame(()=>setTimeout(boot,40));
 (()=>{const b=document.body,g=document.getElementById('gear'),m=document.getElementById('more'),md=document.getElementById('mdot');
 g.addEventListener('click',e=>{e.stopPropagation();b.classList.toggle('gearon')});
 m.addEventListener('click',e=>{e.stopPropagation();b.classList.toggle('moreon')});
-['chb','mcb','rcb','phb','uib'].forEach(id=>{const e=document.getElementById(id);if(e)e.addEventListener('click',()=>b.classList.remove('moreon'))});
-addEventListener('pointerdown',e=>{if(!e.target.closest('#more,#gear,.bar,.fab,#phb,#uib'))b.classList.remove('moreon','gearon')},true);
+['chb','mcb','rcb','phb','uib','fpb'].forEach(id=>{const e=document.getElementById(id);if(e)e.addEventListener('click',()=>b.classList.remove('moreon'))});
+addEventListener('pointerdown',e=>{if(!e.target.closest('#more,#gear,.bar,.fab,#phb,#uib,#fpb'))b.classList.remove('moreon','gearon')},true);
 setInterval(()=>{try{const n=document.getElementById('chn'),mc=document.getElementById('mcb');
  md.style.display=(n&&n.style.display!=='none'&&n.textContent)?'block':'none';
  m.classList.toggle('on',mc.classList.contains('on'));m.classList.toggle('mute',mc.classList.contains('mute'))}catch(e){}},500)})();
