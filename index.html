@@ -670,7 +670,7 @@ button:active{transform:scale(.95);filter:brightness(1.08)}
 <button id="spl-go" type="button">▶ MULAI</button>
 <button id="spl-p3" type="button">🗾 Mulai ke Pulau 3</button>
 <label><input type="checkbox" id="spl-fs" checked> Layar penuh</label>
-<div class="ver">v37 · Bisa dimainkan offline</div></div>
+<div class="ver">v38 · Bisa dimainkan offline</div></div>
 <main>
 <section class="col colL"><h1>Pulau Mancing</h1><div id="hb"></div>
 <div id="joy" aria-label="Joystick"><i id="knob"></i></div><div class="pad">
@@ -3639,11 +3639,11 @@ requestAnimationFrame(loop);
  try{const d=JSON.parse(localStorage.getItem('pulau-mancing')||'null');if(d&&Array.isArray(d.inv)&&((d.tot|0)>0||(d.lvl|0)>1||(d.earn|0)>0)){go.textContent='▶ LANJUTKAN';inf.textContent='Lv '+(d.lvl||1)+'  ·  💎 '+Math.round(d.gems||0).toLocaleString('id-ID')}else inf.textContent='Petualangan baru menunggu'}catch(e){inf.textContent='Petualangan baru menunggu'}
  setTimeout(()=>sp.classList.add('ready'),1000);
  const lg=document.getElementById('spl-login'),who=document.getElementById('spl-who'),un=document.getElementById('spl-u'),pw=document.getElementById('spl-p'),bl=document.getElementById('spl-bl'),br=document.getElementById('spl-br'),msg=document.getElementById('spl-msg');
- let ok2=false;const ui=()=>{const ok=!!AU;lg.style.display=ok?'none':'flex';who.style.display=ok?'block':'none';go.style.display=(ok&&ok2)?'':'none';p3b.style.display=(ok&&ok2)?'block':'none';who.textContent='';if(ok){who.append('Masuk sebagai ');const b=document.createElement('b');b.textContent=AU.u;who.appendChild(b);const a=document.createElement('a');a.textContent='Ganti akun';a.onclick=()=>{auOut();ok2=false;msg.textContent='';ui()};who.appendChild(a)}};
- const doLogin=async reg=>{const u=un.value.trim(),p=pw.value;msg.textContent='Memproses...';bl.disabled=br.disabled=true;const e=await auSign(reg,u,p);bl.disabled=br.disabled=false;if(e){msg.textContent=e;return}pw.value='';ok2=false;ui();msg.textContent='☁️ Memeriksa progres cloud...';try{await cloudResolve()}catch(x){}ok2=true;msg.textContent='';ui();try{if(window.aqSync)window.aqSync()}catch(x){}};
+ let ok2=false;const crT=()=>Promise.race([Promise.resolve().then(()=>cloudResolve()),new Promise(r=>setTimeout(r,10000))]);const ui=()=>{const ok=!!AU;lg.style.display=ok?'none':'flex';who.style.display=ok?'block':'none';go.style.display=(ok&&ok2)?'':'none';p3b.style.display=(ok&&ok2)?'block':'none';who.textContent='';if(ok){who.append('Masuk sebagai ');const b=document.createElement('b');b.textContent=AU.u;who.appendChild(b);const a=document.createElement('a');a.textContent='Ganti akun';a.onclick=()=>{auOut();ok2=false;msg.textContent='';ui()};who.appendChild(a)}};
+ const doLogin=async reg=>{const u=un.value.trim(),p=pw.value;msg.textContent='Memproses...';bl.disabled=br.disabled=true;const e=await auSign(reg,u,p);bl.disabled=br.disabled=false;if(e){msg.textContent=e;return}pw.value='';ok2=false;ui();msg.textContent='☁️ Memeriksa progres cloud...';try{await crT()}catch(x){}ok2=true;msg.textContent='';ui();try{if(window.aqSync)window.aqSync()}catch(x){}};
  bl.onclick=()=>doLogin(false);br.onclick=()=>doLogin(true);
  pw.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doLogin(false)}});
- ui();if(AU){msg.textContent='☁️ Memeriksa progres cloud...';Promise.resolve().then(()=>cloudResolve()).catch(()=>{}).then(()=>{ok2=true;msg.textContent='';ui()})}
+ ui();if(AU){msg.textContent='☁️ Memeriksa progres cloud...';crT().catch(()=>{}).then(()=>{ok2=true;msg.textContent='';ui()})}
  const lk=()=>{try{const o=screen.orientation;if(o&&o.lock)o.lock('landscape').catch(()=>{})}catch(e){}};
  const fsOn=()=>{lk()};
  ['fullscreenchange','webkitfullscreenchange'].forEach(e=>document.addEventListener(e,()=>{if(document.fullscreenElement||document.webkitFullscreenElement)lk()}));
