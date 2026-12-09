@@ -393,6 +393,7 @@ form.rec:not(.lk) #vnb{transform:scale(1.4)!important;background:#ff4d5e;color:#
 #iv img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
 #iv img.z{max-width:none;max-height:none;width:220%;cursor:zoom-out}
 #iv .ivb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;display:flex;gap:8px;z-index:2}
+.bub .tx,.bub .tx *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -695,7 +696,15 @@ function addRow(f,k,x){
   const cp=document.createElement('button');cp.className='del';cp.textContent='📋 Salin';cp.onclick=ev=>{ev.stopPropagation();row.classList.remove('sel');try{navigator.clipboard.writeText(m).then(()=>toast('Disalin: '+m.slice(0,24)),()=>toast('Gagal menyalin'))}catch(e){toast('Gagal menyalin')}};if(!vn&&!cl&&!im)col.appendChild(cp);
   if(isP&&!me){const mb=document.createElement('button');mb.className='del';mb.textContent='🔇 Bisukan';mb.onclick=ev=>{ev.stopPropagation();muteUser(x.u,x.n)};col.appendChild(mb)}
   {const d=document.createElement('button');d.className='del';d.textContent='\u{1F5D1} Hapus';d.onclick=ev=>{ev.stopPropagation();row.classList.remove('sel');askDel(f,k,me)};col.appendChild(d)}
-  b.onclick=ev=>{ev.stopPropagation();if(Date.now()-(row._swT||0)<350)return;const nt=Date.now();if(nt-(row._lt||0)<320){row._lt=0;heartPop(ev,row);return}row._lt=nt;document.querySelectorAll('.row.sel').forEach(r=>{if(r!==row)r.classList.remove('sel')});row.classList.toggle('sel')};
+  // tahan pesan (di bagian mana saja) untuk membuka menu balas / emoji / hapus; ketuk biasa tidak membuka menu
+  {let lt=0,sx=0,sy=0;const cancel=()=>{clearTimeout(lt);lt=0};
+   b.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;row._lpf=0;sx=e.clientX;sy=e.clientY;cancel();
+     lt=setTimeout(()=>{lt=0;if(row._swOn)return;document.querySelectorAll('.row.sel').forEach(r=>{if(r!==row)r.classList.remove('sel')});row.classList.add('sel');row._lpf=1;try{navigator.vibrate&&navigator.vibrate(18)}catch(x){}},420)});
+   b.addEventListener('pointermove',e=>{if(lt&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)cancel()});
+   ['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,cancel));
+   b.addEventListener('contextmenu',e=>e.preventDefault());
+   b.addEventListener('click',ev=>{if(row._lpf){row._lpf=0;ev.stopPropagation();ev.preventDefault()}},true)}
+  b.onclick=ev=>{ev.stopPropagation();if(Date.now()-(row._swT||0)<350)return;const nt=Date.now();if(nt-(row._lt||0)<320){row._lt=0;heartPop(ev,row);return}row._lt=nt;if(row.classList.contains('sel'))row.classList.remove('sel')};
   row.appendChild(col);bindSwipe(row,()=>setReply(me?myName():chName(x.n),pm));if(m===DELM)goneRow(f,k,row);return row}
 document.addEventListener('click',()=>document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel')));
 function refreshAll(){
@@ -907,7 +916,9 @@ async function post(m){
     if(!r.ok){setSt(f===pub?'Pesan ditolak (kode '+r.status+')':'DM ditolak (kode '+r.status+'): cek Rules dm');return false}
     if(f===dm&&f.peer){addPeer(f.peer);api('/inbox/'+f.peer+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})}).catch(()=>{})}
     clearReply();idle=0;loop();f.busy=0;pollFeed(f);return true}catch(e){setSt('Gagal kirim, cek koneksi');return false}}
-$('f').addEventListener('submit',async ev=>{ev.preventDefault();const m=chText(inp.value);if(!m)return;inp.value='';drafts[dKey]='';saveDraft();rc.classList.remove('on');flySend();flyMsg(m);
+// tombol kirim tidak boleh mencuri fokus dari kolom ketik, supaya keyboard tidak menutup lalu muncul lagi
+{const sb=$('f').querySelector('button[type=submit]');['mousedown','pointerdown'].forEach(t=>sb.addEventListener(t,e=>{if(e.pointerType!=='touch'||t==='mousedown')e.preventDefault()}))}
+$('f').addEventListener('submit',async ev=>{ev.preventDefault();const m=chText(inp.value);if(!m)return;inp.value='';try{inp.focus({preventScroll:true})}catch(e){}drafts[dKey]='';saveDraft();rc.classList.remove('on');flySend();flyMsg(m);
   const f=curFeed();if(f){f.stick=Date.now();f.nw=0}ding(2);
   if(!(await post(m))){inp.value=m;drafts[dKey]=m;saveDraft()}else if(onlyEmoji(m))burst(m);inp.focus()});
 const EMO=['🎣','🐟','🐠','🐡','🦈','🐙','🦀','🦞','🐳','🐬','🏝️','⛵','🌊','⚓','🍤','❤️','😂','🤣','😍','😎','🥳','😮','😭','😡','🙏','👍','👎','👏','🔥','💯','🎉','✨','🌟','💎','🪙','🎁','🍀','😴','🤔','😅','🥰','😘','😁','😆','🤩','🥺','😤','🤯','🫡','🤝','💪','🙌','👀','💀','😈','👋','🤙','🫶','🎮','⭐','🌈','☀️','🌙','🐱'];let remo=[];try{remo=JSON.parse(ld('ch-remo')||'[]')||[]}catch(e){remo=[]}
