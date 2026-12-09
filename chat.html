@@ -17,6 +17,8 @@ Rules lengkap ada di firebase-rules-lengkap.json.
 - VN chat umum : /vnp/<id>  (VN DM: /vn/<uidA_uidB>/<id>)
 - VN (pesan suara) : /vn/<uidA_uidB>/<id>     -> BUTUH Rules baru (rules-tambahan.txt)
 - Telepon DM (WebRTC) : sinyal di /dcall/<uid>/<id>_o|_a|_e -> BUTUH Rules baru (rules-tambahan.txt)
+- v9: VN disempurnakan (jeda saat kunci, seret untuk geser, putar otomatis berikutnya, kecepatan diingat) + KIRIM FOTO di DM dan chat umum.
+  Foto disimpan di path yang sama dengan VN (/vn/<pair>/<id> dan /vnp/<id>) jadi Rules VN yang sudah ada cukup.
 Layar: Daftar obrolan -> (tombol ✉️) Obrolan baru -> Percakapan.
 -->
 <style>
@@ -367,10 +369,30 @@ details.more>label,details.more>.seg,details.more>div{margin-top:6px}
 #vr{background:none;border:0;box-shadow:none;flex:1;min-width:0;padding:0;border-radius:0;gap:8px}
 form.rec>*:not(#vr):not(#vnb){display:none!important}
 form.rec.lk>#vnb{display:none}
-#vr #vrs{display:none}form.lk #vrs{display:grid}
+#vr #vrs{display:none}form.lk #vr #vrs{display:grid}
 #vrh{font-size:11px;color:var(--mute);white-space:nowrap}form.lk #vrh{display:none}
 form.rec:not(.lk) #vnb{transform:scale(1.4)!important;background:#ff4d5e;color:#fff;box-shadow:0 0 0 6px rgba(255,77,94,.25);position:relative;z-index:2}
 #vnb{touch-action:none}
+/* ===== v9: VN lanjutan + kirim foto ===== */
+#vr #vrp{display:none}form.lk #vr #vrp{display:grid}
+#vr.pz .vdot{animation:none;opacity:.35}
+.vnp .wv{touch-action:none}
+#imb{font-size:18px}
+.bub.imb{padding:4px 4px 5px}.bub.imb .mt{padding:0 8px}
+.imgm{display:block!important;width:min(260px,66vw);white-space:normal!important}
+.imgm .ph{position:relative;width:100%;max-height:340px;border-radius:18px;overflow:hidden;cursor:zoom-in;min-height:60px;display:grid;place-items:center;text-align:center;font-size:12px;color:#fff}
+.imgm .ph img{display:block;width:100%;height:100%;object-fit:cover;animation:imF .35s ease-out}
+@keyframes imF{from{opacity:0;filter:blur(8px)}}
+.imgm .ph.ld::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);background-size:220% 100%;animation:imS 1.2s linear infinite}
+@keyframes imS{from{background-position:120% 0}to{background-position:-120% 0}}
+.imgm .ph.er{cursor:pointer;padding:12px;background:var(--glass2)!important;color:var(--ink)}
+.imgm .cap{padding:5px 8px 0;white-space:pre-wrap;word-break:break-word}
+#ip .card{align-items:stretch}
+#ipi{width:100%;max-height:48vh;object-fit:contain;border-radius:18px;background:rgba(0,0,0,.2)}
+#iv{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.92);display:flex;overflow:auto;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#iv img{margin:auto;max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in}
+#iv img.z{max-width:none;max-height:none;width:220%;cursor:zoom-out}
+#iv .ivb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px;display:flex;gap:8px;z-index:2}
 </style>
 </head>
 <body>
@@ -403,9 +425,9 @@ form.rec:not(.lk) #vnb{transform:scale(1.4)!important;background:#ff4d5e;color:#
     <div id="rb" class="glass" hidden><div class="t"><b id="rbn"></b><span id="rbm"></span></div><button id="rbx" type="button" title="Batal balas">✕</button></div>
     <form class="glass" id="f" autocomplete="off">
       <button type="button" id="em" title="Emoji">😀</button>
-      <input id="t" placeholder="Ketik pesan…" maxlength="120">
+      <input id="t" placeholder="Ketik pesan…" maxlength="120"><button type="button" id="imb" title="Kirim foto" hidden>📷</button><input type="file" id="imf" accept="image/*" hidden>
       <button type="button" id="mic" title="Dikte: suara jadi teks" hidden>🗣</button>
-      <div id="vr" hidden><button id="vrx" type="button" title="Batalkan">🗑</button><i class="vdot"></i><b id="vrt">0:00</b><canvas id="vrw"></canvas><small id="vrh"></small><button id="vrs" type="button" title="Kirim" style="background:var(--ac);border:0">➤</button></div>
+      <div id="vr" hidden><button id="vrx" type="button" title="Batalkan">🗑</button><i class="vdot"></i><b id="vrt">0:00</b><canvas id="vrw"></canvas><small id="vrh"></small><button id="vrp" type="button" title="Jeda">⏸</button><button id="vrs" type="button" title="Kirim" style="background:var(--ac);border:0">➤</button></div>
       <button type="button" id="vnb" title="Tahan untuk rekam, geser ke atas untuk kunci" hidden>🎤</button>
       <button type="submit" title="Kirim" style="background:var(--ac);border:0">➤</button>
     </form>
@@ -478,6 +500,13 @@ form.rec:not(.lk) #vnb{transform:scale(1.4)!important;background:#ff4d5e;color:#
   <div class="dlb"><button id="cm1" type="button" class="pill"></button><button id="cm2" type="button" class="pill"></button><button id="cm3" type="button" class="pill dng">🗑 Sembunyikan obrolan</button><button id="cmx" type="button" class="pill">Batal</button></div>
   <small style="color:var(--mute)">Obrolan yang disembunyikan muncul lagi kalau ada pesan baru.</small>
 </div></div>
+<div id="ip" class="ov" hidden><div class="card glass">
+  <h2>📷 Kirim foto</h2>
+  <img id="ipi" alt="Pratinjau foto">
+  <input id="ipc" placeholder="Tambah keterangan (opsional)…" maxlength="80" autocomplete="off">
+  <div class="acts"><button id="ipx" type="button" class="pill">Batal</button><button id="ips" type="button" class="pill pri">Kirim ➤</button></div>
+</div></div>
+<div id="iv" hidden><div class="ivb"><a id="ivs" class="btn" download="foto-pulau-mancing.jpg" title="Simpan foto">⬇️</a><button id="ivx" type="button" title="Tutup">✕</button></div><img id="ivi" alt="Foto"></div>
 <script>
 'use strict';
 const FB_KEY='AIzaSyDQAa7hgphhZe6gyYZQaGXChcO1c6RGIaQ',FB_URL='https://mancing-ikan-74951-default-rtdb.asia-southeast1.firebasedatabase.app';
@@ -654,8 +683,8 @@ function addRow(f,k,x){
     mh.className='mh';av.className='av xs';nn.className='mn';hh.className='mu';row._av=av;row._nn=nn;row._h=hh;row._n0=chName(x.n);nn.textContent=me?myName():row._n0;
     mh.onclick=ev=>{ev.stopPropagation();if(Date.now()-(row._swT||0)<350)return;openPc(x.u)};mh.append(av,nn,hh);b.appendChild(mh)}
   if(typeof x.r==='string'&&x.r.indexOf('\u00A6')>0){const i=x.r.indexOf('\u00A6'),q=document.createElement('div'),qn=document.createElement('b'),qt=document.createElement('span');q.className='q';qn.textContent=chName(x.r.slice(0,i));qt.textContent=chText(x.r.slice(i+1)).slice(0,60);q.onclick=ev=>{ev.stopPropagation();jumpQ(f,k,qn.textContent,qt.textContent)};q.append(qn,qt);b.appendChild(q)}
-  const tx=document.createElement('span');tx.className='tx';const vn=vnParse(m),cl=clParse(m),pm=prettyM(m);
-  if(vn)vnBuild(tx,vn,f,me);else if(cl)clBuild(tx,cl,f,me);else rich(tx,m);row._tx=pm;row._raw=m;b.appendChild(tx);
+  const tx=document.createElement('span');tx.className='tx';const vn=vnParse(m),cl=clParse(m),im=imParse(m),pm=prettyM(m);
+  if(vn)vnBuild(tx,vn,f,me);else if(cl)clBuild(tx,cl,f,me);else if(im){imBuild(tx,im,f,me);b.classList.add('imb')}else rich(tx,m);row._tx=pm;row._raw=m;b.appendChild(tx);
   const mt=document.createElement('span');mt.className='mt';mt.textContent=hm(t)+(me?' \u2713':'');b.appendChild(mt);col.appendChild(b);
   {const rxs=document.createElement('div');rxs.className='rxs';col.appendChild(rxs);row._rxs=rxs;
    const rxp=document.createElement('div');rxp.className='rxp glass';
@@ -663,7 +692,7 @@ function addRow(f,k,x){
    col.appendChild(rxp);row._rxp=rxp;row._f=f}
   row._k=k;if(me){row._mt=mt;row._tm=hm(t)}
   const rp=document.createElement('button');rp.className='del';rp.textContent='\u21A9 Balas';rp.onclick=ev=>{ev.stopPropagation();document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));setReply(me?myName():chName(x.n),pm)};col.appendChild(rp);
-  const cp=document.createElement('button');cp.className='del';cp.textContent='📋 Salin';cp.onclick=ev=>{ev.stopPropagation();row.classList.remove('sel');try{navigator.clipboard.writeText(m).then(()=>toast('Disalin: '+m.slice(0,24)),()=>toast('Gagal menyalin'))}catch(e){toast('Gagal menyalin')}};if(!vn&&!cl)col.appendChild(cp);
+  const cp=document.createElement('button');cp.className='del';cp.textContent='📋 Salin';cp.onclick=ev=>{ev.stopPropagation();row.classList.remove('sel');try{navigator.clipboard.writeText(m).then(()=>toast('Disalin: '+m.slice(0,24)),()=>toast('Gagal menyalin'))}catch(e){toast('Gagal menyalin')}};if(!vn&&!cl&&!im)col.appendChild(cp);
   if(isP&&!me){const mb=document.createElement('button');mb.className='del';mb.textContent='🔇 Bisukan';mb.onclick=ev=>{ev.stopPropagation();muteUser(x.u,x.n)};col.appendChild(mb)}
   {const d=document.createElement('button');d.className='del';d.textContent='\u{1F5D1} Hapus';d.onclick=ev=>{ev.stopPropagation();row.classList.remove('sel');askDel(f,k,me)};col.appendChild(d)}
   b.onclick=ev=>{ev.stopPropagation();if(Date.now()-(row._swT||0)<350)return;const nt=Date.now();if(nt-(row._lt||0)<320){row._lt=0;heartPop(ev,row);return}row._lt=nt;document.querySelectorAll('.row.sel').forEach(r=>{if(r!==row)r.classList.remove('sel')});row.classList.toggle('sel')};
@@ -790,7 +819,7 @@ function hideMine(f,k){hid[hidKey(f,k)]=Date.now();const ks=Object.keys(hid);
   const id=f===pub?'pub':f.peer;if(last[id]&&last[id].k===k){last[id].m=GONE;if(view==='list')renderList()}}
 function goneRow(f,k,row){
   const b=row.querySelector('.bub');if(!b||row._gone)return;row._gone=1;
-  row.classList.remove('mention','sel');b.classList.remove('big');b.classList.add('gone');
+  row.classList.remove('mention','sel');b.classList.remove('big','imb');b.classList.add('gone');
   const q=b.querySelector('.q');if(q)q.remove();
   const tx=b.querySelector('.tx');if(tx){tx.className='tx';tx.textContent=GONE}
   const col=row.querySelector('.col');col.querySelectorAll('.del,.rxs,.rxp').forEach(x=>x.remove());row._rxs=null;row._rxp=null;
@@ -803,7 +832,7 @@ $('dlx').onclick=()=>{$('dl').hidden=true};
 $('dl').addEventListener('click',e=>{if(e.target===$('dl'))$('dl').hidden=true});
 async function delAll(f,k){const e=f.rows.get(k),id=f===pub?'pub':f.peer;
   try{let r=await api('/'+f.path+'/'+k+'.json',{method:'PATCH',body:JSON.stringify({m:DELM})});
-    if(r.ok){{const v=e&&vnParse(e._raw||'');if(v)api((f===pub?'/vnp/'+v.id:'/vn/'+f.pair+'/'+v.id)+'.json',{method:'DELETE'}).catch(()=>{})}if(e)goneRow(f,k,e);if(last[id]&&last[id].k===k)last[id].m=GONE;return}
+    if(r.ok){{const v=e&&(vnParse(e._raw||'')||imParse(e._raw||''));if(v)api((f===pub?'/vnp/'+v.id:'/vn/'+f.pair+'/'+v.id)+'.json',{method:'DELETE'}).catch(()=>{})}if(e)goneRow(f,k,e);if(last[id]&&last[id].k===k)last[id].m=GONE;return}
     r=await api('/'+f.path+'/'+k+'.json',{method:'DELETE'});
     if(r.ok){if(e){e.remove();f.rows.delete(k);fixSeps(f)}toast('Terhapus untuk semua (tanpa tulisan "dihapus": Rules belum mengizinkan ubah pesan)')}
     else setSt('Gagal hapus (kode '+r.status+')')}catch(x){setSt('Gagal hapus')}}
@@ -893,7 +922,7 @@ if(SR){const mic=$('mic'),rec=new SR();mic.hidden=false;rec.lang='id-ID';rec.int
   rec.onend=()=>mic.classList.remove('on');rec.onerror=()=>mic.classList.remove('on');
   mic.onclick=()=>{if(mic.classList.contains('on')){rec.stop();return}base=inp.value.trim();try{rec.start();mic.classList.add('on')}catch(e){}}}
 // navigasi: daftar obrolan / obrolan baru / percakapan (tombol Back HP ikut bekerja)
-function go(v){const old=view;view=v;swapDraft(v);clearReply();if(v==='pub')resetNd(pub);else if(v==='dm'&&dm)resetNd(dm);$('vl').hidden=v!=='list';$('vn').hidden=v!=='new';$('vc').hidden=!(v==='pub'||v==='dm');$('msgs').hidden=v!=='pub';$('dmc').hidden=v!=='dm';rc.classList.remove('on');$('bk').hidden=v==='pub';$('pubbar').hidden=v!=='pub';$('dmtools').hidden=v!=='dm';if(vr)vrStop(false);updVn();
+function go(v){const old=view;if(vnCur&&v!==old)vnCur.stop();view=v;swapDraft(v);clearReply();if(v==='pub')resetNd(pub);else if(v==='dm'&&dm)resetNd(dm);$('vl').hidden=v!=='list';$('vn').hidden=v!=='new';$('vc').hidden=!(v==='pub'||v==='dm');$('msgs').hidden=v!=='pub';$('dmc').hidden=v!=='dm';rc.classList.remove('on');$('bk').hidden=v==='pub';$('pubbar').hidden=v!=='pub';$('dmtools').hidden=v!=='dm';if(vr)vrStop(false);updVn();
   if(v==='pub'){$('cn').textContent='Chat Umum';const a=$('cav');a.textContent='🌐';a.style.background=GRP}
   idle=0;loop();document.querySelectorAll('.lst').forEach(l=>{l.classList.add('anim');setTimeout(()=>l.classList.remove('anim'),900)});refreshAll();if(v==='list')pollConv();if(v==='pub')pollFeed(pub);if(v==='dm')pollFeed(dm);
   scrAnim($(v==='list'?'vl':v==='new'?'vn':'vc'),(DEPTH[v]||0)>=(DEPTH[old]||0));setTimeout(updJmp,0)}
@@ -1042,80 +1071,108 @@ function typBub(on){if(!dm)return;const el=dm.el;let t=el.querySelector('.typb')
   else if(!on&&t)t.remove()}
 
 // ===== v6: pesan suara (VN) di DM  -> /vn/<pair>/<id>, pesan DM berisi penanda =====
-const VNP='\u2063\u2063vn:',CLP='\u2063\u2063call:',VN_MAX=60;
+const VNP='\u2063\u2063vn:',CLP='\u2063\u2063call:',IMP='\u2063\u2063img:',VN_MAX=60,VN_BYTES=370000;
 const fmtD=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const rnd=n=>{let o='';const a='abcdefghijklmnopqrstuvwxyz0123456789';for(let i=0;i<n;i++)o+=a[Math.floor(Math.random()*a.length)];return o};
 function vnParse(m){if(m.indexOf(VNP)!==0)return null;const p=m.slice(VNP.length).split(':');if(!/^[a-z0-9]{8,20}$/.test(p[0]||''))return null;
   return{id:p[0],s:Math.max(0,Math.min(120,+p[1]||0)),w:(p[2]||'').replace(/[^0-9]/g,'').slice(0,40)}}
+function imParse(m){if(m.indexOf(IMP)!==0)return null;const rest=m.slice(IMP.length),ci=rest.indexOf('\u2063'),h=ci<0?rest:rest.slice(0,ci),cap=ci<0?'':rest.slice(ci+1),p=h.split(':');
+  if(!/^[a-z0-9]{8,20}$/.test(p[0]||''))return null;
+  return{id:p[0],w:Math.max(1,Math.min(4000,+p[1]||4)),h:Math.max(1,Math.min(4000,+p[2]||3)),c:/^[0-9a-f]{6}$/.test(p[3]||'')?p[3]:'8899aa',cap:cap.trim()}}
 function clParse(m){if(m.indexOf(CLP)!==0)return null;const p=m.slice(CLP.length).split(':');if(!/^(ok|miss|rej|busy)$/.test(p[0]))return null;
   return{r:p[0],s:Math.max(0,Math.min(86400,+p[1]||0))}}
 function clLbl(c,me){return c.r==='ok'?'📞 Panggilan suara · '+fmtD(c.s):c.r==='miss'?(me?'📞 Tidak dijawab':'📵 Panggilan tak terjawab'):c.r==='rej'?(me?'📞 Panggilan ditolak':'📞 Kamu menolak panggilan'):'📞 Sedang sibuk'}
-function prettyM(m){const v=vnParse(m);if(v)return'🎤 Pesan suara '+fmtD(v.s);const c=clParse(m);if(c)return c.r==='ok'?'📞 Panggilan suara '+fmtD(c.s):c.r==='miss'?'📵 Panggilan tak terjawab':'📞 Panggilan';return m}
+function prettyM(m){const v=vnParse(m);if(v)return'🎤 Pesan suara '+fmtD(v.s);const im=imParse(m);if(im)return im.cap?'📷 '+im.cap:'📷 Foto';const c=clParse(m);if(c)return c.r==='ok'?'📞 Panggilan suara '+fmtD(c.s):c.r==='miss'?'📵 Panggilan tak terjawab':'📞 Panggilan';return m}
 let vnPl=new Set();try{vnPl=new Set(JSON.parse(ld('ch-vnp')||'[]')||[])}catch(e){}
-const vnCache={};let vnCur=null,vnOk=null,vr=null;
+const vnCache={},vnBad={p:0,d:0};let vnCur=null,vr=null,vnAuto=0;
+const vnBlocked=p=>Date.now()-vnBad[p?'p':'d']<20000,vrEl=v=>v.acc+(v.seg?Date.now()-v.seg:0);
+let vnSpd=+ld('ch-vnspd')||1;if(vnSpd!==1&&vnSpd!==1.5&&vnSpd!==2)vnSpd=1;
 const canRec=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
-function updVn(){const b=$('vnb');if(b)b.hidden=!(canRec&&(view==='dm'||view==='pub'))}
+function updVn(){const b=$('vnb');if(b)b.hidden=!(canRec&&(view==='dm'||view==='pub'));const i=$('imb');if(i)i.hidden=!(view==='dm'||view==='pub')}
 function vTarget(){return view==='dm'&&dm&&dm.peer?{pub:0,pair:dm.pair,peer:dm.peer}:view==='pub'?{pub:1}:null}
-function vnLoad(f,id){if(vnCache[id])return vnCache[id];
+function b64Blob(b64,ty){const by=atob(b64),u=new Uint8Array(by.length);for(let i=0;i<by.length;i++)u[i]=by.charCodeAt(i);return new Blob([u],{type:ty})}
+function vnLoad(f,id,ty){if(vnCache[id])return vnCache[id];
   return vnCache[id]=(async()=>{for(let n=0;n<3;n++){try{const r=await api((f===pub?'/vnp/'+id:'/vn/'+f.pair+'/'+id)+'.json');
-    if(r.status===401||r.status===403){toast('Pesan suara ditolak: pasang Rules vn');break}
-    if(r.ok){const d=await r.json();if(d&&typeof d.d==='string'){const by=atob(d.d),u=new Uint8Array(by.length);for(let i=0;i<by.length;i++)u[i]=by.charCodeAt(i);
-      return URL.createObjectURL(new Blob([u],{type:String(d.y||'audio/webm')}))}}}catch(e){}
+    if(r.status===401||r.status===403){toast('Media ditolak (kode '+r.status+'): cek Rules '+(f===pub?'/vnp':'/vn'));break}
+    if(r.ok){const d=await r.json();if(d&&typeof d.d==='string'){const y=ty||(/^audio\//.test(String(d.y||''))?String(d.y):'audio/webm');return URL.createObjectURL(b64Blob(d.d,y))}}}catch(e){}
     await new Promise(r=>setTimeout(r,800))}
     delete vnCache[id];return ''})()}
 function vnBuild(tx,v,f,me){
   tx.className='tx vnp';const pb=document.createElement('button'),wv=document.createElement('div'),dt=document.createElement('span'),sp=document.createElement('button');
-  pb.type='button';pb.className='pb';pb.textContent='▶';wv.className='wv';dt.className='dt';dt.textContent=fmtD(v.s);sp.type='button';sp.className='spd';sp.textContent='1x';sp.hidden=true;
+  pb.type='button';pb.className='pb';pb.textContent='▶';pb.setAttribute('aria-label','Putar pesan suara');wv.className='wv';dt.className='dt';dt.textContent=fmtD(v.s);sp.type='button';sp.className='spd';sp.textContent=vnSpd+'x';sp.hidden=true;
   const w=(v.w||'').padEnd(32,'3').slice(0,32);
   for(let i=0;i<w.length;i++){const b=document.createElement('i');b.style.height=(5+(+w[i])*2.8)+'px';wv.appendChild(b)}
   if(!me&&!vnPl.has(v.id))tx.classList.add('un');
-  let au=null,spd=1;const bars=[...wv.children];
-  const paint=()=>{if(!au)return;const d=isFinite(au.duration)&&au.duration>0?au.duration:v.s||1,n=Math.round(Math.min(1,au.currentTime/d)*bars.length);bars.forEach((b,i)=>b.classList.toggle('pl',i<n))};
-  const stop=()=>{if(au)au.pause();pb.textContent='▶';tx.classList.remove('run')};
+  let au=null,sk=0;const bars=[...wv.children];
+  const dur=()=>au&&isFinite(au.duration)&&au.duration>0?au.duration:(v.s||1);
+  const paint=()=>{if(!au)return;const n=Math.round(Math.min(1,au.currentTime/dur())*bars.length);bars.forEach((b,i)=>b.classList.toggle('pl',i<n))};
+  const stop=()=>{if(au)au.pause();pb.textContent='▶';pb.setAttribute('aria-label','Putar pesan suara');tx.classList.remove('run')};
   const info={stop};
-  pb.onclick=async ev=>{ev.stopPropagation();
+  const nextVn=()=>{const row=tx.closest('.row');let n=row&&row.nextElementSibling;while(n){const b=n.querySelector&&n.querySelector('.vnp.un .pb');if(b){vnAuto=1;b.click();return}n=n.nextElementSibling}};
+  pb.onclick=async ev=>{ev.stopPropagation();const auto=vnAuto;vnAuto=0;
     if(au&&!au.paused){stop();return}
     if(vnCur&&vnCur!==info)vnCur.stop();
     if(!au){tx.classList.add('ld');const url=await vnLoad(f,v.id);tx.classList.remove('ld');
-      if(!url){toast('Pesan suara tidak tersedia');return}
-      au=new Audio(url);au.ontimeupdate=()=>{paint();dt.textContent=fmtD(au.currentTime)};
-      au.onended=()=>{stop();au.currentTime=0;bars.forEach(b=>b.classList.remove('pl'));dt.textContent=fmtD(v.s);if(vnCur===info)vnCur=null}}
-    au.playbackRate=spd;
-    try{await au.play()}catch(e){toast('Gagal memutar');return}
-    vnCur=info;pb.textContent='⏸';tx.classList.add('run');sp.hidden=false;
+      if(!url){if(!auto)toast('Pesan suara tidak tersedia');return}
+      au=new Audio(url);au.preload='auto';au.ontimeupdate=()=>{if(!sk){paint();dt.textContent=fmtD(au.currentTime)}};
+      au.onerror=()=>{stop();toast('Pesan suara tidak bisa diputar')};
+      au.onended=()=>{stop();au.currentTime=0;bars.forEach(b=>b.classList.remove('pl'));dt.textContent=fmtD(v.s);if(vnCur===info)vnCur=null;nextVn()}}
+    au.playbackRate=vnSpd;
+    try{await au.play()}catch(e){if(!auto)toast('Gagal memutar');return}
+    vnCur=info;pb.textContent='⏸';pb.setAttribute('aria-label','Jeda');tx.classList.add('run');sp.hidden=false;sp.textContent=vnSpd+'x';
     if(!vnPl.has(v.id)){vnPl.add(v.id);sv('ch-vnp',JSON.stringify([...vnPl].slice(-200)));tx.classList.remove('un')}};
-  sp.onclick=ev=>{ev.stopPropagation();spd=spd===1?1.5:spd===1.5?2:1;sp.textContent=spd+'x';if(au)au.playbackRate=spd};
-  wv.onclick=ev=>{ev.stopPropagation();if(!au)return;const r=wv.getBoundingClientRect(),d=isFinite(au.duration)&&au.duration>0?au.duration:v.s;au.currentTime=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*d;paint()};
+  sp.onclick=ev=>{ev.stopPropagation();vnSpd=vnSpd===1?1.5:vnSpd===1.5?2:1;sv('ch-vnspd',String(vnSpd));sp.textContent=vnSpd+'x';if(au)au.playbackRate=vnSpd};
+  // seret gelombang untuk geser posisi; ketuk saat belum dimuat = putar
+  const seek=ev=>{if(!au)return;const r=wv.getBoundingClientRect();au.currentTime=Math.max(0,Math.min(1,(ev.clientX-r.left)/r.width))*dur();paint();dt.textContent=fmtD(au.currentTime)};
+  wv.addEventListener('pointerdown',ev=>{ev.stopPropagation();if(!au){pb.click();return}sk=1;try{wv.setPointerCapture(ev.pointerId)}catch(e){}seek(ev)});
+  wv.addEventListener('pointermove',ev=>{ev.stopPropagation();if(sk)seek(ev)});
+  ['pointerup','pointercancel'].forEach(t=>wv.addEventListener(t,ev=>{ev.stopPropagation();sk=0}));
+  wv.onclick=ev=>ev.stopPropagation();
   tx.append(pb,wv,dt,sp)}
+function imBuild(tx,im,f,me){tx.className='tx imgm';
+  const ph=document.createElement('div');ph.className='ph ld';ph.style.aspectRatio=im.w+' / '+im.h;ph.style.background='#'+im.c;tx.appendChild(ph);
+  if(im.cap){const c=document.createElement('div');c.className='cap';c.textContent=im.cap;tx.appendChild(c)}
+  let on=0;
+  const load=async()=>{if(on)return;on=1;ph.classList.remove('er');ph.classList.add('ld');ph.textContent='';
+    const url=await vnLoad(f,im.id,'image/jpeg');ph.classList.remove('ld');
+    if(!url){ph.classList.add('er');ph.textContent='📷 Foto tidak tersedia. Ketuk untuk coba lagi';on=0;return}
+    const g=document.createElement('img');g.alt='Foto';g.decoding='async';g.src=url;ph.appendChild(g);ph.classList.add('ok')};
+  ph.onclick=ev=>{ev.stopPropagation();const g=ph.querySelector('img');if(g)openIv(g.src);else load()};
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();load()}},{rootMargin:'300px'});io.observe(ph)}else load()}
 function clBuild(tx,c,f,me){tx.className='tx clm';const t=document.createElement('span'),b=document.createElement('button');
   t.textContent=clLbl(c,me);b.type='button';b.className='clb';b.textContent='📞';b.title='Telepon lagi';b.onclick=ev=>{ev.stopPropagation();if(f.peer)callStart(f.peer)};tx.append(t,b)}
 async function vrStart(){
   const tg=vTarget();if(vr||!tg)return;
-  if(vnOk===false){toast('Pesan suara butuh Rules vn, lihat rules-tambahan.txt');return}
+  if(vnBlocked(tg.pub)){toast('Pesan suara ditolak Firebase: pasang Rules '+(tg.pub?'/vnp':'/vn')+', lalu coba lagi');return}
   if(call){toast('Sedang dalam panggilan');return}
   let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){toast('Izin mikrofon ditolak');return}
   {const t2=vTarget();if(vr||!t2||t2.pub!==tg.pub){st.getTracks().forEach(t=>t.stop());return}}
   const mt=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}})||'';
   let mr;try{mr=new MediaRecorder(st,mt?{mimeType:mt,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000})}catch(e){st.getTracks().forEach(t=>t.stop());toast('Perekam suara tidak didukung');return}
-  vr={st,mr,ch:[],pk:[],t0:Date.now(),pub:tg.pub,peer:tg.peer,pair:tg.pair,mt:(mt||mr.mimeType||'audio/webm').slice(0,40),send:false};
-  mr.ondataavailable=e=>{if(e.data&&e.data.size)vr.ch.push(e.data)};
-  $('f').classList.add('rec');$('f').classList.remove('lk');$('vr').hidden=false;$('vrt').textContent='0:00';$('vrh').textContent='‹ geser batal · ↑ kunci';$('vrh').style.color='';updVn();
+  vr={st,mr,ch:[],pk:[],t0:Date.now(),pub:tg.pub,peer:tg.peer,pair:tg.pair,mt:(mt||mr.mimeType||'audio/webm').slice(0,40),send:false,acc:0,seg:Date.now(),sz:0,paused:0};
+  {const rv=vr;mr.ondataavailable=e=>{if(e.data&&e.data.size){rv.ch.push(e.data);rv.sz+=e.data.size}}}
+  $('f').classList.add('rec');$('f').classList.remove('lk');$('vr').hidden=false;$('vrt').textContent='0:00';$('vrh').textContent='‹ geser batal · ↑ kunci';$('vrh').style.color='';$('vr').classList.remove('pz');$('vrp').textContent='⏸';$('vrp').title='Jeda';updVn();try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
   const cv=$('vrw'),g=cv.getContext('2d'),dpr=window.devicePixelRatio||1;cv.width=Math.max(60,cv.clientWidth*dpr);cv.height=Math.max(20,cv.clientHeight*dpr);
   const col=getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()||'#25d366',buf=new Uint8Array(128);
   let an=null;const c=ac();if(c){try{const src=c.createMediaStreamSource(st);an=c.createAnalyser();an.fftSize=256;src.connect(an);vr.src=src}catch(e){an=null}}
   const me=vr;
   const draw=()=>{const W=cv.width,H=cv.height,bw=3*dpr,gp=2*dpr,n=Math.floor(W/(bw+gp));g.clearRect(0,0,W,H);g.fillStyle=col;const a=me.pk.slice(-n);
     a.forEach((v,i)=>{const h=Math.max(3*dpr,v*H);g.fillRect(W-(a.length-i)*(bw+gp),(H-h)/2,bw,h)})};
-  me.iv=setInterval(()=>{let lv=0;if(an){an.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++)m=Math.max(m,Math.abs(buf[i]-128));lv=Math.min(1,m/80)}else lv=.2+Math.random()*.3;
-    me.pk.push(lv);draw();const sc=(Date.now()-me.t0)/1000;$('vrt').textContent=fmtD(sc);if(sc>=VN_MAX)vrStop(true)},80);
+  me.iv=setInterval(()=>{if(me.paused)return;let lv=0;if(an){an.getByteTimeDomainData(buf);let m=0;for(let i=0;i<buf.length;i++)m=Math.max(m,Math.abs(buf[i]-128));lv=Math.min(1,m/80)}else lv=.2+Math.random()*.3;
+    me.pk.push(lv);draw();const sc=vrEl(me)/1000;$('vrt').textContent=fmtD(sc);if(sc>=VN_MAX)vrStop(true);else if(me.sz*1.34>VN_BYTES){toast('Batas ukuran pesan suara tercapai');vrStop(true)}},80);
   mr.start(500)}
-function vrStop(send){if(!vr||vr.stopping)return;const v=vr;v.stopping=1;v.send=send;clearInterval(v.iv);
+function vrStop(send){if(!vr||vr.stopping)return;const v=vr;v.stopping=1;v.send=send;clearInterval(v.iv);if(v.seg){v.acc+=Date.now()-v.seg;v.seg=0}
   const fin=async()=>{v.st.getTracks().forEach(t=>t.stop());try{v.src&&v.src.disconnect()}catch(e){}
-    if(vr===v)vr=null;hold=null;$('f').classList.remove('rec','lk');$('vr').hidden=true;updVn();
-    const dur=Math.round((Date.now()-v.t0)/1000);
+    if(vr===v)vr=null;hold=null;$('f').classList.remove('rec','lk');$('vr').classList.remove('pz');$('vr').hidden=true;updVn();
+    const dur=Math.round(v.acc/1000);
     if(!v.send)return;if(dur<1){toast('Terlalu pendek, rekam lebih lama');return}
     await vnSend(v,dur)};
   v.mr.onstop=fin;try{v.mr.state!=='inactive'?v.mr.stop():fin()}catch(e){fin()}}
+async function mediaPut(tg,id,body){
+  for(let n=0;n<3;n++){try{const r=await api((tg.pub?'/vnp/'+id:'/vn/'+tg.pair+'/'+id)+'.json',{method:'PUT',body:JSON.stringify(body)});
+    if(r.ok)return 200;if(r.status===401||r.status===403){vnBad[tg.pub?'p':'d']=Date.now();return r.status}}catch(e){}
+    await new Promise(r=>setTimeout(r,700*(n+1)))}
+  return 0}
 async function vnSend(v,dur){
   const blob=new Blob(v.ch,{type:v.mt});if(!blob.size){toast('Rekaman kosong');return}
   const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>res('');r.readAsDataURL(blob)});
@@ -1123,10 +1180,10 @@ async function vnSend(v,dur){
   const pk=v.pk,out=[];let mx=.05;for(const x of pk)if(x>mx)mx=x;
   for(let i=0;i<32;i++){const a=Math.floor(i*pk.length/32),b=Math.max(a+1,Math.floor((i+1)*pk.length/32));let m=0;for(let j=a;j<b&&j<pk.length;j++)if(pk[j]>m)m=pk[j];out.push(Math.min(9,Math.round(m/mx*9)))}
   const vid=rnd(12);toast('Mengirim pesan suara…');
-  try{const r=await api((v.pub?'/vnp/'+vid:'/vn/'+v.pair+'/'+vid)+'.json',{method:'PUT',body:JSON.stringify({d:b64,y:v.mt,u:AU.uid,s:dur,t:{'.sv':'timestamp'}})});
-    if(!r.ok){if(r.status===401||r.status===403)vnOk=false;toast('Pesan suara ditolak (kode '+r.status+'): pasang Rules vn');return}
-    vnOk=true;const mk=VNP+vid+':'+dur+':'+out.join('');if(!(await (v.pub?sendPub(mk):sendRaw(v.pair,v.peer,mk))))toast('Gagal mengirim pesan suara')}
-  catch(e){toast('Gagal kirim, cek koneksi')}}
+  const st=await mediaPut(v,vid,{d:b64,y:v.mt,u:AU.uid,s:dur,t:{'.sv':'timestamp'}});
+  if(st!==200){toast(st?'Pesan suara ditolak (kode '+st+'): pasang Rules '+(v.pub?'/vnp':'/vn'):'Gagal kirim, cek koneksi');return}
+  try{vnCache[vid]=Promise.resolve(URL.createObjectURL(blob))}catch(e){}
+  const mk=VNP+vid+':'+dur+':'+out.join('');if(!(await (v.pub?sendPub(mk):sendRaw(v.pair,v.peer,mk))))toast('Gagal mengirim pesan suara')}
 async function sendRaw(pair,peer,m){
   try{const r=await api('/dm/'+pair+'.json',{method:'POST',body:JSON.stringify({u:AU.uid,n:myName(),m:m,t:{'.sv':'timestamp'}})});if(!r.ok)return false;
     addPeer(peer);api('/inbox/'+peer+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})}).catch(()=>{});
@@ -1135,7 +1192,7 @@ async function sendPub(m){try{const r=await api('/chat3.json',{method:'POST',bod
   idle=0;loop();if(view==='pub'){pub.busy=0;pub.stick=Date.now();pollFeed(pub)}return true}catch(e){return false}}
 // tahan untuk rekam; geser ke atas = kunci; geser ke kiri = batal; ketuk singkat = kunci
 let hold=null;const vb=$('vnb');
-function lockVr(){hold=null;$('f').classList.add('lk')}
+function lockVr(){hold=null;$('f').classList.add('lk');try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}}
 function holdEnd(){const h=hold;hold=null;if(!h||!vr)return;if(h.cancel){vrStop(false);return}if(Date.now()-vr.t0<450){lockVr();return}vrStop(true)}
 vb.addEventListener('pointerdown',e=>{if(vr||hold||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();
   hold={x:e.clientX,y:e.clientY,cancel:0,up:0};try{vb.setPointerCapture(e.pointerId)}catch(x){}
@@ -1146,6 +1203,45 @@ vb.addEventListener('pointermove',e=>{const h=hold;if(!h||!vr)return;const dy=h.
 ['pointerup','pointercancel'].forEach(t=>vb.addEventListener(t,()=>{const h=hold;if(!h)return;h.up=1;if(vr)holdEnd()}));
 vb.addEventListener('contextmenu',e=>e.preventDefault());
 $('vrx').onclick=()=>vrStop(false);$('vrs').onclick=()=>vrStop(true);
+$('vrp').onclick=()=>{const v=vr;if(!v||v.stopping)return;
+  try{if(!v.paused){v.mr.pause();v.acc+=Date.now()-v.seg;v.seg=0;v.paused=1;$('vr').classList.add('pz');$('vrp').textContent='⏺';$('vrp').title='Lanjut'}
+    else{v.mr.resume();v.seg=Date.now();v.paused=0;$('vr').classList.remove('pz');$('vrp').textContent='⏸';$('vrp').title='Jeda'}}
+  catch(e){toast('Jeda tidak didukung di browser ini')}};
+// ===== v9: kirim foto (disimpan di /vn atau /vnp seperti VN, Rules sama) =====
+const IMG_B=360000;let ipD=null,ipT=null;
+async function imDecode(f){try{return await createImageBitmap(f)}catch(e){}
+  return await new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);res(i)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};i.src=u})}
+async function imCompress(f){let s;try{s=await imDecode(f)}catch(e){return null}
+  const sw=s.width||s.naturalWidth,sh=s.height||s.naturalHeight;if(!sw||!sh)return null;
+  for(const mx of [1280,1024,800,600]){const k=Math.min(1,mx/Math.max(sw,sh)),w=Math.max(1,Math.round(sw*k)),h=Math.max(1,Math.round(sh*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(s,0,0,w,h);
+    for(let q=.8;q>=.39;q-=.1){const u=c.toDataURL('image/jpeg',q),b=u.split(',')[1]||'';
+      if(b&&b.length<=IMG_B){const t=document.createElement('canvas');t.width=t.height=1;const tc=t.getContext('2d');tc.drawImage(c,0,0,1,1);const p=tc.getImageData(0,0,1,1).data;
+        if(s.close)try{s.close()}catch(e){}
+        return{b64:b,url:u,w:w,h:h,c:[p[0],p[1],p[2]].map(x=>x.toString(16).padStart(2,'0')).join('')}}}}
+  return null}
+$('imb').onclick=()=>{if(vr)return;if(!vTarget()){toast('Buka obrolan dulu');return}$('imf').click()};
+$('imf').onchange=async()=>{const fl=$('imf').files&&$('imf').files[0];$('imf').value='';if(!fl)return;const tg=vTarget();if(!tg)return;
+  if(fl.type&&!/^image\//.test(fl.type)){toast('Pilih file gambar');return}
+  toast('Memproses foto…');const r=await imCompress(fl);
+  if(!r){toast('Gambar tidak bisa diproses');return}
+  ipD=r;ipT=tg;$('ipi').src=r.url;$('ipc').value='';$('ip').hidden=false};
+function ipClose(){$('ip').hidden=true;ipD=null;ipT=null;$('ipi').removeAttribute('src')}
+$('ipx').onclick=ipClose;
+$('ip').addEventListener('click',e=>{if(e.target===$('ip'))ipClose()});
+$('ips').onclick=async()=>{const d=ipD,tg=ipT;if(!d||!tg)return;const cap=chText($('ipc').value).replace(/\u2063/g,'').slice(0,80);ipClose();
+  if(vnBlocked(tg.pub)){toast('Foto ditolak Firebase: pasang Rules '+(tg.pub?'/vnp':'/vn')+', lalu coba lagi');return}
+  const id=rnd(12);toast('Mengirim foto…');
+  const st=await mediaPut(tg,id,{d:d.b64,y:'image/jpeg',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
+  if(st!==200){toast(st?'Foto ditolak (kode '+st+'): Rules '+(tg.pub?'/vnp':'/vn')+' harus mengizinkan data foto':'Gagal kirim foto, cek koneksi');return}
+  try{vnCache[id]=Promise.resolve(URL.createObjectURL(b64Blob(d.b64,'image/jpeg')))}catch(e){}
+  const mk=IMP+id+':'+d.w+':'+d.h+':'+d.c+(cap?'\u2063'+cap:'');
+  flySend();ding(2);if(!(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk))))toast('Gagal mengirim foto')};
+function openIv(src){const i=$('ivi');i.src=src;i.classList.remove('z');$('ivs').href=src;$('iv').hidden=false}
+$('ivi').onclick=ev=>{ev.stopPropagation();$('ivi').classList.toggle('z')};
+$('ivx').onclick=()=>{$('iv').hidden=true;$('ivi').removeAttribute('src')};
+$('iv').addEventListener('click',e=>{if(e.target===$('iv'))$('ivx').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('iv').hidden)$('ivx').click();else if(!$('ip').hidden)ipClose()}});
 // riwayat panggilan (disimpan di HP ini)
 let cHist=[];try{cHist=JSON.parse(ld('ch-calls')||'[]')||[]}catch(e){}
 function recCall(c,res,dur){cHist.unshift({u:c.peer,d:c.dir,r:res,s:dur,t:Date.now()});cHist=cHist.slice(0,60);sv('ch-calls',JSON.stringify(cHist))}
