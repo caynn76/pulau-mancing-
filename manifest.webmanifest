@@ -1,9 +1,14 @@
 {
+ "id": "./",
  "name": "Pulau Mancing",
  "short_name": "Pulau Mancing",
+ "description": "Game mancing santai dengan pulau, kota, dan chat bareng teman.",
+ "lang": "id",
+ "categories": ["games", "social"],
  "start_url": "./",
  "scope": "./",
  "display": "fullscreen",
+ "display_override": ["fullscreen", "standalone"],
  "orientation": "landscape",
  "background_color": "#0e3a5c",
  "theme_color": "#0e3a5c",
@@ -19,6 +24,15 @@
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Chat",
+   "short_name": "Chat",
+   "description": "Buka chat dan pesan pribadi",
+   "url": "./chat.html",
+   "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }]
   }
  ]
 }
