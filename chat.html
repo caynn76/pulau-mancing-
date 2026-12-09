@@ -8,11 +8,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%92%AC%3C/text%3E%3C/svg%3E">
 <!--
-CHAT.HTML - halaman chat terpisah (tema liquid glass)
-Memakai project Firebase dan login yang sama dengan index.html (REST, tanpa SDK).
-Path yang dipakai: /chat3 (sama dengan chat di dalam game, jadi pesannya nyambung).
-Rules Firebase TIDAK perlu diubah. Batas dari Rules: pesan maksimal 120 huruf, hapus hanya pesan sendiri.
-Letakkan di folder yang sama dengan index.html.
+CHAT.HTML - aplikasi chat terpisah (tema liquid glass)
+Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
+- Chat umum : /chat3 (sama dengan chat di dalam game). Rules tidak berubah.
+- Profil    : /cprof/<uid>  (nama tampilan, avatar, warna, status)   -> BUTUH Rules baru
+- DM        : /dm/<uidA_uidB>/<id> (uid diurutkan)                    -> BUTUH Rules baru
+Rules baru ada di firebase-rules-lengkap.json. Tanpa Rules itu, chat umum tetap jalan, profil tersimpan di HP saja, DM ditolak.
 -->
 <style>
 :root{
@@ -25,7 +26,7 @@ Letakkan di folder yang sama dengan index.html.
   --glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.18);--edge:rgba(255,255,255,.3);--shadow:rgba(0,0,0,.45);--me:rgba(110,150,255,.45)}}
 :root[data-theme="dark"]{color-scheme:dark;--bg1:#1b2a6b;--bg2:#5a1f5e;--bg3:#12365a;--ink:#f1f4ff;--mute:rgba(241,244,255,.55);
   --glass:rgba(255,255,255,.09);--glass2:rgba(255,255,255,.18);--edge:rgba(255,255,255,.3);--shadow:rgba(0,0,0,.45);--me:rgba(110,150,255,.45)}
-*{box-sizing:border-box}
+*{box-sizing:border-box}[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{font-family:-apple-system,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--ink);background:var(--bg1);overflow:hidden;position:relative;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -37,19 +38,28 @@ body{font-family:-apple-system,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-se
 .glass{background:var(--glass);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);
   border:1px solid var(--edge);box-shadow:0 8px 32px var(--shadow),inset 0 1.5px 1px var(--edge),inset 0 -1px 2px rgba(255,255,255,.12)}
 #app{position:relative;z-index:1;height:100%;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:10px;padding:10px}
-header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:26px}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:26px}
 header h1{font-size:17px;margin:0;line-height:1.1}
 header small{color:var(--mute);font-size:12px}
 .sp{margin-left:auto;display:flex;gap:6px}
 button,.btn{border:1px solid var(--edge);background:var(--glass2);color:var(--ink);border-radius:50%;width:38px;height:38px;font-size:16px;cursor:pointer;
-  box-shadow:inset 0 1px 1px #fff9,0 4px 12px var(--shadow);transition:transform .15s;display:grid;place-items:center;text-decoration:none;flex:none;padding:0}
-button:active{transform:scale(.9)}
-#msgs{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 4px 8px;scrollbar-width:none}
-#msgs::-webkit-scrollbar{display:none}
-.row{display:flex;flex-direction:column;max-width:82%;animation:pop .25s ease-out}
-.row.me{align-self:flex-end;align-items:flex-end}
+  box-shadow:inset 0 1px 1px #fff9,0 4px 12px var(--shadow);transition:transform .15s;display:grid;place-items:center;text-decoration:none;flex:none;padding:0;font-family:inherit}
+button:active{transform:scale(.92)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:20px;flex:none;border:1px solid var(--edge);box-shadow:inset 0 1px 1px #fff9;color:#fff;font-weight:700}
+.av.sm{width:30px;height:30px;font-size:16px}.av.big{width:64px;height:64px;font-size:34px}
+button.av{padding:0}
+#tabs{display:flex;gap:4px;padding:4px;border-radius:24px}
+#tabs button{flex:1;width:auto;height:34px;border-radius:20px;border:0;box-shadow:none;background:transparent;font-size:14px;font-weight:600}
+#tabs button.on{background:var(--glass2);box-shadow:inset 0 1px 1px #fff9,0 2px 8px var(--shadow)}
+#dmbar{display:flex;align-items:center;gap:10px;padding:6px 12px 6px 6px;border-radius:26px}
+#dmbar b{font-size:15px}
+.feed{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 4px 8px;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.row{display:flex;gap:8px;align-items:flex-end;max-width:86%;animation:pop .25s ease-out}
+.row.me{align-self:flex-end}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.96)}}
-.who{font-size:11px;font-weight:600;margin:0 10px 2px}
+.col{display:flex;flex-direction:column;min-width:0}.row.me .col{align-items:flex-end}
+.who{font-size:11px;font-weight:600;margin:0 10px 2px}.who small{color:var(--mute);font-weight:400}
 .bub{padding:9px 15px;border-radius:22px;line-height:1.35;word-break:break-word;font-size:15px;cursor:pointer}
 .row.me .bub{background:var(--me);border-bottom-right-radius:8px}
 .row:not(.me) .bub{border-bottom-left-radius:8px}
@@ -58,7 +68,7 @@ button:active{transform:scale(.9)}
 .del{display:none;margin:4px 6px 0;width:auto;height:28px;border-radius:14px;padding:0 12px;font-size:12px}
 .row.sel .del{display:block}
 form{display:flex;gap:8px;padding:8px;border-radius:30px;align-items:center}
-input{flex:1;min-width:0;border:0;outline:0;background:var(--glass);border-radius:22px;padding:12px 16px;font-size:16px;color:var(--ink);box-shadow:inset 0 1px 3px var(--shadow)}
+input{flex:1;min-width:0;border:0;outline:0;background:var(--glass);border-radius:22px;padding:12px 16px;font-size:16px;color:var(--ink);box-shadow:inset 0 1px 3px var(--shadow);font-family:inherit}
 input::placeholder{color:var(--mute)}
 form button{width:42px;height:42px}
 #rc{display:none;gap:4px;padding:6px 10px;border-radius:26px;justify-content:space-around}
@@ -67,17 +77,34 @@ form button{width:42px;height:42px}
 #mic.on{background:var(--me)}
 .gate{margin:auto;text-align:center;padding:26px;border-radius:28px;max-width:320px;line-height:1.5}
 .gate a{display:inline-block;margin-top:14px;padding:10px 20px;border-radius:22px;width:auto;height:auto}
+#dml{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0}
+#dll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;scrollbar-width:none}
+.pr{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:24px;cursor:pointer}
+.pr div{min-width:0}.pr b{font-size:15px}.pr small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ov{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,15,40,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.card{width:100%;max-width:380px;max-height:100%;overflow-y:auto;border-radius:30px;padding:20px;display:flex;flex-direction:column;gap:8px}
+.card h2{margin:0 0 4px;font-size:19px}.card label{font-size:12px;color:var(--mute);margin-top:6px}
+.pv{display:flex;align-items:center;gap:14px;margin-bottom:4px}
+.grid{display:flex;flex-wrap:wrap;gap:6px}
+.grid button{width:40px;height:40px;font-size:20px}.grid button.on{outline:2.5px solid var(--ink);outline-offset:1px}
+.acts{display:flex;gap:8px;margin-top:10px}
+.pill{width:auto;flex:1;height:44px;border-radius:24px;font-size:15px;font-weight:700}
+.pri{background:var(--me)}
 </style>
 </head>
 <body>
 <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
 <div id="app">
   <header class="glass">
-    <a class="btn" href="index.html" title="Kembali ke game">🎣</a>
+    <button id="me" class="av" title="Profil"></button>
     <div><h1>Chat Pulau</h1><small id="st">Menghubungkan…</small></div>
-    <div class="sp"><button id="pl" title="Warna">🎨</button><button id="th" title="Terang/gelap">◐</button></div>
+    <div class="sp"><a class="btn" href="index.html" title="Kembali ke game">🎣</a><button id="pl" title="Warna">🎨</button><button id="th" title="Terang/gelap">◐</button></div>
   </header>
-  <div id="msgs"></div>
+  <nav id="tabs" class="glass"><button data-v="pub" class="on">🌐 Umum</button><button data-v="dml">✉️ DM</button></nav>
+  <div id="dmbar" class="glass" hidden><button id="bk" type="button">←</button><div id="dmav" class="av sm"></div><b id="dmn"></b></div>
+  <div id="msgs" class="feed"></div>
+  <div id="dmc" class="feed" hidden></div>
+  <div id="dml" hidden><input id="q" placeholder="🔍 Cari teman…" autocomplete="off"><div id="dll"></div></div>
   <div id="rc" class="glass"></div>
   <form class="glass" id="f" autocomplete="off">
     <button type="button" id="em" title="Emoji">😀</button>
@@ -86,15 +113,24 @@ form button{width:42px;height:42px}
     <button type="submit" title="Kirim">➤</button>
   </form>
 </div>
+<div id="pf" class="ov" hidden><div class="card glass">
+  <h2 id="pft">Kustom profil</h2>
+  <div class="pv"><div id="pva" class="av big"></div><div><b id="pvn"></b><br><small id="pvh" style="color:var(--mute)"></small></div></div>
+  <label>Nama tampilan</label><input id="pn" maxlength="14" placeholder="Nama kamu">
+  <label>Avatar</label><div id="pe" class="grid"></div>
+  <label>Warna</label><div id="pc" class="grid"></div>
+  <label>Status singkat</label><input id="pb" maxlength="40" placeholder="Lagi mancing 🎣">
+  <div class="acts"><button id="pfx" type="button" class="pill">Batal</button><button id="pfs" type="button" class="pill pri">Simpan &amp; masuk</button></div>
+</div></div>
 <script>
 'use strict';
 const FB_KEY='AIzaSyDQAa7hgphhZe6gyYZQaGXChcO1c6RGIaQ',FB_URL='https://mancing-ikan-74951-default-rtdb.asia-southeast1.firebasedatabase.app';
-const $=i=>document.getElementById(i),msgs=$('msgs'),st=$('st'),inp=$('t');
-let AU=null,tokP=null,busy=0,lastSend=0,first=1;
-const rows=new Map();
+const $=i=>document.getElementById(i),inp=$('t');
+let AU=null,tokP=null,view='pub',lastSend=0,prof=null,dm=null,tmp={a:'🐟',c:210};
+const profs={},dirRev={},seen={};
 try{AU=JSON.parse(localStorage.getItem('pm-au')||'null')}catch(e){}
-function sv(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function ld(k){try{return localStorage.getItem(k)}catch(e){return null}}
+const sv=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},ld=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const setSt=t=>{$('st').textContent=t};
 // tema
 let pal=+ld('ch-pal')||0;
 function setPal(n){pal=n%4;document.documentElement.style.setProperty('--hue',[0,70,150,230][pal]+'deg');sv('ch-pal',pal)}
@@ -104,13 +140,16 @@ $('th').onclick=()=>{const r=document.documentElement,d=r.dataset.theme==='dark'
 // teks aman
 const chName=s=>String(s==null?'?':s).replace(/[<>&"'`]/g,'').slice(0,14)||'?';
 const chText=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120);
-function chColor(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return 'hsl('+(Math.abs(h)%360)+',70%,62%)'}
 const onlyEmoji=s=>s.length<=8&&!/[A-Za-z0-9]/.test(s)&&/\p{Extended_Pictographic}/u.test(s);
-// login (sama dengan game)
-function gate(msg){document.querySelector('form').style.display='none';
-  const g=document.createElement('div');g.className='gate glass';g.textContent=msg;
-  const a=document.createElement('a');a.href='index.html';a.className='btn glass';a.textContent='🎣 Buka game';g.appendChild(document.createElement('br'));g.appendChild(a);
-  msgs.textContent='';msgs.appendChild(g);st.textContent='Belum login'}
+const hueOf=u=>{const p=profs[u];if(p&&typeof p.c==='number')return p.c;let h=0;const s=String(u);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%360};
+const nameOf=u=>{const p=profs[u];return(p&&p.n)||seen[u]||dirRev[u]||'Teman'};
+function paintAv(el,u){const p=profs[u];el.textContent=(p&&p.a)||Array.from(nameOf(u))[0].toUpperCase();el.style.background='hsl('+hueOf(u)+',70%,62%)'}
+const myName=()=>chName((prof&&prof.n)||(AU&&AU.u));
+// login
+function gate(msg){document.querySelectorAll('#tabs,#f,#msgs').forEach(e=>e.hidden=true);
+  const g=document.createElement('div');g.className='gate glass';g.textContent=msg;g.appendChild(document.createElement('br'));
+  const a=document.createElement('a');a.href='index.html';a.className='btn glass';a.textContent='🎣 Buka game';g.appendChild(a);
+  $('app').appendChild(g);setSt('Belum login')}
 async function auRefresh(){
   try{const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FB_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(AU.rt)}),d=await r.json();
     if(!d.id_token)return '';AU.tok=d.id_token;AU.exp=Date.now()+(+d.expires_in||3600)*1000;
@@ -118,54 +157,112 @@ async function auRefresh(){
     return AU.tok}catch(e){return ''}}
 function auToken(){if(AU.tok&&Date.now()<AU.exp-60000)return Promise.resolve(AU.tok);
   if(!tokP)tokP=auRefresh().finally(()=>{tokP=null});return tokP}
-// tampilan pesan
-function addRow(k,x){
-  const me=x.u===AU.uid,row=document.createElement('div');row.className='row'+(me?' me':'');
-  if(!me){const w=document.createElement('div');w.className='who';w.textContent=chName(x.n);w.style.color=chColor(String(x.u));row.appendChild(w)}
-  const m=chText(x.m),b=document.createElement('div');b.className='bub glass'+(onlyEmoji(m)?' big':'');b.textContent=m;row.appendChild(b);
-  const t=document.createElement('div');t.className='time';t.textContent=new Date(+x.t||Date.now()).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});row.appendChild(t);
-  if(me){const d=document.createElement('button');d.className='del';d.textContent='🗑 Hapus';d.onclick=ev=>{ev.stopPropagation();del(k)};row.appendChild(d);
+async function api(path,opt){const tok=await auToken();if(!tok)throw new Error('token');return fetch(FB_URL+path+(path.includes('?')?'&':'?')+'auth='+encodeURIComponent(tok),opt)}
+// feed (dipakai chat umum dan DM)
+const mkFeed=(path,el)=>({path,el,rows:new Map(),first:1,busy:0});
+const pub=mkFeed('chat3',$('msgs'));
+function addRow(f,k,x){
+  const me=x.u===AU.uid,row=document.createElement('div');row.className='row'+(me?' me':'');row._u=x.u;
+  if(!me){row._av=document.createElement('div');row._av.className='av sm';row.appendChild(row._av)}
+  const col=document.createElement('div');col.className='col';
+  if(!me){const w=document.createElement('div');w.className='who';row._nn=document.createElement('span');row._nn.textContent=chName(x.n);row._h=document.createElement('small');w.append(row._nn,row._h);col.appendChild(w)}
+  const m=chText(x.m),b=document.createElement('div');b.className='bub glass'+(onlyEmoji(m)?' big':'');b.textContent=m;col.appendChild(b);
+  const t=document.createElement('div');t.className='time';t.textContent=new Date(+x.t||Date.now()).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});col.appendChild(t);
+  if(me){const d=document.createElement('button');d.className='del';d.textContent='🗑 Hapus';d.onclick=ev=>{ev.stopPropagation();del(f,k)};col.appendChild(d);
     b.onclick=ev=>{ev.stopPropagation();document.querySelectorAll('.row.sel').forEach(r=>{if(r!==row)r.classList.remove('sel')});row.classList.toggle('sel')}}
-  return row}
+  row.appendChild(col);return row}
 document.addEventListener('click',()=>document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel')));
-async function del(k){try{const tok=await auToken();const r=await fetch(FB_URL+'/chat3/'+k+'.json?auth='+encodeURIComponent(tok),{method:'DELETE'});
-  if(r.ok){const e=rows.get(k);if(e){e.remove();rows.delete(k)}}else st.textContent='Gagal hapus (kode '+r.status+')'}catch(e){st.textContent='Gagal hapus'}}
-// ambil pesan (40 terakhir, sinkron termasuk yang dihapus)
-async function poll(){
-  if(busy||document.hidden||!AU)return;busy=1;
-  try{const tok=await auToken();if(!tok){st.textContent='Sesi habis, login lagi di game';busy=0;return}
-    const r=await fetch(FB_URL+'/chat3.json?orderBy=%22%24key%22&limitToLast=40&auth='+encodeURIComponent(tok));
-    if(!r.ok){st.textContent=(r.status===401||r.status===403)?'Ditolak Firebase (kode '+r.status+')':'Koneksi bermasalah';busy=0;return}
-    const d=(await r.json())||{},ks=Object.keys(d).sort(),min=ks[0];
-    const near=msgs.scrollHeight-msgs.scrollTop-msgs.clientHeight<120;let added=0;
-    if(first){msgs.textContent=''}
-    for(const [k,e] of rows){if(!d[k]&&(min===undefined||k>=min)){e.remove();rows.delete(k)}}
-    for(const k of ks){const x=d[k];if(rows.has(k)||!x||typeof x!=='object'||typeof x.m!=='string')continue;
-      const el=addRow(k,x);msgs.appendChild(el);rows.set(k,el);added++}
-    if(first&&!ks.length){const e=document.createElement('div');e.className='gate glass';e.textContent='Belum ada pesan. Mulai ngobrol! 👋';e.id='emp';msgs.appendChild(e)}
-    else if(ks.length){const e=$('emp');if(e)e.remove()}
-    if(added&&(near||first))msgs.scrollTop=msgs.scrollHeight;
-    first=0;st.textContent='Online sebagai '+chName(AU.u)}catch(e){st.textContent='Koneksi bermasalah'}
-  busy=0}
+function refreshAll(){
+  paintAv($('me'),AU.uid);
+  [pub,dm].forEach(f=>{if(f)f.rows.forEach(r=>{if(r._av)paintAv(r._av,r._u);if(r._nn)r._nn.style.color='hsl('+hueOf(r._u)+',70%,55%)';if(r._h)r._h.textContent=dirRev[r._u]?' @'+dirRev[r._u]:''})});
+  if(dm)paintAv($('dmav'),dm.peer)}
+async function del(f,k){try{const r=await api('/'+f.path+'/'+k+'.json',{method:'DELETE'});
+  if(r.ok){const e=f.rows.get(k);if(e){e.remove();f.rows.delete(k)}}else setSt('Gagal hapus (kode '+r.status+')')}catch(e){setSt('Gagal hapus')}}
+async function pollFeed(f){
+  if(!f||f.busy||document.hidden||!AU)return;f.busy=1;
+  try{const r=await api('/'+f.path+'.json?orderBy=%22%24key%22&limitToLast=40');
+    if(!r.ok){setSt(r.status===401||r.status===403?(f===pub?'Ditolak Firebase (kode '+r.status+')':'DM ditolak: tambahkan Rules dm (firebase-rules-lengkap.json)'):'Koneksi bermasalah');f.busy=0;return}
+    const d=(await r.json())||{},ks=Object.keys(d).sort(),min=ks[0],el=f.el;
+    const near=el.scrollHeight-el.scrollTop-el.clientHeight<120;let added=0;
+    for(const [k,e] of f.rows){if(!d[k]&&(min===undefined||k>=min)){e.remove();f.rows.delete(k)}}
+    for(const k of ks){const x=d[k];if(f.rows.has(k)||!x||typeof x!=='object'||typeof x.m!=='string')continue;
+      if(x.u&&x.u!==AU.uid&&x.n)seen[x.u]=chName(x.n);
+      const e=addRow(f,k,x);el.appendChild(e);f.rows.set(k,e);added++}
+    let emp=el.querySelector('.emp');
+    if(!f.rows.size){if(!emp){emp=document.createElement('div');emp.className='gate glass emp';emp.textContent=f===pub?'Belum ada pesan. Mulai ngobrol! 👋':'Belum ada pesan. Sapa duluan! 👋';el.appendChild(emp)}}else if(emp)emp.remove();
+    if(added){refreshAll();if(near||f.first)el.scrollTop=el.scrollHeight}
+    f.first=0;setSt('Online sebagai '+myName())}catch(e){setSt('Koneksi bermasalah')}
+  f.busy=0}
 async function post(m){
+  const f=view==='dm'?dm:pub;if(!f)return false;
   const n=Date.now();if(n-lastSend<1000)return false;lastSend=n;
-  try{const tok=await auToken();if(!tok){st.textContent='Sesi habis, login lagi di game';return false}
-    const r=await fetch(FB_URL+'/chat3.json?auth='+encodeURIComponent(tok),{method:'POST',body:JSON.stringify({u:AU.uid,n:chName(AU.u),m:m,t:{'.sv':'timestamp'}})});
-    if(!r.ok){st.textContent='Pesan ditolak (kode '+r.status+')';return false}
-    busy=0;poll();return true}catch(e){st.textContent='Gagal kirim, cek koneksi';return false}}
+  try{const r=await api('/'+f.path+'.json',{method:'POST',body:JSON.stringify({u:AU.uid,n:myName(),m:m,t:{'.sv':'timestamp'}})});
+    if(!r.ok){setSt(f===pub?'Pesan ditolak (kode '+r.status+')':'DM ditolak (kode '+r.status+'): cek Rules dm');return false}
+    f.busy=0;pollFeed(f);return true}catch(e){setSt('Gagal kirim, cek koneksi');return false}}
 $('f').addEventListener('submit',async ev=>{ev.preventDefault();const m=chText(inp.value);if(!m)return;inp.value='';if(!(await post(m)))inp.value=m;inp.focus()});
-// emoji cepat (dikirim sebagai pesan, sama seperti di game)
+// emoji cepat + suara
 const rc=$('rc');['❤️','😂','👍','😮','🙏','🎣','🐟','🔥'].forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.onclick=()=>{rc.classList.remove('on');post(e)};rc.appendChild(b)});
 $('em').onclick=()=>rc.classList.toggle('on');
-// suara ke teks (kalau browser mendukung)
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR){const mic=$('mic'),rec=new SR();mic.hidden=false;rec.lang='id-ID';rec.interimResults=true;let base='';
   rec.onresult=ev=>{let s='';for(let i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript;inp.value=chText(base+' '+s)};
   rec.onend=()=>mic.classList.remove('on');rec.onerror=()=>mic.classList.remove('on');
   mic.onclick=()=>{if(mic.classList.contains('on')){rec.stop();return}base=inp.value.trim();try{rec.start();mic.classList.add('on')}catch(e){}}}
+// tampilan: umum / daftar DM / percakapan DM
+function setView(v){view=v;rc.classList.remove('on');
+  $('msgs').hidden=v!=='pub';$('dmc').hidden=v!=='dm';$('dmbar').hidden=v!=='dm';$('dml').hidden=v!=='dml';$('f').hidden=v==='dml';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',(v==='pub')===(b.dataset.v==='pub')));
+  if(v==='dml')renderDm();if(v==='pub')pollFeed(pub);if(v==='dm')pollFeed(dm)}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('bk').onclick=()=>setView('dml');
+function known(){const s=new Set(Object.keys(profs).concat(Object.keys(dirRev),Object.keys(seen)));s.delete(AU.uid);return[...s]}
+function renderDm(){
+  const q=$('q').value.trim().toLowerCase(),box=$('dll');box.textContent='';
+  const us=known().filter(u=>!q||(nameOf(u)+' '+(dirRev[u]||'')).toLowerCase().includes(q)).sort((a,b)=>nameOf(a).localeCompare(nameOf(b)));
+  if(!us.length){const e=document.createElement('div');e.className='gate glass';e.textContent=q?'Tidak ketemu.':'Belum ada teman terdeteksi. Mereka muncul di sini setelah login dan membuat profil.';box.appendChild(e);return}
+  us.forEach(u=>{const p=profs[u]||{},r=document.createElement('div');r.className='pr glass';
+    const av=document.createElement('div');av.className='av';paintAv(av,u);
+    const t=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
+    b.textContent=nameOf(u);s.textContent=(dirRev[u]?'@'+dirRev[u]:'')+(p.b?(dirRev[u]?' · ':'')+p.b:'');
+    t.append(b,s);r.append(av,t);r.onclick=()=>openDm(u);box.appendChild(r)})}
+$('q').addEventListener('input',renderDm);
+function openDm(u){
+  const pair=[AU.uid,u].sort().join('_');
+  if(!dm||dm.pair!==pair){$('dmc').textContent='';dm=mkFeed('dm/'+pair,$('dmc'));dm.pair=pair}
+  dm.peer=u;$('dmn').textContent=nameOf(u);paintAv($('dmav'),u);setView('dm')}
+// direktori teman + profil
+async function loadDir(){
+  try{const [a,c]=await Promise.all([api('/an.json'),api('/cprof.json')]);
+    if(a.ok){const d=(await a.json())||{};for(const n in d)if(typeof d[n]==='string')dirRev[d[n]]=n}
+    if(c.ok){const d=(await c.json())||{};for(const u in d)if(u!==AU.uid&&d[u]&&typeof d[u]==='object')profs[u]=d[u]}}catch(e){}
+  refreshAll();if(view==='dml')renderDm()}
+// kustom profil
+const EMO=['🦊','🐱','🐶','🐼','🐸','🐙','🦄','🐳','🐟','🦈','🐢','🦀','🐧','🐻','🦉','🐲','👻','🤖','👽','🌸'],HUES=[0,28,55,120,170,210,260,320];
+function pvUpd(){const n=chName($('pn').value.trim()||AU.u);$('pvn').textContent=n;$('pva').textContent=tmp.a;$('pva').style.background='hsl('+tmp.c+',70%,62%)';
+  document.querySelectorAll('#pe button').forEach(b=>b.classList.toggle('on',b.textContent===tmp.a));
+  document.querySelectorAll('#pc button').forEach(b=>b.classList.toggle('on',+b.dataset.h===tmp.c))}
+EMO.forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.onclick=()=>{tmp.a=e;pvUpd()};$('pe').appendChild(b)});
+HUES.forEach(h=>{const b=document.createElement('button');b.type='button';b.dataset.h=h;b.style.background='hsl('+h+',70%,62%)';b.onclick=()=>{tmp.c=h;pvUpd()};$('pc').appendChild(b)});
+$('pn').addEventListener('input',pvUpd);
+function openPf(first){
+  const p=prof||{};tmp={a:p.a||EMO[Math.floor(Math.random()*EMO.length)],c:typeof p.c==='number'?p.c:HUES[Math.floor(Math.random()*HUES.length)]};
+  $('pn').value=p.n||chName(AU.u);$('pb').value=p.b||'';$('pvh').textContent='@'+(dirRev[AU.uid]||AU.u);
+  $('pft').textContent=first?'Kustom profilmu dulu ✨':'Kustom profil';$('pfx').hidden=first;pvUpd();$('pf').hidden=false}
+$('me').onclick=()=>openPf(false);$('pfx').onclick=()=>{$('pf').hidden=true};
+$('pfs').onclick=async()=>{
+  prof={n:chName($('pn').value.trim()||AU.u),a:tmp.a,c:tmp.c,b:chText($('pb').value).slice(0,40),t:Date.now()};
+  sv('ch-prof',JSON.stringify(prof));profs[AU.uid]=prof;$('pf').hidden=true;refreshAll();setSt('Online sebagai '+myName());
+  try{const r=await api('/cprof/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(prof)});if(!r.ok)setSt('Profil tersimpan di HP saja (Rules cprof belum ada, kode '+r.status+')')}catch(e){setSt('Profil tersimpan di HP saja')}}
 // mulai
-if(!AU||!AU.rt)gate('Kamu belum login. Login dulu di game, lalu kembali ke sini.');
-else{poll();setInterval(poll,2000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()})}
+async function init(){
+  try{prof=JSON.parse(ld('ch-prof')||'null')}catch(e){}
+  if(!prof){try{const r=await api('/cprof/'+AU.uid+'.json');if(r.ok){const d=await r.json();if(d&&typeof d.n==='string'){prof=d;sv('ch-prof',JSON.stringify(d))}}}catch(e){}}
+  if(prof)profs[AU.uid]=prof;
+  refreshAll();if(!prof)openPf(true);
+  loadDir();setInterval(loadDir,60000);
+  pollFeed(pub);setInterval(()=>pollFeed(view==='dm'?dm:pub),2000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollFeed(view==='dm'?dm:pub)})}
+if(!AU||!AU.rt)gate('Kamu belum login. Login dulu di game, lalu kembali ke sini.');else init();
 </script>
 </body>
 </html>
