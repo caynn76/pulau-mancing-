@@ -680,6 +680,45 @@ body:has(.ov:not([hidden]):not(#rot)) .row:not(.sel){opacity:1!important}
 /* wallpaper diblur sedikit supaya teks kebaca */
 #wp{inset:-12px;filter:blur(3px)}
 .imgm.st.vstm .ph video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px}
+/* ===== v26: NOBAR LANDSCAPE (video penuh + chat di panel kanan) ===== */
+#nbx{display:flex;flex-direction:column;gap:6px}
+#nbfab{display:none}
+body.nbon #rot{display:none!important}
+@media (orientation:landscape){
+body.nbon{--nbw:min(380px,46vw);overflow:hidden}
+body.nbon #nbx{position:fixed;inset:0;z-index:30;background:#000;gap:4px;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));transition:right .28s cubic-bezier(.3,1,.4,1)}
+body.nbon #nbx>div:first-child{flex:1;min-height:0;width:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important}
+body.nbon #nbx>input,body.nbon #nbx>div:nth-child(3){flex:none;margin-right:62px}
+body.nbon #nbx>div:nth-child(3) .pill{padding:6px 12px}
+body.nbon #app{position:fixed;top:0;bottom:0;right:0;left:auto;width:var(--nbw);max-width:none;margin:0;background:var(--bg1);padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) 8px}
+body.nbon.nbchat #nbx{right:var(--nbw)}
+body.nbon #nbfab{display:flex;align-items:center;justify-content:center;position:absolute;z-index:2;right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:52px;height:52px;border-radius:50%;border:0;font-size:22px;background:var(--ac);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.5);cursor:pointer;transition:transform .2s}
+body.nbon #nbfab:active{transform:scale(.92)}
+body.nbon #nbfab .bd{position:absolute;top:-4px;right:-4px}
+}
+@media (prefers-reduced-motion:reduce){body.nbon #nbx{transition:none}}
+/* ===== v27: reaksi emoji melayang saat Nobar ===== */
+#nbrx{display:flex;gap:6px;justify-content:center}
+#nbrx button{border:0;background:rgba(127,127,127,.2);border-radius:50%;width:40px;height:40px;font-size:20px;line-height:1;cursor:pointer;padding:0;transition:transform .15s}
+#nbrx button:active{transform:scale(1.3)}
+.nbfl{position:absolute;bottom:4%;z-index:3;pointer-events:none;line-height:1;animation:nbfl 2.5s ease-out forwards;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55))}
+@keyframes nbfl{0%{bottom:4%;opacity:0;transform:translateX(0) scale(.5)}15%{opacity:1;transform:translateX(calc(var(--dx) * .3)) scale(1.2)}100%{bottom:85%;opacity:0;transform:translateX(var(--dx)) scale(1)}}
+@media (orientation:landscape){
+body.nbon #nbrx{position:absolute;z-index:2;flex-direction:column;gap:4px;right:max(18px,calc(env(safe-area-inset-right) + 6px));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px)}
+body.nbon #nbrx button{background:rgba(255,255,255,.16)}
+}
+@media (prefers-reduced-motion:reduce){.nbfl{animation-duration:1.4s}}
+/* ===== v28: hitung mundur Nobar ===== */
+#nbcd{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);color:#fff;font-size:clamp(40px,14vmin,110px);font-weight:800;text-shadow:0 4px 18px rgba(0,0,0,.6);pointer-events:none}
+#nbcd[hidden]{display:none}
+#nbcd.pop{animation:nbcdp .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes nbcdp{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){#nbcd.pop{animation:none}}
+/* ===== v30: adu cepat angkat HP ===== */
+.aduc{display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center;padding:10px 16px;border-radius:18px;font-size:13px;max-width:300px}
+.aduc .adut{font-weight:700;font-size:14px}.aduc small{color:var(--mute);font-size:11.5px;line-height:1.35}.aduc .aduw1{font-weight:700;font-size:15px;margin-top:2px}
+#aduov{position:fixed;inset:0;z-index:70;background:#0b0d14;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
+#aduov .aduw{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:320px}#aduov .adub{font-size:64px}#aduov b{font-size:30px}#aduov small{opacity:.75;font-size:15px}
 </style>
 </head>
 <body>
@@ -996,6 +1035,16 @@ function addRow(f,k,x){
     const nm=me?myName():chName(x.n),sm=document.createElement('div');sm.className='sysm';sm.textContent=pn.off?'📌 '+nm+' melepas sematan':'📌 '+nm+' menyematkan pesan';
     if(!pn.off&&pn.k){sm.classList.add('lk');sm.onclick=ev=>{ev.stopPropagation();pinJump(f,pn.k)}}
     row.appendChild(sm);try{pinApply(f,pn,x)}catch(e){}return row}}
+  {const wq=wpsParse(m);if(wq){row.className='row sys';row._gone=1;row._sys=1;row._k=k;row._u=x.u;row._tx='';row._raw=m;f.lu=null;
+    if(f===pub){row.hidden=true;return row}
+    const nm=me?myName():chName(x.n),sm=document.createElement('div');sm.className='sysm';sm.textContent=wq.off?'🖼 '+nm+' menghapus wallpaper obrolan':'🖼 '+nm+' mengganti wallpaper obrolan';
+    row.appendChild(sm);try{wpsSet(f.pair,wq,t)}catch(e){}return row}}
+  {const aq=aduParse(m);if(aq){row.className='row sys';row._gone=1;row._sys=1;row._k=k;row._u=x.u;row._tx='';row._raw=m;f.lu=null;
+    if(f===pub){row.hidden=true;return row}
+    const g=aduGame(aq.id);
+    if(aq.inv){g.t0=t;g.d=aq.d;g.by=x.u;g.byN=me?myName():chName(x.n);g.pair=f.pair;g.el=document.createElement('div');g.el.className='aduc glass';row.appendChild(g.el);aduPaint(g);
+      if(me&&aduPend===aq.id){aduPend='';aduJoin(g)}return row}
+    g.res[x.u]=Object.assign({u:x.u,n:me?myName():chName(x.n)},aq);row.hidden=true;aduPaint(g);return row}}
   if(isP){const mh=document.createElement('div'),av=document.createElement('span'),nn=document.createElement('span'),hh=document.createElement('small');
     mh.className='mh';av.className='av xs';nn.className='mn';hh.className='mu';row._av=av;row._nn=nn;row._h=hh;row._n0=chName(x.n);nn.textContent=me?myName():row._n0;
     mh.onclick=ev=>{ev.stopPropagation();if(Date.now()-(row._swT||0)<350||row._mvd>7)return;openPc(x.u)};mh.append(av,nn,hh);b.appendChild(mh)}
@@ -1037,7 +1086,7 @@ function refreshAll(){
     if(r._nn){const p=profs[r._u];r._nn.textContent=r._u===AU.uid?myName():chName((p&&p.n)||r._n0);r._nn.style.color='hsl('+hueOf(r._u)+',70%,55%)'}
     if(r._h)r._h.textContent=dirRev[r._u]?'@'+dirRev[r._u]:''})});
   if(view==='pub')$('cs').textContent='Grup · '+(online.size+1)+' online ›';
-  else if(view==='dm'&&dm){paintAv($('cav'),dm.peer);$('cn').textContent=nameOf(dm.peer);const ty=Date.now()-(dm.tc||0)<5000,rc=Date.now()-(dm.vc||0)<5000;$('cs').textContent=rc?'merekam suara…':ty?'mengetik\u2026':(online.has(dm.peer)?'online':lastSeen(dm.peer));$('cs').classList.toggle('typ',ty||rc);typBub(ty||rc)}
+  else if(view==='dm'&&dm){paintAv($('cav'),dm.peer);$('cn').textContent=nameOf(dm.peer);const ty=Date.now()-(dm.tc||0)<5000,rc=Date.now()-(dm.vc||0)<5000,ac=Date.now()-(dm.acT||0)<7000&&ACT[dm.ac]||'';$('cs').textContent=rc?'merekam suara…':ty?'mengetik\u2026':ac?ac:(online.has(dm.peer)?'online':lastSeen(dm.peer));$('cs').classList.toggle('typ',ty||rc||!!ac);typBub(ty||rc)}
   if(view==='dm'&&dm)try{paintTicks()}catch(e){}
   if(view==='list')renderList();if(view==='new')renderNew();renderOns()}
 // ---- v4: link bisa diketuk, kartu profil, strip pemain online, loncat ke pesan yang dibalas ----
@@ -1254,7 +1303,16 @@ async function pollSt(){
     const tv=typeof x.t==='number'?x.t:0;
     if(dm.tv===undefined)dm.tv=tv;else if(tv!==dm.tv){dm.tv=tv;dm.tc=Date.now();setTimeout(refreshAll,5200)}
     const vv=typeof x.v==='number'?x.v:0;if(dm.vv===undefined)dm.vv=vv;else if(vv!==dm.vv){dm.vv=vv;dm.vc=Date.now();setTimeout(refreshAll,5200)}
+    const av=typeof x.a==='string'?x.a:'';if(dm.av===undefined)dm.av=av;else if(av!==dm.av){dm.av=av;const c=av.split(':')[0];if(ACT[c]){dm.ac=c;dm.acT=Date.now()}else dm.acT=0;setTimeout(refreshAll,7200)}
     if(view==='dm')refreshAll()}catch(e){}}
+// ===== v29: STATUS AKTIVITAS LIVE di DM (field a di /dmst/<pair>/<uid>, dikirim tiap 3 detik selama aktif) =====
+const ACT={nb:'lagi di Nobar 🍿',crt:'lagi corat-coret 🎨',img:'lagi pilih foto/video 📷',stk:'lagi pilih stiker 😀',gal:'lagi lihat galeri 🖼'};
+let actC='',actAt=0;
+function actNow(){const vis=id=>{const e=$(id);return !!e&&!e.hidden};
+  if(vis('nbx'))return'nb';if(vis('crtov'))return'crt';if(vis('ip'))return'img';if(vis('gal'))return'gal';if(rc.classList.contains('on'))return'stk';return''}
+setInterval(()=>{if(view!=='dm'||!dm||!dm.pair||stOk===false||document.hidden)return;const c=actNow(),n=Date.now();
+  if(!c){if(actC){actC='';sendSt({a:'x:'+rnd(4)})}return}
+  if(c===actC&&n-actAt<3000)return;actC=c;actAt=n;sendSt({a:c+':'+rnd(4)})},700);
 async function post(m){
   const f=view==='dm'?dm:pub;if(!f)return false;
   const n=Date.now();if(n-lastSend<1000)return false;lastSend=n;
@@ -1487,7 +1545,7 @@ async function flSend(tg,file){
     const st=await mediaPut(tg,base+i,{d:b64.slice(i*FIL_PART,(i+1)*FIL_PART),y:'video/x-pm-file',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
     if(st!==200){toast(st?'File ditolak (kode '+st+'): cek Rules':'Gagal kirim, cek koneksi');return}}
   flySend();if(!(await spSend(tg,FIL+base+':'+n+':'+file.size+':'+flName(file.name))))toast('Gagal mengirim file')}
-function prettyM(m){const lc0=locParse(m);if(lc0)return'📍 Lokasi';const fl0=flParse(m);if(fl0)return'📎 '+fl0.name;const pn0=pinParse(m);if(pn0)return pn0.off?'📌 Sematan dilepas':'📌 Menyematkan pesan';const vd0=vdParse(m);if(vd0)return vd0.st?'🎬 Stiker video':'🎬 Video'+(vd0.cap?' '+vd0.cap:'');const v=vnParse(m);if(v)return'🎤 Pesan suara '+fmtD(v.s);const im=imParse(m);if(im)return im.ov?'📷 Foto sekali lihat':im.st?'🏷 Stiker':im.cap?'📷 '+im.cap:'📷 Foto';const al=albParse(m);if(al)return al.cap?'📷 '+al.cap:'📷 '+al.n+' foto';const pl=pollParse(m);if(pl)return'📊 '+pl.q;const c=clParse(m);if(c)return c.r==='ok'?'📞 Panggilan suara '+fmtD(c.s):c.r==='miss'?'📵 Panggilan tak terjawab':'📞 Panggilan';return spoilHide(m)}
+function prettyM(m){const aq0=aduParse(m);if(aq0)return aq0.inv?'📵 Tantangan adu cepat angkat HP!':'📵 Hasil adu cepat';const wq0=wpsParse(m);if(wq0)return wq0.off?'🖼 Wallpaper obrolan dihapus':'🖼 Mengganti wallpaper obrolan';const lc0=locParse(m);if(lc0)return'📍 Lokasi';const fl0=flParse(m);if(fl0)return'📎 '+fl0.name;const pn0=pinParse(m);if(pn0)return pn0.off?'📌 Sematan dilepas':'📌 Menyematkan pesan';const vd0=vdParse(m);if(vd0)return vd0.st?'🎬 Stiker video':'🎬 Video'+(vd0.cap?' '+vd0.cap:'');const v=vnParse(m);if(v)return'🎤 Pesan suara '+fmtD(v.s);const im=imParse(m);if(im)return im.ov?'📷 Foto sekali lihat':im.st?'🏷 Stiker':im.cap?'📷 '+im.cap:'📷 Foto';const al=albParse(m);if(al)return al.cap?'📷 '+al.cap:'📷 '+al.n+' foto';const pl=pollParse(m);if(pl)return'📊 '+pl.q;const c=clParse(m);if(c)return c.r==='ok'?'📞 Panggilan suara '+fmtD(c.s):c.r==='miss'?'📵 Panggilan tak terjawab':'📞 Panggilan';return spoilHide(m)}
 function spoilHide(t){return String(t==null?'':t).replace(/\|\|([^|\n]+)\|\|/g,'▒▒▒')}
 let vnPl=new Set();try{vnPl=new Set(JSON.parse(ld('ch-vnp')||'[]')||[])}catch(e){}
 const vnCache={},vnBad={p:0,d:0};let vnCur=null,vr=null,vnAuto=0;
@@ -2208,6 +2266,71 @@ function vstBuild(tx,vd,f,me){tx.className='tx imgm st vstm';tx.style.width='120
 
 // ===== v16: sematkan pesan di atas obrolan. DM: dikirim sebagai pesan kontrol (terlihat kedua pihak). Chat Umum: hanya di HP ini =====
 const PNP='\u2063\u2063pin:';
+// ===== v28: WALLPAPER BERSAMA di DM (foto di /vn/<pair>/<id>, penanda pesan WPS+id / WPS+'~') =====
+const WPS='\u2063\u2063wps:',wpsS={};let wpsKey='',wpsUrl='';
+function wpsParse(m){if(typeof m!=='string'||m.indexOf(WPS)!==0)return null;const r=m.slice(WPS.length);if(r==='~')return{off:1};return /^[a-z0-9]{6,24}$/.test(r)?{id:r}:null}
+function wpsSet(pair,wq,t){if(!pair)return;const o=wpsS[pair];if(o&&o.t>t)return;wpsS[pair]={id:wq.off?'':wq.id,t:t||0};wpsKey='';wpsTick()}
+function wpsOff(){const e=$('wp');if(e._s){e._s=0;e._u='';applyWp()}}
+function wpsTick(){const p=view==='dm'&&dm?dm.pair:'',o=p?wpsS[p]:null,id=o&&o.id||'',k=p+'|'+id,e=$('wp');
+  if(k!==wpsKey){wpsKey=k;wpsUrl='';if(!id){wpsOff();return}
+    vnLoad({pair:p},id,'image/jpeg').then(u=>{if(wpsKey!==k)return;if(u){wpsUrl=u;wpsTick()}else wpsOff()});return}
+  if(wpsUrl&&e._u!==wpsUrl){e.style.backgroundImage='url('+wpsUrl+')';e._u=wpsUrl;e._s=1;e.hidden=false;document.documentElement.dataset.wp='1'}}
+setInterval(wpsTick,600);
+// ===== v30: ADU CEPAT ANGKAT HP (DM). Semua lewat pesan biasa: ADU+id+':i:'+jeda | ':r:'+ms | ':f' | ':x' =====
+const ADU='\u2063\u2063adu:',ADU_PREP=15000,ADU_WIN=6000,aduG={};let aduMe=null,aduPend='',aduAC=null,aduSensOk=false;
+function aduParse(m){if(typeof m!=='string'||m.indexOf(ADU)!==0)return null;const p=m.slice(ADU.length).split(':');if(!/^[a-z0-9]{6,16}$/.test(p[0]||''))return null;
+  if(p[1]==='i'){const d=+p[2];return d>=2000&&d<=20000?{id:p[0],inv:1,d:d}:null}
+  if(p[1]==='r'){const ms=+p[2];return ms>=0&&ms<=10000?{id:p[0],r:Math.round(ms)}:null}
+  if(p[1]==='f')return{id:p[0],f:1};if(p[1]==='x')return{id:p[0],x:1};return null}
+const aduGame=id=>aduG[id]||(aduG[id]={id:id,res:{}});
+function aduPaint(g){const e=g.el;if(!e||!g.t0)return;const n=Date.now(),go=g.t0+ADU_PREP+g.d,ex=go+ADU_WIN+4000,ids=Object.keys(g.res),done=ids.length>=2||n>ex;
+  e.textContent='';const line=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;e.appendChild(d);return d};
+  line('📵 Adu cepat angkat HP','adut');
+  const s=document.createElement('small');s.textContent=(g.by===AU.uid?'Kamu':g.byN)+' menantang · taruh HP tertelungkup, HP bergetar di waktu acak, yang angkat duluan menang!';e.appendChild(s);
+  if(done){const rs=ids.map(u=>g.res[u]);
+    if(!rs.length){line('⌛ Tidak ada yang main');return}
+    rs.forEach(r=>line((r.u===AU.uid?'Kamu':r.n)+': '+(r.r!=null?r.r+' ms':r.f?'kecepetan 😅':'tidak angkat 😶')));
+    if(rs.length<2){line('Lawan tidak ikut','aduw1');return}
+    const ok=rs.filter(r=>r.r!=null).sort((a,b)=>a.r-b.r);
+    line(!ok.length?'Tidak ada pemenang 🙃':ok.length>1&&ok[0].r===ok[1].r?'🤝 Seri!':'🏆 '+(ok[0].u===AU.uid?'Kamu menang!':ok[0].n+' menang!'),'aduw1');return}
+  if(ids.length)line('⏳ '+ids.length+' pemain selesai, hasil dibuka setelah semua selesai');
+  if(g.res[AU.uid]||g.joined)line('✅ Kamu ikut');
+  else if(n<go-3000){const b=document.createElement('button');b.type='button';b.className='pill pri';b.textContent='Ikut! 🏁';b.onclick=async ev=>{ev.stopPropagation();if(await aduPrep())aduJoin(g)};e.appendChild(b)}
+  else line('Pendaftaran ditutup');
+  clearTimeout(g.tm);const nx=n<go-3000?go-3000:ex;g.tm=setTimeout(()=>aduPaint(g),Math.max(400,nx-n+150))}
+async function aduPrep(){try{aduAC=aduAC||new (window.AudioContext||window.webkitAudioContext)();aduAC.resume()}catch(e){}
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function'){if(await DeviceOrientationEvent.requestPermission()!=='granted'){toast('Izin sensor gerak ditolak');return false}}}catch(e){toast('Izin sensor gerak ditolak');return false}
+  if(aduSensOk)return true;
+  return await new Promise(ok=>{let tm=0;const h=e=>{if(e.beta!=null){aduSensOk=true;done(true)}},done=v=>{clearTimeout(tm);removeEventListener('deviceorientation',h);ok(v)};
+    tm=setTimeout(()=>{toast('HP ini tidak punya sensor gerak, tidak bisa main');done(false)},1500);addEventListener('deviceorientation',h)})}
+function aduBeep(f,d,v){try{const a=aduAC;if(!a)return;const o=a.createOscillator(),gn=a.createGain();o.type='square';o.frequency.value=f;gn.gain.setValueAtTime(v,a.currentTime);gn.gain.exponentialRampToValueAtTime(.0001,a.currentTime+d);o.connect(gn);gn.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+function aduJoin(g){if(aduMe||g.res[AU.uid]||g.joined)return;const tg=vTarget();if(!tg||tg.pub||tg.pair!==g.pair){toast('Buka obrolannya dulu');return}
+  aduMe=g;g.joined=1;aduPaint(g);const go=g.t0+ADU_PREP+g.d,prepEnd=g.t0+ADU_PREP;
+  const ov=document.createElement('div');ov.id='aduov';ov.innerHTML='<div class="aduw"><div class="adub">📵</div><b></b><small></small><button type="button" class="pill">✕ Batal</button></div>';document.body.appendChild(ov);
+  const tt=ov.querySelector('b'),st=ov.querySelector('small'),bx=ov.querySelector('button');
+  let down=false,wasDown=false,fired=0,sigT=0,end=0,wl=null,iv=0;
+  try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wl=w}).catch(()=>{})}catch(e){}
+  function fin(kind,ms){if(end)return;end=1;removeEventListener('deviceorientation',oh);clearInterval(iv);try{wl&&wl.release()}catch(e){}aduMe=null;
+    sendRaw(tg.pair,tg.peer,ADU+g.id+':'+(kind==='r'?'r:'+ms:kind));
+    tt.textContent=kind==='r'?ms+' ms! ⚡':kind==='f'?'Kecepetan! 😅':'Gagal 😶';
+    st.textContent=kind==='r'?'Hasil dikirim, lihat siapa yang menang di chat':kind==='f'?'Kamu angkat sebelum HP bergetar':'HP tidak tertelungkup / tidak diangkat tepat waktu';
+    bx.textContent='Tutup';setTimeout(()=>ov.remove(),3500)}
+  function lift(){if(end)return;if(fired)fin('r',Math.round(performance.now()-sigT));else if(Date.now()<prepEnd)wasDown=false;else fin('f')}
+  const oh=e=>{if(e.beta==null)return;const b=Math.abs(e.beta);
+    if(b>150&&!down){down=true;if(!wasDown){wasDown=true;aduBeep(660,.07,.12)}}else if(b<125&&down){down=false;lift()}};
+  addEventListener('deviceorientation',oh);
+  bx.onclick=()=>{if(!end)fin('x');ov.remove()};
+  iv=setInterval(()=>{if(end)return;const n=Date.now();
+    if(n<prepEnd){tt.textContent=down?'Siap… jangan diangkat':'Taruh HP tertelungkup!';st.textContent='Mulai dalam '+Math.ceil((prepEnd-n)/1000)+' detik';return}
+    if(!fired&&n<go){if(!down){fin('x');return}tt.textContent='Tunggu getaran…';st.textContent='Angkat secepatnya saat HP bergetar!';return}
+    if(!fired){if(!down){fin('x');return}fired=1;sigT=performance.now();try{navigator.vibrate&&navigator.vibrate(700)}catch(e){}aduBeep(1200,.6,.5);aduBeep(900,.6,.35);tt.textContent='ANGKAT!';return}
+    if(performance.now()-sigT>ADU_WIN)fin('x')},30)}
+(function(){const b=document.createElement('button');b.type='button';b.className='pill';b.textContent='📵 Adu cepat angkat HP';$('mn1').parentNode.appendChild(b);
+  const upd=()=>{b.hidden=view!=='dm'||!dm};upd();new MutationObserver(upd).observe($('mn'),{attributes:true,attributeFilter:['hidden']});
+  b.onclick=async()=>{$('mn').hidden=true;const tg=vTarget();if(!tg||tg.pub)return;if(aduMe){toast('Lagi main');return}
+    if(!(await aduPrep()))return;const id=rnd(10),d=3000+Math.floor(Math.random()*12000);aduPend=id;
+    if(!(await sendRaw(tg.pair,tg.peer,ADU+id+':i:'+d))){aduPend='';toast('Gagal mengirim tantangan')}}})();
+
 let pmk={};try{pmk=JSON.parse(ld('ch-pmk')||'{}')||{}}catch(e){pmk={}}
 function pmSave(){const ks=Object.keys(pmk);if(ks.length>200)ks.slice(0,ks.length-200).forEach(x=>delete pmk[x]);sv('ch-pmk',JSON.stringify(pmk))}
 function pinParse(m){if(typeof m!=='string'||m.indexOf(PNP)!==0)return null;const r=m.slice(PNP.length);if(r==='~')return{off:1};
@@ -3251,7 +3374,7 @@ setInterval(streak,1000);
 
 // ---------- coret bareng ----------
 const W=900,H=1200,COL=['#111111','#e53935','#1e88e5','#43a047','#fb8c00','#8e24aa','#ffffff'];
-const ov=document.createElement('div');ov.hidden=true;
+const ov=document.createElement('div');ov.id='crtov';ov.hidden=true;
 ov.style.cssText='position:fixed;inset:0;z-index:60;background:#17181c;display:flex;flex-direction:column;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px calc(8px + env(safe-area-inset-bottom,0px))';
 ov.innerHTML='<div style="display:flex;gap:8px;align-items:center;color:#fff"><b style="flex:1">🎨 Coret bareng</b><button type="button" class="pill">🗑 Hapus</button><button type="button" class="pill">✕</button></div><div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center"><canvas width="900" height="1200" style="max-width:100%;max-height:100%;background:#fff;border-radius:12px;touch-action:none"></canvas></div><div style="display:flex;justify-content:space-around"></div>';
 document.body.appendChild(ov);
@@ -3396,22 +3519,76 @@ setInterval(()=>{
 })();
 </script>
 <script>
+/* ===== v28: tombol WALLPAPER BERSAMA di menu obrolan ===== */
+(function(){
+const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.hidden=true;document.body.appendChild(inp);
+const b1=document.createElement('button'),b2=document.createElement('button');
+b1.type=b2.type='button';b1.className=b2.className='pill';b1.textContent='🖼 Wallpaper bersama';b2.textContent='🧹 Hapus wallpaper bersama';
+$('mn1').parentNode.append(b1,b2);
+const upd=()=>{const dmOn=view==='dm'&&!!dm;b1.hidden=!dmOn;b2.hidden=!(dmOn&&wpsS[dm.pair]&&wpsS[dm.pair].id)};upd();
+new MutationObserver(upd).observe($('mn'),{attributes:true,attributeFilter:['hidden']});
+b1.onclick=()=>{$('mn').hidden=true;if(!vTarget()||vTarget().pub)return;inp.click()};
+b2.onclick=async()=>{$('mn').hidden=true;const tg=vTarget();if(!tg||tg.pub)return;if(!confirm('Hapus wallpaper bersama di obrolan ini? (untuk kalian berdua)'))return;
+  if(!(await sendRaw(tg.pair,tg.peer,WPS+'~')))toast('Gagal menghapus wallpaper')};
+inp.onchange=async function(){const f=this.files[0];this.value='';const tg=vTarget();if(!f||!tg||tg.pub)return;
+  let u='';try{const bm=await createImageBitmap(f),k=Math.min(1,1280/Math.max(bm.width,bm.height)),c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);
+    c.getContext('2d').drawImage(bm,0,0,c.width,c.height);let q=.72;u=c.toDataURL('image/jpeg',q);while(u.length>650000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}}catch(e){toast('Gagal membaca foto');return}
+  if(u.length>650000){toast('Foto terlalu besar, coba foto lain');return}
+  if(!confirm('Pasang foto ini jadi wallpaper obrolan untuk kalian berdua?'))return;
+  toast('Memasang wallpaper bersama…');const id=rnd(12);
+  const st=await mediaPut(tg,id,{d:u.split(',')[1],y:'image/jpeg',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
+  if(st!==200){toast(st?'Wallpaper ditolak (kode '+st+'): cek Rules /vn':'Gagal mengirim wallpaper, cek koneksi');return}
+  if(!(await sendRaw(tg.pair,tg.peer,WPS+id)))toast('Gagal mengirim wallpaper')};
+})();
 /* ===== v25: NOBAR YouTube di DM (/nobar/<pair>, butuh Rules) ===== */
 (function(){
-const box=document.createElement('div');box.hidden=true;
+const box=document.createElement('div');box.id='nbx';box.hidden=true;
 box.innerHTML='<div style="position:relative;width:100%;max-width:520px;margin:auto;aspect-ratio:16/9;max-height:34vh;background:#000"><div></div></div><input type="range" min="0" max="1" step="1" value="0" style="width:100%"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button type="button" class="pill">⏪ 10</button><button type="button" class="pill">▶</button><button type="button" class="pill">10 ⏩</button><button type="button" class="pill">🔗 Video</button><button type="button" class="pill" hidden>🔇 Suara</button><button type="button" class="pill">✕</button></div>';
 $('dmc').before(box);
 const hold=box.firstChild,bar=box.children[1],[bB,bP,bF,bL,bS,bX]=box.querySelectorAll('button');
+// v26: tombol layar miring + tombol chat bulat (khusus landscape)
+const bR=document.createElement('button');bR.type='button';bR.className='pill';bR.textContent='⛶';bR.title='Layar penuh / miring';bX.before(bR);
+const fab=document.createElement('button');fab.type='button';fab.id='nbfab';fab.title='Chat';fab.innerHTML='💬<span class="bd" hidden></span>';box.appendChild(fab);
+const fbd=fab.firstElementChild;let unr=0;
+// v27: reaksi emoji (disimpan sementara di /nobar/<pair>/r, ikut dihapus saat video diganti)
+const RX=['😂','❤️','😮','😭','🔥'],rx=document.createElement('div');rx.id='nbrx';
+RX.forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.title='Reaksi '+e;b.onclick=()=>react(e);rx.appendChild(b)});
+box.insertBefore(rx,fab);
+let rq=[],rT=0,rSeen='',rInit=0,rWarn=0;
+function floatE(e){const sp=document.createElement('span');sp.className='nbfl';sp.textContent=e;sp.style.left=(8+Math.random()*80)+'%';sp.style.setProperty('--dx',Math.round(Math.random()*70-35)+'px');sp.style.fontSize=Math.round(28+Math.random()*16)+'px';hold.appendChild(sp);setTimeout(()=>sp.remove(),2700)}
+function react(e){if(!pair)return;floatE(e);if(rq.length<8)rq.push(e);
+  if(!rT)rT=setTimeout(async()=>{rT=0;const l=rq;rq=[];const p=pair;if(!l.length||!p)return;
+    try{const r=await api('/nobar/'+p+'/r.json',{method:'PUT',body:JSON.stringify({i:rnd(8),u:AU.uid,e:l.join('|')})});
+      if(!r.ok&&!rWarn){rWarn=1;toast('Reaksi Nobar ditolak: Rules /nobar perlu mengizinkan field r')}}catch(e){}},450)}
+function gotR(d){const r=d&&d.r,id=r&&typeof r.i==='string'?r.i:'';if(!rInit){rInit=1;rSeen=id;return}
+  if(!id||id===rSeen)return;rSeen=id;if(r.u===AU.uid)return;
+  String(r.e||'').split('|').filter(x=>RX.includes(x)).slice(0,8).forEach((e,k)=>setTimeout(()=>floatE(e),k*170))}
+const B=document.body,land=()=>matchMedia('(orientation:landscape)').matches;
+function chatOn(on){B.classList.toggle('nbchat',on);fab.firstChild.textContent=on?'✕':'💬';fab.title=on?'Tutup chat':'Chat';if(on){unr=0;fbd.hidden=true;const f=$('dmc');setTimeout(()=>{f.scrollTop=f.scrollHeight},60)}}
+fab.onclick=()=>chatOn(!B.classList.contains('nbchat'));
+new MutationObserver(ms=>{if(!B.classList.contains('nbon')||B.classList.contains('nbchat')||!land())return;let n=0;ms.forEach(m=>m.addedNodes.forEach(x=>{if(x.nodeType===1&&x.classList.contains('row'))n++}));if(n&&n<=3){unr+=n;fbd.textContent=unr>9?'9+':unr;fbd.hidden=false}}).observe($('dmc'),{childList:true});
+const oLock=k=>{try{const o=screen.orientation;if(o&&o.lock)o.lock(k).catch(()=>{})}catch(e){}};
+const oFree=()=>{try{const o=screen.orientation;if(o&&o.unlock)o.unlock()}catch(e){}};
+bR.onclick=async()=>{const d=document;
+  if(d.fullscreenElement){try{await d.exitFullscreen()}catch(e){}oFree();return}
+  try{await d.documentElement.requestFullscreen({navigationUI:'hide'});await screen.orientation.lock('landscape')}catch(e){if(!land())toast('Putar HP ke posisi miring 📱↔️')}};
 let pair='',st=null,pl=null,ready=0,iv=0,busy=0,drag=0,miss=0,api_=null;
 const yt=()=>api_||(api_=new Promise((ok,no)=>{if(window.YT&&YT.Player)return ok();window.onYouTubeIframeAPIReady=ok;const e=document.createElement('script');e.src='https://www.youtube.com/iframe_api';e.onerror=()=>{api_=null;no()};document.head.appendChild(e)}));
 const vid=u=>{const m=/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/.exec(u)||/^\s*([\w-]{11})\s*$/.exec(u);return m&&m[1]};
 const target=()=>st?st.s+(st.p?Math.max(0,(Date.now()-st.t)/1000):0):0;
-async function publish(v,p,s){
-  st={v:v,p:p,s:Math.max(0,Math.round(s*10)/10),t:Date.now(),u:AU.uid};apply(true);busy++;
+async function publish(v,p,s,cdn){
+  st={v:v,p:p,s:cdn?-cdn:Math.max(0,Math.round(s*10)/10),t:Date.now(),u:AU.uid};apply(true);busy++;
   try{const r=await api('/nobar/'+pair+'.json',{method:'PUT',body:JSON.stringify(Object.assign({},st,{t:{'.sv':'timestamp'}}))});
     if(!r.ok)toast('Nobar ditolak: pasang Rules /nobar dulu')}catch(e){toast('Nobar: cek koneksi')}busy--}
+// v28: hitung mundur "Siap? 3-2-1" sebelum video baru mulai (pakai s negatif, tanpa field baru)
+const cd=document.createElement('div');cd.id='nbcd';cd.hidden=true;let cdI=0;
+function cdRun(){if(cdI)return;cdI=setInterval(()=>{const t=target();
+  if(!st||!st.p||t>=0||box.hidden){cd.hidden=true;clearInterval(cdI);cdI=0;if(st&&!box.hidden)apply(true);return}
+  if(cd.parentNode!==hold)hold.appendChild(cd);cd.hidden=false;const n=-t>3?'Siap?':String(Math.ceil(-t));
+  if(cd.textContent!==n){cd.textContent=n;cd.classList.remove('pop');void cd.offsetWidth;cd.classList.add('pop');if(n!=='Siap?')try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}}},100)}
 function apply(force){
-  if(!st||!ready)return;const t=target();
+  if(st&&st.p&&target()<0){cdRun();if(ready){if(pl.getVideoData().video_id!==st.v)pl.cueVideoById(st.v,0);else if(pl.getPlayerState()===1){pl.pauseVideo();pl.seekTo(0,true)}}return}
+  if(!st||!ready)return;const t=Math.max(0,target());
   if(pl.getVideoData().video_id!==st.v){miss=0;if(st.p)pl.loadVideoById(st.v,t);else pl.cueVideoById(st.v,t);return}
   const ps=pl.getPlayerState();if(ps===3&&!force)return;
   if(ps===0&&!force)return;
@@ -3426,24 +3603,24 @@ async function player(){
       onError:()=>toast('Video ini tidak bisa diputar di sini, pilih yang lain')}})}
 async function tick(){
   if(view!=='dm'||!dm||dm.pair!==pair){close();return}
-  if(ready&&st){bP.textContent=st.p?'⏸':'▶';const d=pl.getDuration()||0;if(!drag&&d){bar.max=Math.floor(d);bar.value=Math.floor(Math.min(d,target()))}}
+  if(ready&&st){bP.textContent=st.p?'⏸':'▶';const d=pl.getDuration()||0;if(!drag&&d){bar.max=Math.floor(d);bar.value=Math.max(0,Math.floor(Math.min(d,target())))}}
   if(busy||document.hidden)return;busy++;
   try{const p=pair,r=await api('/nobar/'+p+'.json');
-    if(r.ok){const d=await r.json();if(p===pair&&busy===1&&d&&/^[\w-]{11}$/.test(d.v)){st=d;pl?apply(false):player()}}}catch(e){}busy--}
-function close(){box.hidden=true;clearInterval(iv);pair='';st=null;ready=0;miss=0;bS.hidden=true;if(pl){pl.destroy();pl=null}hold.textContent=''}
+    if(r.ok){const d=await r.json();if(p===pair)gotR(d);if(p===pair&&busy===1&&d&&/^[\w-]{11}$/.test(d.v)){st=d;if(st.p&&target()<0)cdRun();pl?apply(false):player()}}}catch(e){}busy--}
+function close(){clearInterval(cdI);cdI=0;cd.hidden=true;rInit=0;rq=[];clearTimeout(rT);rT=0;if(!box.hidden){B.classList.remove('nbon','nbchat');chatOn(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});oLock('portrait')}box.hidden=true;clearInterval(iv);pair='';st=null;ready=0;miss=0;bS.hidden=true;if(pl){pl.destroy();pl=null}hold.textContent=''}
 async function pick(){
   const u=prompt('Tempel link YouTube');if(!u)return;const v=vid(u);if(!v){toast('Link YouTube tidak dikenali');return}
-  const p=pair,peer=dm.peer;await publish(v,true,0);if(pair!==p)return;pl?apply(true):player();
+  const p=pair,peer=dm.peer;await publish(v,true,0,4.5);if(pair!==p)return;pl?apply(true):player();
   sendRaw(p,peer,'🍿 Ayo nobar! Buka menu obrolan → Nobar')}
-bB.onclick=()=>{if(st)publish(st.v,st.p,(ready?pl.getCurrentTime():target())-10)};
-bF.onclick=()=>{if(st)publish(st.v,st.p,(ready?pl.getCurrentTime():target())+10)};
-bP.onclick=()=>{if(st&&ready)publish(st.v,!st.p,pl.getCurrentTime())};
+bB.onclick=()=>{if(st&&target()>=0)publish(st.v,st.p,(ready?pl.getCurrentTime():target())-10)};
+bF.onclick=()=>{if(st&&target()>=0)publish(st.v,st.p,(ready?pl.getCurrentTime():target())+10)};
+bP.onclick=()=>{if(st&&ready&&target()>=0)publish(st.v,!st.p,pl.getCurrentTime())};
 bar.oninput=()=>{drag=1};bar.onchange=()=>{drag=0;if(st)publish(st.v,st.p,+bar.value)};
 bS.onclick=()=>{if(ready){pl.unMute();pl.playVideo()}bS.hidden=true};
 bL.onclick=pick;bX.onclick=close;
 const btn=document.createElement('button');btn.type='button';btn.className='pill';btn.textContent='🍿 Nobar';$('mn1').parentNode.appendChild(btn);
 new MutationObserver(()=>{btn.hidden=view!=='dm'}).observe($('mn'),{attributes:true,attributeFilter:['hidden']});
-btn.onclick=async()=>{$('mn').hidden=true;if(!dm)return;close();pair=dm.pair;box.hidden=false;iv=setInterval(tick,1500);yt().catch(()=>{});
+btn.onclick=async()=>{$('mn').hidden=true;if(!dm)return;close();pair=dm.pair;box.hidden=false;B.classList.add('nbon');oFree();iv=setInterval(tick,1500);yt().catch(()=>{});
   const p=pair;await tick();if(pair===p&&!st&&!busy)pick()};
 })();
 </script>
