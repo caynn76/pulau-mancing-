@@ -1252,7 +1252,8 @@ async function post(m){
   try{const snd=w=>api('/'+f.path+'.json',{method:'POST',body:JSON.stringify(Object.assign({u:AU.uid,n:myName(),m:m,t:{'.sv':'timestamp'}},w&&rep?{r:rep.n+'\u00A6'+rep.m}:{}))});
     let r=await snd(true);if(!r.ok&&rep){const r2=await snd(false);if(r2.ok){r=r2;toast('Terkirim tanpa kutipan (Rules balasan belum dipasang)')}}
     if(!r.ok){setSt(f===pub?'Pesan ditolak (kode '+r.status+')':'DM ditolak (kode '+r.status+'): cek Rules dm');return false}
-    if(f===dm&&f.peer){addPeer(f.peer);api('/inbox/'+f.peer+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})}).catch(()=>{})}
+    if(f===dm&&f.peer){addPeer(f.peer);api('/inbox/'+f.peer+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})}).catch(()=>{});window.pmPush&&pmPush(f.peer,'dm')}
+    if(f===pub&&window.pmPush)pmPush('pub','pub');
     clearReply();idle=0;loop();f.busy=0;pollFeed(f);return true}catch(e){setSt('Gagal kirim, cek koneksi');return false}}
 // tombol kirim tidak boleh mencuri fokus dari kolom ketik, supaya keyboard tidak menutup lalu muncul lagi
 {const sb=$('f').querySelector('button[type=submit]');['mousedown','pointerdown'].forEach(t=>sb.addEventListener(t,e=>{if(e.pointerType!=='touch'||t==='mousedown')e.preventDefault()}))}
@@ -1317,13 +1318,16 @@ function renderNew(){
   if(!us.length){const e=document.createElement('div');e.className='gate';e.textContent=q?'Tidak ketemu.':'Belum ada teman terdeteksi. Mereka muncul di sini setelah login dan membuat profil.';box.appendChild(e);return}
   us.forEach(u=>{const p=profs[u]||{};box.appendChild(ci(u,(dirRev[u]?'@'+dirRev[u]:'')+(p.b?(dirRev[u]?' · ':'')+p.b:''),'',0))})}
 $('q').addEventListener('input',renderList);$('q2').addEventListener('input',renderNew);
+// tanda 'sampai' (ceklis 2): HP penerima menulis /dmst/<pair>/<uid>/d begitu pesan baru terambil
+const dvSent={};
+function markDeliv(id,k){if(!AU||(dvSent[id]||'')>=k)return;dvSent[id]=k;api('/dmst/'+[AU.uid,id].sort().join('_')+'/'+AU.uid+'.json',{method:'PATCH',body:JSON.stringify({d:{'.sv':'timestamp'}})}).then(r=>{if(!r.ok)delete dvSent[id]}).catch(()=>{delete dvSent[id]})}
 // pesan terakhir + jumlah belum dibaca tiap obrolan
 async function fetchConv(id){
   if(((view==='pub'&&id==='pub')||(view==='dm'&&dm&&dm.peer===id))&&!(document.hidden&&window.NT&&NT.on()))return;
   const r=await api('/'+(id==='pub'?'chat3':'dm/'+[AU.uid,id].sort().join('_'))+'.json?orderBy=%22%24key%22&limitToLast=20');if(!r.ok)return;
   const d=(await r.json())||{},ks=Object.keys(d).sort();if(!ks.length)return;
   const lk=ks[ks.length-1];if(!d[lk]||typeof d[lk]!=='object')return;setLast(id,lk,d[lk]);
-  if(id!=='pub')addPeer(id);
+  if(id!=='pub'){addPeer(id);const pk=ks.filter(k=>d[k]&&d[k].u===id).pop();if(pk)markDeliv(id,pk)}
   if(id==='pub'&&rd.pub===undefined){rd.pub=lk;sv('ch-read',JSON.stringify(rd))}
   let n=0;const nw=[];for(const k of ks){const x=d[k];if(x&&typeof x==='object'&&x.u!==AU.uid&&!(id==='pub'&&muted[x.u])&&k>(rd[id]||'')&&!(clr[id]&&k<=clr[id])){n++;nw.push(x)}}
   const pn=cnt[id]||0;cnt[id]=n;if(convInit&&n>pn&&window.NT)try{NT.fromConv(id,nw.slice(-(n-pn)))}catch(e){}if(convInit&&id!=='pub'&&n>pn&&!mdm[id]){ding(1);buzz();toast('\u2709\uFE0F '+nameOf(id)+': '+(last[id]?last[id].m:''))}}
@@ -2779,8 +2783,11 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
   const SDK='https://www.gstatic.com/firebasejs/11.10.0/';
   let done=0,busy=0,wait=0;
   const st=t=>{if(/^GAGAL/.test(t)){try{toast('FCM: '+t.slice(7))}catch(x){}}};
+  const ulang={};
   window.pmPush=async(to,type)=>{if(PUSH_URL.indexOf('https://')!==0)return;
-    try{await fetch(PUSH_URL,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({idToken:await auToken(),to:to,type:type})})}catch(e){}};
+    try{const r=await fetch(PUSH_URL,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({idToken:await auToken(),to:to,type:type})});
+      // chat beruntun ditolak Worker (429): kirim ulang sekali sesudah jeda, supaya pesan terakhir ikut dapat tanda 'sampai'
+      if(r.status===429&&type==='dm'&&!ulang[to])ulang[to]=setTimeout(()=>{delete ulang[to];window.pmPush(to,type)},3100)}catch(e){}};
   async function sync(){
     if(busy||!AU||Date.now()<wait||!window.NT||!('serviceWorker' in navigator))return;
     const on=NT.on();if(on?done:!ld('ch-fcm'))return;busy=1;st(on?'mengambil token…':'menghapus token…');
@@ -2792,7 +2799,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
         if(!t)throw new Error('token kosong (izin notifikasi?)');
         const r=await api('/fcm/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(t)});
         if(!r.ok)throw new Error('tulis /fcm ditolak ('+r.status+'), cek Rules');
-        try{const q=indexedDB.open('pm-push',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{try{q.result.transaction('kv','readwrite').objectStore('kv').put({uid:AU.uid,tok:t},'me')}catch(x){}}}catch(x){}
+        try{const q=indexedDB.open('pm-push',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{try{q.result.transaction('kv','readwrite').objectStore('kv').put({uid:AU.uid,tok:t,rt:AU.rt,key:FB_KEY,db:FB_URL},'me')}catch(x){}}}catch(x){}
         sv('ch-fcm','1');done=1;
         st('BERHASIL: token tersimpan di /fcm');
       }else{
