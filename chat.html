@@ -17,7 +17,7 @@ Rules lengkap ada di firebase-rules-lengkap.json.
 - VN chat umum : /vnp/<id>  (VN DM: /vn/<uidA_uidB>/<id>)
 - VN (pesan suara) : /vn/<uidA_uidB>/<id>     -> BUTUH Rules baru (rules-tambahan.txt)
 - Telepon DM (WebRTC) : sinyal di /dcall/<uid>/<id>_o|_a|_e -> BUTUH Rules baru (rules-tambahan.txt)
-- v14: STIKER VIDEO (tab Stiker > tombol 🎬): potong video maks 4 detik, ketuk = video main dengan suara. Pakai Rules /vn dan /vnp yang sama seperti video.
+- v14: STIKER VIDEO (tab Stiker > tombol 🎬): potong video maks 15 detik, ketuk = video main dengan suara. Pakai Rules /vn dan /vnp yang sama seperti video.
 - v20: SPOILER ||teks|| (ketuk untuk buka), GALERI MEDIA (Menu ⋮ > Galeri media, foto & video per obrolan), CORET & TEKS di editor foto. Tanpa Rules baru.
 - v19: NOTIFIKASI SISTEM (Pengaturan > Notifikasi sistem): DM baru + @tag di Chat Umum saat aplikasi di latar belakang. Tanpa Rules baru.
 - v18: PESAN REALTIME lewat streaming Firebase (EventSource) di chat yang terbuka + inbox; polling lama jadi cadangan. Tanpa Rules baru.
@@ -671,6 +671,7 @@ body:has(.ov:not([hidden]):not(#rot)) .row:not(.sel){opacity:1!important}
 .feed>.row:not(.first):not(.sys){margin-top:-3px}
 /* wallpaper diblur sedikit supaya teks kebaca */
 #wp{inset:-12px;filter:blur(3px)}
+.imgm.st.vstm .ph video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:14px}
 </style>
 </head>
 <body>
@@ -1696,6 +1697,7 @@ function incoming(cid,o){let d=null;try{d=JSON.parse(o.s)}catch(e){}
   if(o.n&&!seen[o.f])seen[o.f]=chName(o.n);addPeer(o.f);
   const c=call={id:cid,peer:o.f,pair:[AU.uid,o.f].sort().join('_'),dir:'in',st:'ring',off:d,t0:0,min:0};
   c.iv=setInterval(callUi,1000);callUi();ringStart();
+  if(window.NT)NT.show(o.f,'📞 Panggilan masuk',chName(o.n||'Teman')+' menelepon kamu');
   c.to=setTimeout(()=>{if(call===c&&c.st==='ring')callEnd('miss')},45000);
   loadDir().then(()=>{if(call===c)callUi()})}
 async function callAccept(){const c=call;if(!c||c.dir!=='in'||c.st!=='ring')return;
@@ -1733,7 +1735,7 @@ function callEnd(why,remote){const c=call;if(!c)return;call=null;
   else if(remote&&why==='rej')toast(nameOf(c.peer)+' menolak panggilan');
   if(dur)sfx('callOff');callUi();updVn()}
 async function pollCall(){
-  if(cpb||!AU||dead||dcOk===false||navigator.onLine===false)return;if(document.hidden&&!call)return;cpb=1;
+  if(cpb||!AU||dead||dcOk===false||navigator.onLine===false)return;if(document.hidden&&!call&&!(window.NT&&NT.on()))return;cpb=1;
   try{const r=await api('/dcall/'+AU.uid+'.json');
     if(!r.ok){if(r.status===401||r.status===403)dcOk=false;cpb=0;return}
     dcOk=true;const d=(await r.json())||{},now=Date.now(),by={};
@@ -1876,7 +1878,7 @@ function rcStk(){const add=document.createElement('button');add.type='button';ad
     b.onclick=()=>{if(stkDel){vstk.splice(i,1);vstkSave();renderRc();return}sendVStk(o)};rc.appendChild(b)});
   stk.forEach((s,i)=>{const b=document.createElement('button'),im=document.createElement('img');b.type='button';b.className='stb';im.src=s;im.alt='Stiker';b.appendChild(im);
     b.onclick=()=>{if(stkDel){stk.splice(i,1);stkSave();renderRc();return}sendStk(s)};rc.appendChild(b)});
-  if(!stk.length&&!vstk.length){const h=document.createElement('small');h.style.cssText='flex-basis:100%;color:var(--mute);padding:4px 6px';h.textContent='Belum ada stiker. Tekan ＋ untuk stiker dari foto, atau 🎬 untuk stiker dari video (bersuara, maks 4 detik).';rc.appendChild(h)}
+  if(!stk.length&&!vstk.length){const h=document.createElement('small');h.style.cssText='flex-basis:100%;color:var(--mute);padding:4px 6px';h.textContent='Belum ada stiker. Tekan ＋ untuk stiker dari foto, atau 🎬 untuk stiker dari video (bersuara, maks 15 detik).';rc.appendChild(h)}
   else if(stkDel){const h=document.createElement('small');h.style.cssText='flex-basis:100%;color:var(--mute);padding:2px 6px';h.textContent='Ketuk stiker untuk menghapusnya.';rc.appendChild(h)}}
 async function stkMake(f){let s;try{s=await imDecode(f)}catch(e){return ''}
   const sw=s.width||s.naturalWidth,sh=s.height||s.naturalHeight;if(!sw||!sh)return '';const z=Math.min(sw,sh);
@@ -1990,8 +1992,8 @@ document.addEventListener('click',e=>{if(!anm)return;const t=e.target.closest&&e
   new MutationObserver(sync).observe(ip,{attributes:true,attributeFilter:['hidden']});new MutationObserver(sync).observe(im,{attributes:true,attributeFilter:['hidden','src']});
 }
 
-// ===== v13: kirim video (dikompres di HP: maks 10 detik, ~384px) =====
-var VDP='\u2063\u2063vid:',VD_MAX=10,VD_PX=384,vdBusy=0,vdAbort=0;
+// ===== v13: kirim video (dikompres di HP: maks 30 detik, ~384px) =====
+var VDP='\u2063\u2063vid:',VD_MAX=30,VD_PX=384,vdBusy=0,vdAbort=0;
 var VID_OK=typeof MediaRecorder!=='undefined'&&!!HTMLCanvasElement.prototype.captureStream&&!!(window.AudioContext||window.webkitAudioContext);
 function vdParse(m){if(typeof m!=='string'||m.indexOf(VDP)!==0)return null;const rest=m.slice(VDP.length),ci=rest.indexOf('\u2063'),h=ci<0?rest:rest.slice(0,ci),cap=ci<0?'':rest.slice(ci+1),p=h.split(':');
   if(!/^[a-z0-9]{8,20}$/.test(p[0]||''))return null;return{id:p[0],s:Math.max(1,Math.min(120,+p[1]||1)),w:Math.max(1,+p[2]||9),h:Math.max(1,+p[3]||16),st:p[4]==='s',cap:cap}}
@@ -2008,21 +2010,21 @@ function vdEncode(file,onp,t0,o){return new Promise(async res=>{
   const fin=x=>{try{v.pause()}catch(e){}URL.revokeObjectURL(url);try{ac&&ac.close()}catch(e){}res(x)};
   try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('v'))})}catch(e){toast('Video tidak bisa dibaca');return fin(null)}
   const sw=v.videoWidth,sh=v.videoHeight;if(!sw||!sh){toast('Video tidak bisa dibaca');return fin(null)}
-  const t0s=Math.max(0,Math.min(+t0||0,(isFinite(v.duration)?v.duration:0)-1)),dur=Math.min((o&&o.max)||VD_MAX,(isFinite(v.duration)&&v.duration>0?v.duration:VD_MAX)-t0s),k=Math.min(1,((o&&o.px)||VD_PX)/Math.max(sw,sh)),cw=Math.max(2,Math.round(sw*k/2)*2),ch=Math.max(2,Math.round(sh*k/2)*2);
-  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');let tr=[];try{tr=cv.captureStream(24).getVideoTracks()}catch(e){}
+  const t0s=Math.max(0,Math.min(+t0||0,(isFinite(v.duration)?v.duration:0)-1)),dur=Math.min((o&&o.max)||VD_MAX,(isFinite(v.duration)&&v.duration>0?v.duration:VD_MAX)-t0s),k=Math.min(1,((o&&o.px)||VD_PX)/Math.max(sw,sh)),sq=!!(o&&o.sq),sm=Math.min(sw,sh),side=Math.max(2,Math.round(Math.min((o&&o.px)||VD_PX,sm)/2)*2),cw=sq?side:Math.max(2,Math.round(sw*k/2)*2),ch=sq?side:Math.max(2,Math.round(sh*k/2)*2),abps=(o&&o.abps)||32000;
+  const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');let tr=[];try{tr=cv.captureStream((o&&o.fps)||24).getVideoTracks()}catch(e){}
   if(!tr.length){toast('HP ini belum mendukung kirim video');return fin(null)}
   const ms=new MediaStream(tr);
   try{ac=new(window.AudioContext||window.webkitAudioContext)();const src=ac.createMediaElementSource(v),dst=ac.createMediaStreamDestination();src.connect(dst);dst.stream.getAudioTracks().forEach(t=>ms.addTrack(t))}catch(e){v.muted=true}
   const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
   if(!mime){toast('HP ini belum mendukung kirim video');return fin(null)}
-  const vb=Math.max(120000,Math.min(700000,Math.floor(((o&&o.bytes)||440000)*8/Math.max(dur,1))-32000));let rec;
-  try{rec=new MediaRecorder(ms,{mimeType:mime,videoBitsPerSecond:vb,audioBitsPerSecond:32000})}catch(e){toast('Gagal memulai kompresi');return fin(null)}
+  const vb=Math.max((o&&o.min)||60000,Math.min(700000,Math.floor(((o&&o.bytes)||520000)*8/Math.max(dur,1))-abps));let rec;
+  try{rec=new MediaRecorder(ms,{mimeType:mime,videoBitsPerSecond:vb,audioBitsPerSecond:abps})}catch(e){toast('Gagal memulai kompresi');return fin(null)}
   const parts=[];let done=0;rec.ondataavailable=e=>{if(e.data&&e.data.size)parts.push(e.data)};
   const stop=()=>{if(done)return;done=1;try{rec.state!=='inactive'&&rec.stop()}catch(e){}};
   rec.onstop=async()=>{if(vdAbort){fin(null);return}const ty=mime.split(';')[0],bl=new Blob(parts,{type:ty});
     const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]||'');fr.onerror=()=>r('');fr.readAsDataURL(bl)});
     fin(b64?{b64:b64,mime:ty,dur:dur,w:cw,h:ch}:null)};
-  const draw=()=>{if(done)return;if(vdAbort||v.ended||v.currentTime>=t0s+dur){stop();return}g.drawImage(v,0,0,cw,ch);onp(Math.min(1,Math.max(0,(v.currentTime-t0s)/dur)));requestAnimationFrame(draw)};
+  const draw=()=>{if(done)return;if(vdAbort||v.ended||v.currentTime>=t0s+dur){stop();return}if(sq)g.drawImage(v,(sw-sm)/2,(sh-sm)/2,sm,sm,0,0,cw,ch);else g.drawImage(v,0,0,cw,ch);onp(Math.min(1,Math.max(0,(v.currentTime-t0s)/dur)));requestAnimationFrame(draw)};
   v.onended=stop;
   try{if(ac&&ac.state==='suspended')await ac.resume();if(t0s>0)await new Promise(r=>{v.onseeked=r;v.currentTime=t0s});rec.start(500);await v.play()}catch(e){toast('Video tidak bisa diproses');stop();return fin(null)}
   draw()})}
@@ -2039,8 +2041,8 @@ async function vdSend(){const d=ipD,tg=ipT;if(!d||!d.video||!tg||vdBusy)return;
     flySend();ding(2);if(!(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk))))toast('Gagal mengirim video')}
   finally{vdBusy=0;btn.disabled=false;$('ipp').textContent=''}}
 
-// ===== v14: stiker video. Dibuat dari video (maks 4 detik, ada suara), disimpan di HP, dikirim lewat jalur media yang sama dengan video =====
-var VS_MAX=4,VS_PX=256,VS_LIM=12,vstk=[],vstCur=null;
+// ===== v14: stiker video. Dibuat dari video (maks 15 detik, ada suara), disimpan di HP, dikirim lewat jalur media yang sama dengan video =====
+var VS_MAX=15,VS_PX=192,VS_LIM=12,vstk=[],vstCur=null;
 try{vstk=(JSON.parse(ld('ch-vstk')||'[]')||[]).filter(x=>x&&typeof x.d==='string'&&/^video\//.test(String(x.y||''))&&typeof x.p==='string')}catch(e){vstk=[]}
 function vstkSave(){const j=JSON.stringify(vstk);sv('ch-vstk',j);return ld('ch-vstk')===j}
 function vdMx(){return ipD&&ipD.vstk?VS_MAX:VD_MAX}
@@ -2052,9 +2054,9 @@ async function vsPoster(v,t){try{
 async function vsSave(){const d=ipD;if(!d||!d.video||vdBusy)return;const btn=$('ips');vdBusy=1;vdAbort=0;btn.disabled=true;
   try{const pv=$('ipv');try{pv.pause()}catch(e){}
     const poster=await vsPoster(pv,(d.start||0)+.1);
-    const r=await vdEncode(d.video,p=>{$('ipp').textContent='Membuat stiker… '+Math.round(p*100)+'%'},d.start,{max:VS_MAX,px:VS_PX,bytes:90000});
+    const r=await vdEncode(d.video,p=>{$('ipp').textContent='Membuat stiker… '+Math.round(p*100)+'%'},d.start,{max:VS_MAX,px:VS_PX,bytes:110000,sq:1,fps:15,abps:24000,min:32000});
     if(!r||vdAbort)return;
-    if(r.b64.length>190000){toast('Stiker terlalu besar, pilih potongan lain');return}
+    if(r.b64.length>390000){toast('Stiker terlalu besar, pilih potongan lain');return}
     vstk.unshift({d:r.b64,y:r.mime,s:Math.max(1,Math.round(r.dur)),w:r.w,h:r.h,p:poster});vstk=vstk.slice(0,VS_LIM);
     if(!vstkSave()){vstk.shift();toast('Penyimpanan HP penuh, hapus stiker video lama dulu');return}
     ipClose();rcTab=1;stkDel=0;renderRc();rc.classList.add('on');toast('Stiker video tersimpan 🎬🔊')}
@@ -2069,16 +2071,17 @@ async function sendVStk(o){const tg=vTarget();if(!tg){toast('Buka obrolan dulu')
   flySend();ding(2);if(!(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk))))toast('Gagal mengirim stiker')}
 async function vstkAdd(f,vd){try{const url=await vnLoad(f,vd.id);if(!url){toast('Stiker belum bisa dimuat');return}
   const bl=await (await fetch(url)).blob(),d=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]||'');fr.onerror=()=>r('');fr.readAsDataURL(bl)});
-  if(!d||d.length>200000){toast('Gagal menyimpan stiker');return}
+  if(!d||d.length>400000){toast('Gagal menyimpan stiker');return}
   if(vstk.some(x=>x.d===d)){toast('Stiker sudah ada');return}
   const tv=document.createElement('video');tv.muted=true;tv.playsInline=true;tv.preload='auto';tv.src=url;const p=await vsPoster(tv,.1);
   vstk.unshift({d:d,y:bl.type||'video/webm',s:vd.s,w:vd.w,h:vd.h,p:p});vstk=vstk.slice(0,VS_LIM);
   if(!vstkSave()){vstk.shift();toast('Penyimpanan HP penuh, hapus stiker video lama dulu');return}
   toast('Tersimpan di stikerku 🎬');if(rc.classList.contains('on'))renderRc()}catch(e){toast('Gagal menyimpan stiker')}}
-function vstPlay(v){if(vstCur&&vstCur!==v&&vstCur._idle)vstCur._idle();vstCur=v;v._snd=1;v.loop=false;if(v.parentNode)v.parentNode.classList.add('pl');try{v.currentTime=0}catch(e){}v.muted=false;v.volume=1;
-  const p=v.play();if(p&&p.catch)p.catch(()=>{v.muted=true;v.play().catch(()=>{})})}
-function vstBuild(tx,vd,f,me){tx.className='tx imgm st vstm';tx.style.width='132px';
-  const ph=document.createElement('div');ph.className='ph ld';ph.style.aspectRatio=vd.w+' / '+vd.h;tx.appendChild(ph);
+function vstPlay(v){if(vstCur&&vstCur!==v&&vstCur._idle)vstCur._idle();vstCur=v;v._snd=1;v.loop=true;if(v.parentNode)v.parentNode.classList.add('pl');try{v.currentTime=0}catch(e){}v.muted=false;v.volume=1;
+  const p=v.play();if(p&&p.catch)p.catch(()=>{v._snd=0;v.muted=true;v.play().catch(()=>{})})}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&vstCur&&vstCur._snd)vstCur._idle()});
+function vstBuild(tx,vd,f,me){tx.className='tx imgm st vstm';tx.style.width='120px';
+  const ph=document.createElement('div');ph.className='ph ld';ph.style.aspectRatio='1 / 1';tx.appendChild(ph);
   const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
   let on=0,v=null,vis=true;
   const load=async()=>{if(on)return v;on=1;ph.classList.remove('er');ph.classList.add('ld');ph.textContent='';
@@ -2090,10 +2093,10 @@ function vstBuild(tx,vd,f,me){tx.className='tx imgm st vstm';tx.style.width='132
     v._idle=()=>{v._snd=0;v.muted=true;v.loop=true;ph.classList.remove('pl');if(vis&&!RM){const p=v.play();if(p&&p.catch)p.catch(()=>{})}};
     v.onplay=()=>{if(!v.muted)ph.classList.add('pl')};
     v.onended=()=>{try{v.currentTime=0}catch(e){}v._idle()};
-    if('IntersectionObserver' in window){const io2=new IntersectionObserver(es=>{vis=es.some(e=>e.isIntersecting);if(v._snd)return;if(vis)v._idle();else{try{v.pause()}catch(e){}}},{threshold:.25});io2.observe(ph)}
+    if('IntersectionObserver' in window){const io2=new IntersectionObserver(es=>{vis=es.some(e=>e.isIntersecting);if(v._snd){if(vis||ph.offsetParent)return;v._idle()}if(vis)v._idle();else{try{v.pause()}catch(e){}}},{threshold:.25});io2.observe(ph)}
     else v._idle();
     return v};
-  ph.onclick=ev=>{ev.stopPropagation();if(v){vstPlay(v);return}load().then(x=>{if(x)vstPlay(x)})};
+  ph.onclick=ev=>{ev.stopPropagation();if(v){if(v._snd)v._idle();else vstPlay(v);return}load().then(x=>{if(x)vstPlay(x)})};
   if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();load()}},{rootMargin:'300px'});io.observe(ph)}else load()}
 {const ip=$('ip'),ipv=$('ipv'),h2=ip.querySelector('h2'),h0=h2.textContent,ips=$('ips'),old=ips.onclick;
   ips.onclick=function(){if(ipD&&ipD.video)return ipD.vstk?vsSave():vdSend();return old.apply(this,arguments)};
@@ -2463,7 +2466,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
     show(id,title,body){
       if(!NT.on()||!document.hidden)return;
       if(nat()){try{PMNative.notify(String(title),String(body),String(id))}catch(e){}return}
-      const o={body:body,tag:'chat-'+id,renotify:true,data:{id:id}};
+      const o={body:body,tag:'chat-'+id,renotify:true,data:{id:id,url:location.href.split('#')[0]}};
       const go=()=>{try{window.focus()}catch(e){}try{if(id==='pub')nav('pub');else openConv(id)}catch(e){}};
       const fb=()=>{try{const n=new Notification(title,o);n.onclick=()=>{try{n.close()}catch(e){}go()}}catch(e){}};
       try{
@@ -2482,6 +2485,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
       NT.show(id,nameOf(id),msgs.length>1?msgs.length+' pesan baru · '+txt:txt)
     }
   };
+  try{navigator.serviceWorker&&navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
   const seg=$('sg-nt'),msg=$('ntm');
   function paint(){
     seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===NT.on()));
@@ -2498,6 +2502,25 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
     paint();
   });
   $('se').addEventListener('click',()=>setTimeout(paint,0));
+  // ajakan izinkan notifikasi: muncul setiap kali masuk selama notifikasi belum aktif
+  (function(){
+    if(!sup())return;
+    const ov=document.createElement('div');ov.className='ov';ov.id='ntask';ov.hidden=true;
+    ov.innerHTML='<div class="card glass"><h2>🔔 Izinkan notifikasi</h2><div id="ntat" style="font-size:14px;line-height:1.5"></div><div class="acts"><button type="button" class="pill" id="ntan">Nanti</button><button type="button" class="pill pri" id="ntay">Izinkan</button></div></div>';
+    document.body.appendChild(ov);
+    const q=id=>ov.querySelector('#'+id);
+    q('ntan').onclick=()=>{ov.hidden=true};
+    q('ntay').onclick=()=>{ov.hidden=true;const b=seg.querySelector('button[data-v="1"]');if(b)b.click()};
+    const iv=setInterval(()=>{
+      if(!AU||!prof||document.hidden||document.querySelector('.ov:not([hidden]):not(#rot)'))return;
+      clearInterval(iv);
+      if(NT.on())return;
+      const no=!nat()&&Notification.permission==='denied';
+      q('ntat').textContent=no?'Notifikasi sedang diblokir. Aktifkan lewat Setelan HP > Aplikasi > Pulau Mancing (atau Chrome) > Notifikasi, lalu buka lagi.':'Supaya kamu tahu ada pesan atau panggilan masuk saat aplikasi di latar belakang.';
+      q('ntay').hidden=no;q('ntan').textContent=no?'Mengerti':'Nanti';
+      ov.hidden=false;
+    },1000);
+  })();
   window.pmOpenFromNative=id=>{try{if(!id||id==='pub')nav('pub');else openConv(id)}catch(e){}};   // dipanggil APK saat notifikasi diketuk
   // ketukan notifikasi dari service worker: pesan saat app sudah terbuka, atau #c=<id> saat app dibuka dari notifikasi
   try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',ev=>{const d=ev.data;if(d&&d.t==='open')window.pmOpenFromNative(d.id)})}catch(e){}
