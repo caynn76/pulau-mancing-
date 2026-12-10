@@ -1,16 +1,19 @@
-const C='pm-v8';
+const C='pm-v9';
 const PRE=['./','./index.html','./chat.html','./pulau3.html','./kota.html','./keyboard-pc.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const PUSH_URL='https://noisy-boat-ff4e.aduduter2.workers.dev';
-// pasang: tiap file disimpan sendiri-sendiri, satu file hilang tidak membatalkan yang lain
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(PRE.map(u=>c.add(u)))))});
+// pasang: tiap file disimpan sendiri-sendiri (selalu ambil versi terbaru dari server, bukan dari cache browser)
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(PRE.map(u=>fetch(u,{cache:'no-cache'}).then(res=>{if(res.ok)return c.put(u,res)})))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
+// halaman & kode (html/js/manifest) selalu dicek ke server dulu, tidak pakai cache HTTP browser yang bisa basi sampai 10 menit
+function isCode(r,u){return r.mode==='navigate'||u.pathname.endsWith('/')||/\.(html|js|webmanifest)$/i.test(u.pathname)}
 // jaringan dulu; kalau lambat (>4 dtk) atau putus, pakai salinan tersimpan
-function netFirst(r){
+function netFirst(r,u){
   return new Promise(resolve=>{
     let done=false;
     const fromCache=()=>caches.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==='navigate'?caches.match('./index.html'):undefined));
     const t=setTimeout(()=>{fromCache().then(m=>{if(m&&!done){done=true;resolve(m)}})},4000);
-    fetch(r).then(res=>{
+    const req=isCode(r,u)?fetch(r.url,{cache:'no-cache',credentials:'same-origin'}):fetch(r);
+    req.then(res=>{
       clearTimeout(t);
       if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp)).catch(()=>{})}
       if(!done){done=true;resolve(res)}
@@ -24,7 +27,7 @@ self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url);
   if(r.method!=='GET'||u.origin!==location.origin)return;
   if(/\.(mp3|m4a|ogg|wav)$/i.test(u.pathname)||r.headers.has('range')||u.pathname.includes('/pulau4/'))return;
-  e.respondWith(netFirst(r));
+  e.respondWith(netFirst(r,u));
 });
 // uid + token FCM disimpan halaman chat di IndexedDB, dipakai untuk membalas tanda terima
 function kvGet(k){
