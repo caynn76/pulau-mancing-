@@ -1,5 +1,6 @@
-const C='pm-v7';
+const C='pm-v8';
 const PRE=['./','./index.html','./chat.html','./pulau3.html','./kota.html','./keyboard-pc.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const PUSH_URL='https://noisy-boat-ff4e.aduduter2.workers.dev';
 // pasang: tiap file disimpan sendiri-sendiri, satu file hilang tidak membatalkan yang lain
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(PRE.map(u=>c.add(u)))))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
@@ -25,14 +26,37 @@ self.addEventListener('fetch',e=>{
   if(/\.(mp3|m4a|ogg|wav)$/i.test(u.pathname)||r.headers.has('range')||u.pathname.includes('/pulau4/'))return;
   e.respondWith(netFirst(r));
 });
+// uid + token FCM disimpan halaman chat di IndexedDB, dipakai untuk membalas tanda terima
+function kvGet(k){
+  return new Promise(res=>{
+    try{
+      const q=indexedDB.open('pm-push',1);
+      q.onupgradeneeded=()=>q.result.createObjectStore('kv');
+      q.onerror=()=>res(null);
+      q.onsuccess=()=>{try{const r=q.result.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result||null);r.onerror=()=>res(null)}catch(x){res(null)}};
+    }catch(x){res(null)}
+  });
+}
+// tanda terima: HP penerima sudah menerima DM -> Worker mencatat, pengirim melihat centang 2 abu-abu
+async function ack(d){
+  if(d.type!=='dm'||!d.from||d.from==='pub')return;
+  try{
+    const me=await kvGet('me');
+    if(!me||!me.uid||!me.tok)return;
+    await fetch(PUSH_URL,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({type:'ack',to:me.uid,tok:me.tok,from:d.from})});
+  }catch(x){}
+}
 // push dari FCM: tampilkan notifikasi kalau aplikasi tidak sedang dilihat
 self.addEventListener('push',e=>{
   let d={};try{d=e.data.json().data||{}}catch(x){}
   e.waitUntil((async()=>{
-    const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    if(list.some(c=>c.visibilityState==='visible'))return;
-    await self.registration.showNotification(d.title||'Pulau Mancing',{body:d.body||'Ada pesan baru',tag:'chat-'+(d.from||'x'),renotify:true,
-      icon:'./icon-192.png',vibrate:d.type==='call'?[500,300,500,300,500]:[200],requireInteraction:d.type==='call',data:{id:d.from}});
+    const ap=ack(d);
+    try{
+      const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+      if(list.some(c=>c.visibilityState==='visible'))return;
+      await self.registration.showNotification(d.title||'Pulau Mancing',{body:d.body||'Ada pesan baru',tag:'chat-'+(d.from||'x'),renotify:true,
+        icon:'./icon-192.png',vibrate:d.type==='call'?[500,300,500,300,500]:[200],requireInteraction:d.type==='call',data:{id:d.from}});
+    }finally{await ap}
   })());
 });
 // ketuk notifikasi chat: fokuskan aplikasi dan buka percakapannya

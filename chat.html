@@ -1234,13 +1234,14 @@ let recOk=true,recAt=0;
 function recPing(v){if(!v||v.pub||!v.pair||recOk===false||!AU)return;const n=Date.now();if(n-recAt<3000)return;recAt=n;api('/dmst/'+v.pair+'/'+AU.uid+'.json',{method:'PATCH',body:JSON.stringify({v:{'.sv':'timestamp'}})}).then(r=>{if(r.status===401||r.status===403)recOk=false}).catch(()=>{})}
 function sendSt(o){if(stOk===false||!dm||!dm.pair||!AU)return;api('/dmst/'+dm.pair+'/'+AU.uid+'.json',{method:'PATCH',body:JSON.stringify(o)}).then(r=>{if(r.status===401||r.status===403)stOk=false}).catch(()=>{})}
 inp.addEventListener('input',()=>{if(view!=='dm'||stOk===false||!dm||!inp.value)return;const n=Date.now();if(n-tyAt<3000)return;tyAt=n;sendSt({t:{'.sv':'timestamp'}})});
-function paintTicks(){if(!dm)return;const fp=!dm._tkp,pp=profs[dm.peer],pt=pp?+pp.t||0:0,on=pt&&Date.now()-pt<90000;dm.rows.forEach((e,k)=>{if(!e._mt)return;const rd=!!(dm.pr&&k<=dm.pr);if(!rd&&!e._dv&&(on||(pt&&e._ts&&pt>=e._ts)))e._dv=1;const st=rd?2:(e._dv?1:0);if(e._st===st&&e._tmp===e._tm)return;const was=e._st;e._st=st;e._tmp=e._tm;e._mt.textContent=e._tm+' ';const t=document.createElement('span');t.className='tk'+(st===2&&was!==2&&!fp?' pp':'');t.textContent=st?'\u2713\u2713':'\u2713';t.setAttribute('aria-label',st===2?'Dibaca':st?'Sampai':'Terkirim');e._mt.appendChild(t);e._mt.classList.toggle('rd',st===2)});dm._tkp=1}
+function paintTicks(){if(!dm)return;const fp=!dm._tkp,pp=profs[dm.peer],pt=pp?+pp.t||0:0,on=pt&&Date.now()-pt<90000;dm.rows.forEach((e,k)=>{if(!e._mt)return;const rd=!!(dm.pr&&k<=dm.pr);if(!rd&&!e._dv&&(on||(pt&&e._ts&&pt>=e._ts)||(dm.pd&&e._ts&&e._ts<=dm.pd)))e._dv=1;const st=rd?2:(e._dv?1:0);if(e._st===st&&e._tmp===e._tm)return;const was=e._st;e._st=st;e._tmp=e._tm;e._mt.textContent=e._tm+' ';const t=document.createElement('span');t.className='tk'+(st===2&&was!==2&&!fp?' pp':'');t.textContent=st?'\u2713\u2713':'\u2713';t.setAttribute('aria-label',st===2?'Dibaca':st?'Sampai':'Terkirim');e._mt.appendChild(t);e._mt.classList.toggle('rd',st===2)});dm._tkp=1}
 async function pollSt(){
   if(stOk===false||!dm||!dm.peer||!dm.pair)return;
   try{const r=await api('/dmst/'+dm.pair+'/'+dm.peer+'.json');
     if(!r.ok){if(r.status===401||r.status===403)stOk=false;return}
     stOk=true;const x=(await r.json())||{};
     if(typeof x.r==='string'&&x.r!==dm.pr){dm.pr=x.r;paintTicks()}
+    if(typeof x.d==='number'&&x.d!==dm.pd){dm.pd=x.d;paintTicks()}
     const tv=typeof x.t==='number'?x.t:0;
     if(dm.tv===undefined)dm.tv=tv;else if(tv!==dm.tv){dm.tv=tv;dm.tc=Date.now();setTimeout(refreshAll,5200)}
     const vv=typeof x.v==='number'?x.v:0;if(dm.vv===undefined)dm.vv=vv;else if(vv!==dm.vv){dm.vv=vv;dm.vc=Date.now();setTimeout(refreshAll,5200)}
@@ -2791,10 +2792,12 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
         if(!t)throw new Error('token kosong (izin notifikasi?)');
         const r=await api('/fcm/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(t)});
         if(!r.ok)throw new Error('tulis /fcm ditolak ('+r.status+'), cek Rules');
+        try{const q=indexedDB.open('pm-push',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{try{q.result.transaction('kv','readwrite').objectStore('kv').put({uid:AU.uid,tok:t},'me')}catch(x){}}}catch(x){}
         sv('ch-fcm','1');done=1;
         st('BERHASIL: token tersimpan di /fcm');
       }else{
         const r=await api('/fcm/'+AU.uid+'.json',{method:'DELETE'});if(!r.ok)throw new Error('hapus /fcm gagal ('+r.status+')');
+        try{const q=indexedDB.open('pm-push',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{try{q.result.transaction('kv','readwrite').objectStore('kv').delete('me')}catch(x){}}}catch(x){}
         sv('ch-fcm','');done=0;
       }
     }catch(e){
