@@ -3395,5 +3395,57 @@ setInterval(()=>{
   skH.hidden=!vid;skR.style.display=vid?'flex':'none';pad.style.display=vid&&sk!=='off'?'block':'none'},500);
 })();
 </script>
+<script>
+/* ===== v25: NOBAR YouTube di DM (/nobar/<pair>, butuh Rules) ===== */
+(function(){
+const box=document.createElement('div');box.hidden=true;
+box.innerHTML='<div style="position:relative;width:100%;max-width:520px;margin:auto;aspect-ratio:16/9;max-height:34vh;background:#000"><div></div></div><input type="range" min="0" max="1" step="1" value="0" style="width:100%"><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap"><button type="button" class="pill">⏪ 10</button><button type="button" class="pill">▶</button><button type="button" class="pill">10 ⏩</button><button type="button" class="pill">🔗 Video</button><button type="button" class="pill" hidden>🔇 Suara</button><button type="button" class="pill">✕</button></div>';
+$('dmc').before(box);
+const hold=box.firstChild,bar=box.children[1],[bB,bP,bF,bL,bS,bX]=box.querySelectorAll('button');
+let pair='',st=null,pl=null,ready=0,iv=0,busy=0,drag=0,miss=0,api_=null;
+const yt=()=>api_||(api_=new Promise((ok,no)=>{if(window.YT&&YT.Player)return ok();window.onYouTubeIframeAPIReady=ok;const e=document.createElement('script');e.src='https://www.youtube.com/iframe_api';e.onerror=()=>{api_=null;no()};document.head.appendChild(e)}));
+const vid=u=>{const m=/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([\w-]{11})/.exec(u)||/^\s*([\w-]{11})\s*$/.exec(u);return m&&m[1]};
+const target=()=>st?st.s+(st.p?Math.max(0,(Date.now()-st.t)/1000):0):0;
+async function publish(v,p,s){
+  st={v:v,p:p,s:Math.max(0,Math.round(s*10)/10),t:Date.now(),u:AU.uid};apply(true);busy++;
+  try{const r=await api('/nobar/'+pair+'.json',{method:'PUT',body:JSON.stringify(Object.assign({},st,{t:{'.sv':'timestamp'}}))});
+    if(!r.ok)toast('Nobar ditolak: pasang Rules /nobar dulu')}catch(e){toast('Nobar: cek koneksi')}busy--}
+function apply(force){
+  if(!st||!ready)return;const t=target();
+  if(pl.getVideoData().video_id!==st.v){miss=0;if(st.p)pl.loadVideoById(st.v,t);else pl.cueVideoById(st.v,t);return}
+  const ps=pl.getPlayerState();if(ps===3&&!force)return;
+  if(ps===0&&!force)return;
+  if(force||Math.abs(pl.getCurrentTime()-t)>2){if(st.p||ps===1||ps===2)pl.seekTo(t,true);else pl.cueVideoById(st.v,t)}
+  if(st.p&&ps!==1){pl.playVideo();if(++miss>2){pl.mute();pl.playVideo();bS.hidden=false}}
+  else{miss=0;if(!st.p&&ps===1)pl.pauseVideo()}}
+async function player(){
+  try{await yt()}catch(e){toast('YouTube tidak bisa dimuat');return}
+  if(pl||!pair||!st)return;const el=document.createElement('div');hold.textContent='';hold.appendChild(el);
+  pl=new YT.Player(el,{width:'100%',height:'100%',videoId:st.v,playerVars:{controls:0,disablekb:1,playsinline:1,rel:0},
+    events:{onReady:()=>{ready=1;pl.getIframe().style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';apply(true)},
+      onError:()=>toast('Video ini tidak bisa diputar di sini, pilih yang lain')}})}
+async function tick(){
+  if(view!=='dm'||!dm||dm.pair!==pair){close();return}
+  if(ready&&st){bP.textContent=st.p?'⏸':'▶';const d=pl.getDuration()||0;if(!drag&&d){bar.max=Math.floor(d);bar.value=Math.floor(Math.min(d,target()))}}
+  if(busy||document.hidden)return;busy++;
+  try{const p=pair,r=await api('/nobar/'+p+'.json');
+    if(r.ok){const d=await r.json();if(p===pair&&busy===1&&d&&/^[\w-]{11}$/.test(d.v)){st=d;pl?apply(false):player()}}}catch(e){}busy--}
+function close(){box.hidden=true;clearInterval(iv);pair='';st=null;ready=0;miss=0;bS.hidden=true;if(pl){pl.destroy();pl=null}hold.textContent=''}
+async function pick(){
+  const u=prompt('Tempel link YouTube');if(!u)return;const v=vid(u);if(!v){toast('Link YouTube tidak dikenali');return}
+  const p=pair,peer=dm.peer;await publish(v,true,0);if(pair!==p)return;pl?apply(true):player();
+  sendRaw(p,peer,'🍿 Ayo nobar! Buka menu obrolan → Nobar')}
+bB.onclick=()=>{if(st)publish(st.v,st.p,(ready?pl.getCurrentTime():target())-10)};
+bF.onclick=()=>{if(st)publish(st.v,st.p,(ready?pl.getCurrentTime():target())+10)};
+bP.onclick=()=>{if(st&&ready)publish(st.v,!st.p,pl.getCurrentTime())};
+bar.oninput=()=>{drag=1};bar.onchange=()=>{drag=0;if(st)publish(st.v,st.p,+bar.value)};
+bS.onclick=()=>{if(ready){pl.unMute();pl.playVideo()}bS.hidden=true};
+bL.onclick=pick;bX.onclick=close;
+const btn=document.createElement('button');btn.type='button';btn.className='pill';btn.textContent='🍿 Nobar';$('mn1').parentNode.appendChild(btn);
+new MutationObserver(()=>{btn.hidden=view!=='dm'}).observe($('mn'),{attributes:true,attributeFilter:['hidden']});
+btn.onclick=async()=>{$('mn').hidden=true;if(!dm)return;close();pair=dm.pair;box.hidden=false;iv=setInterval(tick,1500);yt().catch(()=>{});
+  const p=pair;await tick();if(pair===p&&!st&&!busy)pick()};
+})();
+</script>
 </body>
 </html>
