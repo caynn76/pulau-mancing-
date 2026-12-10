@@ -661,6 +661,16 @@ body:has(.ov:not([hidden]):not(#rot)) .row:not(.sel){opacity:1!important}
 /* ===== titik draf Chat Umum di tombol kembali ===== */
 #lb{position:relative}
 #lb.dr::after{content:'';position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 2px var(--bg2,#222)}
+/* lebar gelembung ikut isi terpanjang (nama ATAU teks+jam), bukan dijumlah */
+.bub:not(.imb){display:grid;grid-template-columns:minmax(0,1fr) auto}
+.bub:not(.imb)>*{grid-column:1/-1;min-width:0}
+.bub:not(.imb)>.tx{grid-column:1}
+.bub:not(.imb)>.mt{grid-column:2;align-self:end;justify-self:end}
+/* pesan beruntun: nama hanya di pesan pertama */
+.row:not(.first):not(.sys) .mh{display:none}
+.feed>.row:not(.first):not(.sys){margin-top:-3px}
+/* wallpaper diblur sedikit supaya teks kebaca */
+#wp{inset:-12px;filter:blur(3px)}
 </style>
 </head>
 <body>
@@ -697,7 +707,7 @@ body:has(.ov:not([hidden]):not(#rot)) .row:not(.sel){opacity:1!important}
     <div id="rb" class="glass" hidden><div class="t"><b id="rbn"></b><span id="rbm"></span></div><button id="rbx" type="button" title="Batal balas">✕</button></div>
     <form class="glass" id="f" autocomplete="off">
       <button type="button" id="em" title="Emoji">😀</button>
-      <input id="t" name="pm-chat-msg" type="text" placeholder="Ketik pesan…" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="sentences" enterkeyhint="send" data-lpignore="true" data-form-type="other"><button type="button" id="imb" title="Kirim foto" hidden>📷</button><input type="file" id="imf" accept="image/*" multiple hidden><input type="file" id="stf" accept="image/*" hidden><input type="file" id="vdf" accept="video/*" hidden><input type="file" id="svf" accept="video/*" hidden>
+      <input id="t" name="pm-chat-msg" type="text" placeholder="Ketik pesan…" maxlength="1082" autocomplete="off" autocorrect="off" autocapitalize="sentences" enterkeyhint="send" data-lpignore="true" data-form-type="other"><button type="button" id="imb" title="Kirim foto" hidden>📷</button><input type="file" id="imf" accept="image/*" multiple hidden><input type="file" id="stf" accept="image/*" hidden><input type="file" id="vdf" accept="video/*" hidden><input type="file" id="svf" accept="video/*" hidden>
       <button type="button" id="mic" title="Dikte: suara jadi teks" hidden>🗣</button>
       <button type="button" id="plb" title="Menu: foto, polling, dikte">＋</button>
       <div id="vr" hidden><button id="vrx" type="button" title="Batalkan">🗑</button><i class="vdot"></i><b id="vrt">0:00</b><canvas id="vrw"></canvas><small id="vrh"></small><button id="vrp" type="button" title="Jeda">⏸</button><button id="vrs" type="button" title="Kirim" style="background:var(--ac);border:0">➤</button></div>
@@ -838,7 +848,7 @@ let ths=ld('ch-th')||'auto',mec=+(ld('ch-me')||0),fsz=ld('ch-fs')===null?1:+ld('
   anm=ld('ch-anim')===null?!matchMedia('(prefers-reduced-motion:reduce)').matches:ld('ch-anim')==='1',bbl=ld('ch-bub')!=='0',fxo=ld('ch-fx')!=='0';
 if(ths!=='light'&&ths!=='dark')ths='auto';if(!(mec>=0&&mec<ME_H.length))mec=0;if(!(fsz>=0&&fsz<FS.length))fsz=1;
 if(!(skn>=0&&skn<SKINS.length))skn=0;if(!(shp>=0&&shp<SHP.length))shp=0;
-let blb=ld('ch-blob')!=='0',wpu=ld('ch-wp')||'',wpd=ld('ch-wpd')===null?1:+ld('ch-wpd');const WPD=[0,.28,.55];if(!(wpd>=0&&wpd<WPD.length))wpd=1;
+let blb=ld('ch-blob')!=='0',wpu=ld('ch-wp')||'',wpd=ld('ch-wpd')===null?1:+ld('ch-wpd');const WPD=[0,.4,.62];if(!(wpd>=0&&wpd<WPD.length))wpd=1;
 const WP_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
 let dens=ld('ch-dens')===null?1:+ld('ch-dens'),lpvOn=ld('ch-lpv-on')!=='0';if(!(dens>=0&&dens<=2))dens=1;
 function applyWp(){const e=$('wp'),ok=!!wpu&&WP_RE.test(wpu);if(ok){if(e._u!==wpu){e.style.backgroundImage='url('+wpu+')';e._u=wpu}e.hidden=false;document.documentElement.dataset.wp='1'}else{e.hidden=true;e.style.backgroundImage='';e._u='';delete document.documentElement.dataset.wp}document.documentElement.style.setProperty('--wpd',WPD[wpd]);const w1=$('sg-wd'),w2=$('wpx');if(w1)w1.hidden=!ok;if(w2)w2.hidden=!ok}
@@ -933,7 +943,7 @@ $('cs').onclick=()=>{if(view==='pub')openOp()};$('opx').onclick=closeOp;$('op').
 (function(){const h=document.createElement('div');h.id='bubs';document.body.insertBefore(h,$('app'));buildFx(SKINS[skn].fx||'bub',SKINS[skn].fe)})();
 // teks aman + format waktu
 const chName=s=>String(s==null?'?':s).replace(/[<>&"'`]/g,'').slice(0,14)||'?';
-const chText=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().replace(/\u2064$/,'').slice(0,120);
+const chText=s=>String(s==null?'':s).replace(/[\u0000-\u001f\u007f]/g,' ').replace(/\s+/g,' ').trim().replace(/\u2064$/,'').slice(0,1082);
 const EDS='\u2064',isEd=s=>typeof s==='string'&&s.slice(-1)===EDS;
 const onlyEmoji=s=>s.length<=8&&!/[A-Za-z0-9]/.test(s)&&/\p{Extended_Pictographic}/u.test(s);
 const hm=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
@@ -1160,7 +1170,8 @@ function badge(){let n=0,d=0;for(const i in cnt){if(i!=='pub'&&mdm[i])continue;n
   const e=$('dmn');e.hidden=!d;e.textContent=d>99?'99+':d;if(view==='list')renderList()}
 const DLY=[2000,2000,2500,3500,5000,7000];
 function loop(){clearTimeout(loopT);if(dead)return;let d=DLY[Math.min(idle,view==='dm'?3:DLY.length-1)];try{if(window.RT&&RT.live(curFeed()))d=Math.max(d,view==='pub'?5000:3500)}catch(e){}loopT=setTimeout(async()=>{const f=curFeed();if(f)await pollFeed(f);loop()},d)}
-function fixSeps(f){let gone=0;f.el.querySelectorAll('.dsep').forEach(x=>{let n=x.nextElementSibling;if(n&&n.classList.contains('nmsg'))n=n.nextElementSibling;if(!n||!n.classList.contains('row')){x.remove();gone=1}});if(gone){f.ld='';f.lu=null}}
+function fixSeps(f){
+  {let lu=null;for(const c of f.el.children){if(c.classList.contains('dsep')||c.classList.contains('sys')){lu=null;continue}if(!c.classList.contains('row')||c.hidden)continue;if(c._u!==lu)c.classList.add('first');lu=c._u}}let gone=0;f.el.querySelectorAll('.dsep').forEach(x=>{let n=x.nextElementSibling;if(n&&n.classList.contains('nmsg'))n=n.nextElementSibling;if(!n||!n.classList.contains('row')){x.remove();gone=1}});if(gone){f.ld='';f.lu=null}}
 async function pollFeed(f){
   if(!f||f.busy||document.hidden||!AU||dead||navigator.onLine===false)return;f.busy=1;if(f.first)skel(f,true);
   try{f.np=(f.np||0)+1;const full=!f.lk||f.np%4===0;
@@ -1208,7 +1219,7 @@ function applyEdit(row,raw){const tx=row.querySelector('.tx');if(!tx||row._gone)
   const b=row.querySelector('.bub');if(b)b.classList.toggle('big',onlyEmoji(m));
   const mt=row.querySelector('.mt'),tm=(isEd(raw)?'diedit \u00B7 ':'')+row._hm;
   if(row._mt){row._tm=tm;if(row._f&&row._f===dm)paintTicks();else mt.textContent=tm+' \u2713'}else if(mt)mt.textContent=tm}
-async function doEdit(){const o=ed;if(!o)return;const m=chText(inp.value).slice(0,119);
+async function doEdit(){const o=ed;if(!o)return;const m=chText(inp.value).slice(0,1081);
   if(!m){toast('Pesan tidak boleh kosong');return}
   if(m===o.row._raw){endEdit();return}
   endEdit();
@@ -1247,7 +1258,7 @@ $('f').addEventListener('submit',async ev=>{ev.preventDefault();const m=chText(i
   if(!(await post(m))){inp.value=m;drafts[dKey]=m;saveDraft()}else if(onlyEmoji(m))burst(m);inp.focus()});
 let rcTab=0,stkDel=0,stk=[];const STK_RE=/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+\/=]+$/;try{stk=(JSON.parse(ld('ch-stk')||'[]')||[]).filter(x=>typeof x==='string'&&STK_RE.test(x))}catch(e){stk=[]}
 const EMO=['🎣','🐟','🐠','🐡','🦈','🐙','🦀','🦞','🐳','🐬','🏝️','⛵','🌊','⚓','🍤','❤️','😂','🤣','😍','😎','🥳','😮','😭','😡','🙏','👍','👎','👏','🔥','💯','🎉','✨','🌟','💎','🪙','🎁','🍀','😴','🤔','😅','🥰','😘','😁','😆','🤩','🥺','😤','🤯','🫡','🤝','💪','🙌','👀','💀','😈','👋','🤙','🫶','🎮','⭐','🌈','☀️','🌙','🐱'];let remo=[];try{remo=JSON.parse(ld('ch-remo')||'[]')||[]}catch(e){remo=[]}
-function renderRc(){rc.textContent='';rcTabs();if(rcTab===1){rcStk();return}const mk=e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.onclick=()=>{inp.value=(inp.value+e).slice(0,120);drafts[dKey]=inp.value;saveDraft();inp.focus();remo=[e].concat(remo.filter(x=>x!==e)).slice(0,8);sv('ch-remo',JSON.stringify(remo))};return b};
+function renderRc(){rc.textContent='';rcTabs();if(rcTab===1){rcStk();return}const mk=e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.onclick=()=>{inp.value=(inp.value+e).slice(0,1082);drafts[dKey]=inp.value;saveDraft();inp.focus();remo=[e].concat(remo.filter(x=>x!==e)).slice(0,8);sv('ch-remo',JSON.stringify(remo))};return b};
   if(remo.length){remo.forEach(e=>rc.appendChild(mk(e)));const hr=document.createElement('div');hr.className='rcs';rc.appendChild(hr)}
   EMO.forEach(e=>rc.appendChild(mk(e)))}
 renderRc();
@@ -2337,7 +2348,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
   function place(){const r=form.getBoundingClientRect();pop.style.left=Math.max(8,r.left)+'px';pop.style.width=Math.min(r.width,innerWidth-16)+'px';pop.style.bottom=(innerHeight-r.top+8)+'px'}
   function pick(x){
     if(!tok)return;const v=inp.value,h=x.h||x.n,ins='@'+h+' ';
-    inp.value=(v.slice(0,tok.s)+ins+v.slice(tok.e)).slice(0,120);
+    inp.value=(v.slice(0,tok.s)+ins+v.slice(tok.e)).slice(0,1082);
     const pos=Math.min(inp.value.length,tok.s+ins.length);
     drafts[dKey]=inp.value;saveDraft();hide();
     try{inp.focus({preventScroll:true});inp.setSelectionRange(pos,pos)}catch(e){}
@@ -2652,7 +2663,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
     ov.querySelector('.fwq').addEventListener('input',paint);
   }
   function pick(id){
-    const t=('↪ '+fwTxt).slice(0,120);ov.hidden=true;
+    const t=('↪ '+fwTxt).slice(0,1082);ov.hidden=true;
     const done=ok=>toast(ok?'Diteruskan ke '+(id==='pub'?'Chat Umum':nameOf(id)):'Gagal meneruskan pesan');
     if(id==='pub')sendPub(t).then(done);
     else sendRaw([AU.uid,id].sort().join('_'),id,t).then(done);
@@ -2672,7 +2683,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
     if(!us.length&&q){const e=document.createElement('div');e.className='emp';e.textContent='Tidak ada nama yang cocok';b.appendChild(e)}
   }
   window.fwdOpen=function(t){
-    fwTxt=String(t||'').replace(/^↪\s*/,'').slice(0,118);
+    fwTxt=String(t||'').replace(/^↪\s*/,'').slice(0,1080);
     if(!fwTxt){toast('Pesan ini tidak bisa diteruskan');return}
     if(!ov)build();
     ov.querySelector('.fwp').textContent=fwTxt;ov.querySelector('.fwq').value='';paint();ov.hidden=false;
