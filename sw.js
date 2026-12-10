@@ -1,4 +1,4 @@
-const C='pm-v6';
+const C='pm-v7';
 const PRE=['./','./index.html','./chat.html','./pulau3.html','./kota.html','./keyboard-pc.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 // pasang: tiap file disimpan sendiri-sendiri, satu file hilang tidak membatalkan yang lain
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(PRE.map(u=>c.add(u)))))});
@@ -24,6 +24,16 @@ self.addEventListener('fetch',e=>{
   if(r.method!=='GET'||u.origin!==location.origin)return;
   if(/\.(mp3|m4a|ogg|wav)$/i.test(u.pathname)||r.headers.has('range')||u.pathname.includes('/pulau4/'))return;
   e.respondWith(netFirst(r));
+});
+// push dari FCM: tampilkan notifikasi kalau aplikasi tidak sedang dilihat
+self.addEventListener('push',e=>{
+  let d={};try{d=e.data.json().data||{}}catch(x){}
+  e.waitUntil((async()=>{
+    const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    if(list.some(c=>c.visibilityState==='visible'))return;
+    await self.registration.showNotification(d.title||'Pulau Mancing',{body:d.body||'Ada pesan baru',tag:'chat-'+(d.from||'x'),renotify:true,
+      icon:'./icon-192.png',vibrate:d.type==='call'?[500,300,500,300,500]:[200],requireInteraction:d.type==='call',data:{id:d.from}});
+  })());
 });
 // ketuk notifikasi chat: fokuskan aplikasi dan buka percakapannya
 self.addEventListener('notificationclick',e=>{

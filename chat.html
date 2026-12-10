@@ -1538,7 +1538,7 @@ async function vnSend(v,dur){
   const mk=VNP+vid+':'+dur+':'+out.join('');if(!(await (v.pub?sendPub(mk):sendRaw(v.pair,v.peer,mk))))toast('Gagal mengirim pesan suara')}
 async function sendRaw(pair,peer,m){
   try{const r=await api('/dm/'+pair+'.json',{method:'POST',body:JSON.stringify({u:AU.uid,n:myName(),m:m,t:{'.sv':'timestamp'}})});if(!r.ok)return false;
-    addPeer(peer);api('/inbox/'+peer+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})}).catch(()=>{});
+    addPeer(peer);window.pmPush&&pmPush(peer,'dm');api('/inbox/'+peer+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})}).catch(()=>{});
     idle=0;loop();if(view==='dm'&&dm&&dm.pair===pair){dm.busy=0;dm.stick=Date.now();pollFeed(dm)}return true}catch(e){return false}}
 async function sendPub(m){try{const r=await api('/chat3.json',{method:'POST',body:JSON.stringify({u:AU.uid,n:myName(),m:m,t:{'.sv':'timestamp'}})});if(!r.ok)return false;
   idle=0;loop();if(view==='pub'){pub.busy=0;pub.stick=Date.now();pollFeed(pub)}return true}catch(e){return false}}
@@ -1644,7 +1644,7 @@ function gathered(pc,ms){return new Promise(res=>{if(pc.iceGatheringState==='com
   const done=()=>{clearTimeout(t);pc.removeEventListener('icegatheringstatechange',ch);res()},ch=()=>{if(pc.iceGatheringState==='complete')done()};
   t=setTimeout(done,ms);pc.addEventListener('icegatheringstatechange',ch)})}
 async function dcPut(to,key,o){try{const r=await api('/dcall/'+to+'/'+key+'.json',{method:'PUT',body:JSON.stringify(Object.assign({f:AU.uid,n:myName(),t:{'.sv':'timestamp'}},o))});
-  if(!r.ok&&(r.status===401||r.status===403))dcOk=false;return r.ok}catch(e){return false}}
+  if(!r.ok&&(r.status===401||r.status===403))dcOk=false;if(r.ok&&key.endsWith('_o')&&window.pmPush)pmPush(to,'call');return r.ok}catch(e){return false}}
 const dcDel=key=>api('/dcall/'+AU.uid+'/'+key+'.json',{method:'DELETE'}).catch(()=>{});
 function lvMeter(stream){const c=ac();if(!c)return null;
   try{const s=c.createMediaStreamSource(stream),an=c.createAnalyser();an.fftSize=256;s.connect(an);const buf=new Uint8Array(128);
@@ -2766,6 +2766,35 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
   // titik hijau di tombol "←" (kembali ke Chat Umum) kalau ada draf yang belum terkirim
   const rl=renderList;
   renderList=function(){const r=rl.apply(this,arguments);try{const lb=document.getElementById('lb');if(lb){const has=!!drafts.pub&&view!=='pub';lb.classList.toggle('dr',has);lb.title=has?'Kembali ke Chat Umum (ada draf)':'Kembali ke Chat Umum'}}catch(e){}return r};
+})();
+</script>
+<script>
+/* ===== push FCM (notifikasi saat aplikasi ditutup) ===== */
+(function(){
+  const PUSH_URL='https://noisy-boat-ff4e.aduduter2.workers.dev'; // contoh: https://pm-push.namakamu.workers.dev
+  const VAPID='BEmESPk28rfRRjZH5G6rw9irAXGBywrDKny9yMHwxrGgPazgyIpHCcDTJkKoq6QaWPha0WgmtJcsUEvUG7qJLeo';
+  const CFG={apiKey:FB_KEY,projectId:'mancing-ikan-74951',messagingSenderId:'161903577814',appId:'1:161903577814:web:9f33bc9373d96113a79777'};
+  const SDK='https://www.gstatic.com/firebasejs/11.10.0/';
+  let done=0,busy=0,wait=0;
+  window.pmPush=async(to,type)=>{if(PUSH_URL.indexOf('https://')!==0)return;
+    try{await fetch(PUSH_URL,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({idToken:await auToken(),to:to,type:type})})}catch(e){}};
+  async function sync(){
+    if(busy||!AU||Date.now()<wait||!window.NT||!('serviceWorker' in navigator))return;
+    const on=NT.on();if(on?done:!ld('ch-fcm'))return;busy=1;
+    try{
+      if(on){
+        const [a,m]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-messaging.js')]);
+        const app=a.getApps()[0]||a.initializeApp(CFG);
+        const t=await m.getToken(m.getMessaging(app),{vapidKey:VAPID,serviceWorkerRegistration:await navigator.serviceWorker.ready});
+        const r=await api('/fcm/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(t)});
+        if(!r.ok)throw 0;sv('ch-fcm','1');done=1;
+      }else{
+        const r=await api('/fcm/'+AU.uid+'.json',{method:'DELETE'});if(!r.ok)throw 0;sv('ch-fcm','');done=0;
+      }
+    }catch(e){wait=Date.now()+60000}
+    busy=0;
+  }
+  setInterval(sync,3000);
 })();
 </script>
 </body>
