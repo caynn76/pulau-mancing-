@@ -714,6 +714,7 @@ body.nbon #nbrx button{background:rgba(255,255,255,.16)}
 #nbcd.pop{animation:nbcdp .5s cubic-bezier(.2,1.4,.4,1)}
 @keyframes nbcdp{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){#nbcd.pop{animation:none}}
+#nbx>div:first-child.nbtap{outline:3px solid var(--ac);outline-offset:-3px}
 /* ===== v30: adu cepat angkat HP ===== */
 .aduc{display:flex;flex-direction:column;gap:5px;align-items:center;text-align:center;padding:10px 16px;border-radius:18px;font-size:13px;max-width:300px}
 .aduc .adut{font-weight:700;font-size:14px}.aduc small{color:var(--mute);font-size:11.5px;line-height:1.35}.aduc .aduw1{font-weight:700;font-size:15px;margin-top:2px}
@@ -3548,6 +3549,11 @@ $('dmc').before(box);
 const hold=box.firstChild,bar=box.children[1],[bB,bP,bF,bL,bS,bX]=box.querySelectorAll('button');
 // v26: tombol layar miring + tombol chat bulat (khusus landscape)
 const bR=document.createElement('button');bR.type='button';bR.className='pill';bR.textContent='⛶';bR.title='Layar penuh / miring';bX.before(bR);
+// v31: iklan YouTube tidak bisa dilewati lewat kode, jadi video dibuat bisa disentuh sebentar supaya tombol "Lewati" bisa diketuk
+const bA=document.createElement('button');bA.type='button';bA.className='pill';bA.textContent='👆 Lewati iklan';bA.title='Buka sentuhan video 12 detik untuk mengetuk tombol Lewati';bR.before(bA);
+let adT=0;const adOff=()=>{clearTimeout(adT);adT=0;hold.classList.remove('nbtap');try{if(pl&&ready)pl.getIframe().style.pointerEvents='none'}catch(e){}};
+bA.onclick=()=>{if(!pl||!ready){toast('Video belum siap');return}try{pl.getIframe().style.pointerEvents='auto'}catch(e){return}
+  hold.classList.add('nbtap');toast('Ketuk tombol "Lewati" di video (12 detik)');clearTimeout(adT);adT=setTimeout(adOff,12000)};
 const fab=document.createElement('button');fab.type='button';fab.id='nbfab';fab.title='Chat';fab.innerHTML='💬<span class="bd" hidden></span>';box.appendChild(fab);
 const fbd=fab.firstElementChild;let unr=0;
 // v27: reaksi emoji (disimpan sementara di /nobar/<pair>/r, ikut dihapus saat video diganti)
@@ -3607,7 +3613,7 @@ async function tick(){
   if(busy||document.hidden)return;busy++;
   try{const p=pair,r=await api('/nobar/'+p+'.json');
     if(r.ok){const d=await r.json();if(p===pair)gotR(d);if(p===pair&&busy===1&&d&&/^[\w-]{11}$/.test(d.v)){st=d;if(st.p&&target()<0)cdRun();pl?apply(false):player()}}}catch(e){}busy--}
-function close(){clearInterval(cdI);cdI=0;cd.hidden=true;rInit=0;rq=[];clearTimeout(rT);rT=0;if(!box.hidden){B.classList.remove('nbon','nbchat');chatOn(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});oLock('portrait')}box.hidden=true;clearInterval(iv);pair='';st=null;ready=0;miss=0;bS.hidden=true;if(pl){pl.destroy();pl=null}hold.textContent=''}
+function close(){adOff();clearInterval(cdI);cdI=0;cd.hidden=true;rInit=0;rq=[];clearTimeout(rT);rT=0;if(!box.hidden){B.classList.remove('nbon','nbchat');chatOn(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});oLock('portrait')}box.hidden=true;clearInterval(iv);pair='';st=null;ready=0;miss=0;bS.hidden=true;if(pl){pl.destroy();pl=null}hold.textContent=''}
 async function pick(){
   const u=prompt('Tempel link YouTube');if(!u)return;const v=vid(u);if(!v){toast('Link YouTube tidak dikenali');return}
   const p=pair,peer=dm.peer;await publish(v,true,0,4.5);if(pair!==p)return;pl?apply(true):player();
