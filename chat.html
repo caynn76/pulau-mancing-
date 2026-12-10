@@ -998,7 +998,7 @@ function addRow(f,k,x){
    const rxp=document.createElement('div');rxp.className='rxp glass';
    RX.forEach(e=>{const b1=document.createElement('button');b1.type='button';b1.textContent=e;b1.dataset.e=e;b1.onclick=ev=>{ev.stopPropagation();react(row,e)};rxp.appendChild(b1)});
    col.appendChild(rxp);row._rxp=rxp;row._f=f}
-  row._k=k;row._hm=hm(t);if(me){row._mt=mt;row._tm=tm0}
+  row._k=k;row._hm=hm(t);row._ts=t;if(me){row._mt=mt;row._tm=tm0}
   const rp=document.createElement('button');rp.className='del';rp.textContent='\u21A9 Balas';rp.onclick=ev=>{ev.stopPropagation();document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));setReply(me?myName():chName(x.n),pm)};col.appendChild(rp);
   const cp=document.createElement('button');cp.className='del';cp.textContent='📋 Salin';cp.onclick=ev=>{ev.stopPropagation();row.classList.remove('sel');try{navigator.clipboard.writeText(m).then(()=>toast('Disalin: '+m.slice(0,24)),()=>toast('Gagal menyalin'))}catch(e){toast('Gagal menyalin')}};if(!vn&&!cl&&!im&&!al&&!pl)col.appendChild(cp);
   if(!vn&&!cl&&!im&&!al&&!vd&&!pl&&m!==DELM){const fb=document.createElement('button');fb.className='del';fb.textContent='↪ Teruskan';fb.onclick=ev=>{ev.stopPropagation();row.classList.remove('sel');fwdOpen(String(pm))};col.appendChild(fb)}
@@ -1029,6 +1029,7 @@ function refreshAll(){
     if(r._h)r._h.textContent=dirRev[r._u]?'@'+dirRev[r._u]:''})});
   if(view==='pub')$('cs').textContent='Grup · '+(online.size+1)+' online ›';
   else if(view==='dm'&&dm){paintAv($('cav'),dm.peer);$('cn').textContent=nameOf(dm.peer);const ty=Date.now()-(dm.tc||0)<5000,rc=Date.now()-(dm.vc||0)<5000;$('cs').textContent=rc?'merekam suara…':ty?'mengetik\u2026':(online.has(dm.peer)?'online':lastSeen(dm.peer));$('cs').classList.toggle('typ',ty||rc);typBub(ty||rc)}
+  if(view==='dm'&&dm)try{paintTicks()}catch(e){}
   if(view==='list')renderList();if(view==='new')renderNew();renderOns()}
 // ---- v4: link bisa diketuk, kartu profil, strip pemain online, loncat ke pesan yang dibalas ----
 function rich(el,m){el.textContent='';
@@ -1233,7 +1234,7 @@ let recOk=true,recAt=0;
 function recPing(v){if(!v||v.pub||!v.pair||recOk===false||!AU)return;const n=Date.now();if(n-recAt<3000)return;recAt=n;api('/dmst/'+v.pair+'/'+AU.uid+'.json',{method:'PATCH',body:JSON.stringify({v:{'.sv':'timestamp'}})}).then(r=>{if(r.status===401||r.status===403)recOk=false}).catch(()=>{})}
 function sendSt(o){if(stOk===false||!dm||!dm.pair||!AU)return;api('/dmst/'+dm.pair+'/'+AU.uid+'.json',{method:'PATCH',body:JSON.stringify(o)}).then(r=>{if(r.status===401||r.status===403)stOk=false}).catch(()=>{})}
 inp.addEventListener('input',()=>{if(view!=='dm'||stOk===false||!dm||!inp.value)return;const n=Date.now();if(n-tyAt<3000)return;tyAt=n;sendSt({t:{'.sv':'timestamp'}})});
-function paintTicks(){if(!dm)return;const fp=!dm._tkp;dm.rows.forEach((e,k)=>{if(e._mt){const ok=!!(dm.pr&&k<=dm.pr),was=e._mt.classList.contains('rd');e._mt.textContent=e._tm+' ';const t=document.createElement('span');t.className='tk'+(ok&&!was&&!fp?' pp':'');t.textContent=ok?'\u2713\u2713':'\u2713';t.setAttribute('aria-label',ok?'Dibaca':'Terkirim');e._mt.appendChild(t);e._mt.classList.toggle('rd',ok)}});dm._tkp=1}
+function paintTicks(){if(!dm)return;const fp=!dm._tkp,pp=profs[dm.peer],pt=pp?+pp.t||0:0,on=pt&&Date.now()-pt<90000;dm.rows.forEach((e,k)=>{if(!e._mt)return;const rd=!!(dm.pr&&k<=dm.pr);if(!rd&&!e._dv&&(on||(pt&&e._ts&&pt>=e._ts)))e._dv=1;const st=rd?2:(e._dv?1:0);if(e._st===st&&e._tmp===e._tm)return;const was=e._st;e._st=st;e._tmp=e._tm;e._mt.textContent=e._tm+' ';const t=document.createElement('span');t.className='tk'+(st===2&&was!==2&&!fp?' pp':'');t.textContent=st?'\u2713\u2713':'\u2713';t.setAttribute('aria-label',st===2?'Dibaca':st?'Sampai':'Terkirim');e._mt.appendChild(t);e._mt.classList.toggle('rd',st===2)});dm._tkp=1}
 async function pollSt(){
   if(stOk===false||!dm||!dm.peer||!dm.pair)return;
   try{const r=await api('/dmst/'+dm.pair+'/'+dm.peer+'.json');
@@ -2776,11 +2777,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
   const CFG={apiKey:FB_KEY,projectId:'mancing-ikan-74951',messagingSenderId:'161903577814',appId:'1:161903577814:web:9f33bc9373d96113a79777'};
   const SDK='https://www.gstatic.com/firebasejs/11.10.0/';
   let done=0,busy=0,wait=0;
-  const stb=document.createElement('div');
-  stb.style.cssText='position:fixed;left:8px;right:8px;bottom:70px;z-index:99999;background:#000c;color:#fff;font:13px/1.4 system-ui;padding:10px 12px;border-radius:12px;display:none;word-break:break-word';
-  stb.onclick=()=>{stb.style.display='none'};document.body.appendChild(stb);
-  const st=t=>{stb.textContent='[FCM v2] '+t+'  (ketuk untuk tutup)';stb.style.display='block'};
-  st('file baru dimuat');
+  const st=t=>{if(/^GAGAL/.test(t)){try{toast('FCM: '+t.slice(7))}catch(x){}}};
   window.pmPush=async(to,type)=>{if(PUSH_URL.indexOf('https://')!==0)return;
     try{await fetch(PUSH_URL,{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({idToken:await auToken(),to:to,type:type})})}catch(e){}};
   async function sync(){
