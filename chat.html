@@ -2771,7 +2771,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
 <script>
 /* ===== push FCM (notifikasi saat aplikasi ditutup) ===== */
 (function(){
-  const PUSH_URL='https://noisy-boat-ff4e.aduduter2.workers.dev'; // contoh: https://pm-push.namakamu.workers.dev
+  const PUSH_URL='https://noisy-boat-ff4e.aduduter2.workers.dev';
   const VAPID='BEmESPk28rfRRjZH5G6rw9irAXGBywrDKny9yMHwxrGgPazgyIpHCcDTJkKoq6QaWPha0WgmtJcsUEvUG7qJLeo';
   const CFG={apiKey:FB_KEY,projectId:'mancing-ikan-74951',messagingSenderId:'161903577814',appId:'1:161903577814:web:9f33bc9373d96113a79777'};
   const SDK='https://www.gstatic.com/firebasejs/11.10.0/';
@@ -2786,12 +2786,19 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
         const [a,m]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-messaging.js')]);
         const app=a.getApps()[0]||a.initializeApp(CFG);
         const t=await m.getToken(m.getMessaging(app),{vapidKey:VAPID,serviceWorkerRegistration:await navigator.serviceWorker.ready});
+        if(!t)throw new Error('token kosong (izin notifikasi?)');
         const r=await api('/fcm/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(t)});
-        if(!r.ok)throw 0;sv('ch-fcm','1');done=1;
+        if(!r.ok)throw new Error('tulis /fcm ditolak ('+r.status+'), cek Rules');
+        sv('ch-fcm','1');done=1;
+        try{toast('Notifikasi tutup aplikasi aktif')}catch(x){}
       }else{
-        const r=await api('/fcm/'+AU.uid+'.json',{method:'DELETE'});if(!r.ok)throw 0;sv('ch-fcm','');done=0;
+        const r=await api('/fcm/'+AU.uid+'.json',{method:'DELETE'});if(!r.ok)throw new Error('hapus /fcm gagal ('+r.status+')');
+        sv('ch-fcm','');done=0;
       }
-    }catch(e){wait=Date.now()+60000}
+    }catch(e){
+      wait=Date.now()+60000;
+      try{toast('FCM: '+((e&&e.message)||e))}catch(x){}
+    }
     busy=0;
   }
   setInterval(sync,3000);
