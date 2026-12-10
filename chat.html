@@ -1541,7 +1541,7 @@ async function sendRaw(pair,peer,m){
     addPeer(peer);window.pmPush&&pmPush(peer,'dm');api('/inbox/'+peer+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})}).catch(()=>{});
     idle=0;loop();if(view==='dm'&&dm&&dm.pair===pair){dm.busy=0;dm.stick=Date.now();pollFeed(dm)}return true}catch(e){return false}}
 async function sendPub(m){try{const r=await api('/chat3.json',{method:'POST',body:JSON.stringify({u:AU.uid,n:myName(),m:m,t:{'.sv':'timestamp'}})});if(!r.ok)return false;
-  idle=0;loop();if(view==='pub'){pub.busy=0;pub.stick=Date.now();pollFeed(pub)}return true}catch(e){return false}}
+  window.pmPush&&pmPush('pub','pub');idle=0;loop();if(view==='pub'){pub.busy=0;pub.stick=Date.now();pollFeed(pub)}return true}catch(e){return false}}
 // tahan untuk rekam; geser ke atas = kunci; geser ke kiri = batal; ketuk singkat = kunci
 let hold=null;const vb=$('vnb');
 function lockVr(){hold=null;$('f').classList.add('lk');try{navigator.vibrate&&navigator.vibrate(20)}catch(e){}}
