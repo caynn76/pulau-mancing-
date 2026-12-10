@@ -1,4 +1,4 @@
-const C='pm-v5';
+const C='pm-v6';
 const PRE=['./','./index.html','./chat.html','./pulau3.html','./kota.html','./keyboard-pc.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 // pasang: tiap file disimpan sendiri-sendiri, satu file hilang tidak membatalkan yang lain
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(PRE.map(u=>c.add(u)))))});
@@ -24,4 +24,25 @@ self.addEventListener('fetch',e=>{
   if(r.method!=='GET'||u.origin!==location.origin)return;
   if(/\.(mp3|m4a|ogg|wav)$/i.test(u.pathname)||r.headers.has('range')||u.pathname.includes('/pulau4/'))return;
   e.respondWith(netFirst(r));
+});
+// ketuk notifikasi chat: fokuskan aplikasi dan buka percakapannya
+self.addEventListener('notificationclick',e=>{
+  const n=e.notification,id=String((n.data&&n.data.id)||'');
+  n.close();
+  e.waitUntil((async()=>{
+    const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const chat=list.find(c=>/chat\.html/.test(c.url));
+    const any=chat||list[0];
+    if(chat){
+      try{await chat.focus()}catch(x){}
+      chat.postMessage({t:'open',id:id});
+      return;
+    }
+    if(any){
+      try{await any.focus()}catch(x){}
+      try{await any.navigate('./chat.html#c='+encodeURIComponent(id))}catch(x){}
+      return;
+    }
+    await self.clients.openWindow('./chat.html#c='+encodeURIComponent(id));
+  })());
 });
