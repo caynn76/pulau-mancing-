@@ -1461,7 +1461,7 @@ function openPf(first){
 $('me').onclick=()=>openPf(false);$('pfx').onclick=()=>{$('pf').hidden=true};
 $('pfs').onclick=async()=>{
   const old=prof||{};let v=old.v||0;if(tmp.dirty)v=tmp.src?Date.now():0;
-  prof={n:chName($('pn').value.trim()||AU.u),c:tmp.c,b:chText($('pb').value).slice(0,40),t:Date.now()};if(v)prof.v=v;
+  prof={n:chName($('pn').value.trim()||AU.u),c:tmp.c,b:chText($('pb').value).slice(0,40),t:Date.now()};if(v)prof.v=v;if(old.nt&&old.nq){prof.nt=old.nt;prof.nq=old.nq}
   sv('ch-prof',JSON.stringify(prof));profs[AU.uid]=prof;
   if(tmp.dirty){pics[AU.uid]=tmp.src?{v:v,src:tmp.src}:null;if(tmp.src)sv('ch-pic',JSON.stringify(pics[AU.uid]));else try{localStorage.removeItem('ch-pic')}catch(e){}}
   $('pf').hidden=true;refreshAll();setSt('Online sebagai '+myName());
@@ -3070,6 +3070,11 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
 #stv .svi small{opacity:.7;font-size:12px}
 #stv .srp{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:6px 10px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.75))}
 #stv .srp[hidden]{display:none}
+#stv .srp .sks{font-size:20px}
+#stv .srp .sps{display:flex;flex-wrap:wrap;gap:8px;max-height:150px;overflow-y:auto;padding:8px;margin:0 0 6px;border-radius:14px;background:rgba(0,0,0,.6)}
+#stv .srp .sps[hidden]{display:none}
+#stv .srp .sps button{width:60px;height:60px;padding:0;border-radius:10px;background:none;box-shadow:none}
+#stv .srp .sps img{width:100%;height:100%;border-radius:10px;object-fit:cover}
 #stv .sem{display:flex;justify-content:space-around;margin-bottom:8px}
 #stv .sem button{font-size:22px;width:44px;height:44px;border-radius:50%;padding:0}
 #stv .srp form{display:flex;gap:8px;margin:0;padding:0;background:none;border:0}
@@ -3130,17 +3135,38 @@ function card(u,mine){
   return w}
 // ---------- isi ruang kosong di tab Status ----------
 function agoS(t){const d=Math.max(0,Date.now()-t),m=Math.floor(d/6e4);if(m<1)return'baru saja';if(m<60)return m+' menit lalu';const h=Math.floor(m/60);return h+' jam lalu'}
-function px(){const x=$('stx');if(!x||!AU)return;x.textContent='';
+// ---------- catatan singkat (hilang 24 jam), disimpan di /cprof/<uid>/nt + nq ----------
+const noteOf=u=>{const pf=(AU&&u===AU.uid)?prof:profs[u];if(!pf||typeof pf.nt!=='string'||!pf.nt||!(+pf.nq>Date.now()-864e5))return null;return{t:chText(pf.nt).slice(0,60),q:+pf.nq}};
+async function noteSet(text){
+  const t=chText(text).trim().slice(0,60);if(!AU||!prof)return false;const base='/cprof/'+AU.uid;
+  try{
+    if(!t){await api(base+'/nt.json',{method:'DELETE'});await api(base+'/nq.json',{method:'DELETE'});
+      delete prof.nt;delete prof.nq;sv('ch-prof',JSON.stringify(prof));toast('Catatan dihapus');return true}
+    const q=Date.now(),r1=await api(base+'/nt.json',{method:'PUT',body:JSON.stringify(t)});
+    if(!r1.ok){toast('Catatan butuh Rules baru (nt dan nq di /cprof), kode '+r1.status);return false}
+    const r2=await api(base+'/nq.json',{method:'PUT',body:JSON.stringify(q)});
+    if(!r2.ok){api(base+'/nt.json',{method:'DELETE'}).catch(()=>{});toast('Catatan butuh Rules baru (nt dan nq di /cprof), kode '+r2.status);return false}
+    prof.nt=t;prof.nq=q;sv('ch-prof',JSON.stringify(prof));toast('Catatan terpasang ✅');return true}
+  catch(e){toast('Gagal menyimpan catatan, cek koneksi');return false}}
+function ntSync(){const ni=$('stni');if(!ni)return;const n=noteOf(AU.uid);if(document.activeElement!==ni)ni.value=n?n.t:'';const d=$('stnd');if(d)d.hidden=!n}
+let pxSig='';
+function px(force){const x=$('stxb');if(!x||!AU)return;
+  const oth0=Object.keys(ST).filter(u=>u!==AU.uid).sort((p,q)=>last(q)-last(p));
+  const nts=Object.keys(profs).filter(u=>u!==AU.uid&&noteOf(u)).sort((p,q)=>noteOf(q).q-noteOf(p).q);
+  const sg=oth0.map(u=>u+ST[u].length+':'+last(u)+(unseen(u)?1:0)).join()+'|'+nts.map(u=>u+noteOf(u).q).join()+'|'+Math.floor(Date.now()/6e4);
+  if(!force&&sg===pxSig)return;pxSig=sg;x.textContent='';
   const tl=E('div','xt','Buat status');x.appendChild(tl);
   const tiles=E('div','xtl');[['📷','Foto','sts1'],['🎬','Video','sts2'],['🎵','Musik','sts3']].forEach(a=>{const t=E('button','xti');t.type='button';t.append(E('span','xe',a[0]),E('small','',a[1]));t.onclick=()=>{const bt=$(a[2]);if(bt)bt.click()};tiles.appendChild(t)});x.appendChild(tiles);
-  const oth=Object.keys(ST).filter(u=>u!==AU.uid).sort((p,q)=>last(q)-last(p));
+  const oth=oth0;
+  if(nts.length){x.appendChild(E('div','xt','Catatan teman'));
+    nts.forEach(u=>{const n=noteOf(u),r=E('button','xrw');r.type='button';const av=E('div','av sm');paintAv(av,u);const tx=E('span','xtx');tx.append(E('b','',nameOf(u)),E('small','xnt','💭 '+n.t+' · '+agoS(n.q)));r.append(av,tx);r.onclick=()=>openConv(u);x.appendChild(r)})}
   x.appendChild(E('div','xt','Pembaruan terbaru'));
   if(!oth.length){const em=E('div','xem');em.append(E('div','xe2','🎣'),E('b','','Belum ada status dari teman'),E('small','','Jadilah yang pertama posting! Status hilang sendiri setelah 24 jam.'));x.appendChild(em)}
   else oth.forEach(u=>{const r=E('button','xrw');r.type='button';const av=E('div','av sm');paintAv(av,u);const tx=E('span','xtx');tx.append(E('b','',nameOf(u)),E('small','',ST[u].length+' status · '+agoS(last(u))));r.append(av,tx);if(unseen(u))r.appendChild(E('i','xdot'));r.onclick=()=>openViewer(u);x.appendChild(r)});
   x.appendChild(E('div','xt','Tahukah kamu?'));
-  const tp=E('div','xtp');['❤️ Ketuk reaksi saat melihat status teman','💬 Balas status untuk langsung kirim DM','⏳ Semua status hilang otomatis setelah 24 jam','👁 Lihat siapa saja yang sudah melihat statusmu'].forEach(t=>tp.appendChild(E('div','xtpi',t)));x.appendChild(tp)}
+  const tp=E('div','xtp');['❤️ Ketuk reaksi saat melihat status teman','💬 Balas status untuk langsung kirim DM','⏳ Semua status hilang otomatis setelah 24 jam','👁 Lihat siapa saja yang sudah melihat statusmu','💭 Pasang catatan singkat, hilang setelah 24 jam'].forEach(t=>tp.appendChild(E('div','xtpi',t)));x.appendChild(tp)}
 function paint(){
-  const b=$('stb');if(!b||!AU)return;px();
+  const b=$('stb');if(!b||!AU)return;px();ntSync();
   const oth=Object.keys(ST).filter(u=>u!==AU.uid).sort((x,y)=>(unseen(y)-unseen(x))||(last(y)-last(x)));
   const s=oth.map(u=>u+':'+ST[u].length+':'+(unseen(u)?1:0)+':'+(pics[u]&&pics[u].src?1:0)+':'+nameOf(u)).join('|')+'#'+(ST[AU.uid]?ST[AU.uid].length:0)+':'+(pics[AU.uid]&&pics[AU.uid].src?1:0)+':'+myName();
   if(s===sig)return;sig=s;b.textContent='';
@@ -3298,9 +3324,17 @@ async function delCur(){const v=V;if(!v||!v.cur)return;const u=v.users[v.ui];if(
 
 // ---------- balas status (masuk ke DM pemilik status) ----------
 let rpBusy=0;
-async function replySt(text){
+async function replySt(text,stkSrc){
   const v=V;if(!v||!v.cur||!AU||rpBusy)return;const u=v.users[v.ui],it=v.cur;if(u===AU.uid)return;
-  const m=chText(text).slice(0,500);if(!m)return;rpBusy=1;
+  let m;rpBusy=1;
+  if(stkSrc){const mm=/^data:(image\/[a-z]+);base64,(.+)$/.exec(stkSrc);if(!mm){rpBusy=0;return}
+    if(vnBlocked(false)){rpBusy=0;toast('Stiker ditolak Firebase: pasang Rules /vn, lalu coba lagi');return}
+    const tg={pub:false,pair:[AU.uid,u].sort().join('_'),peer:u},id=rnd(12);
+    const stt=await mediaPut(tg,id,{d:mm[2],y:mm[1],u:AU.uid,s:1,t:{'.sv':'timestamp'}});
+    if(stt!==200){rpBusy=0;toast(stt?'Stiker ditolak (kode '+stt+'): cek Rules /vn':'Gagal kirim stiker, cek koneksi');return}
+    try{vnCache[id]=Promise.resolve(URL.createObjectURL(b64Blob(mm[2],mm[1])))}catch(e){}
+    m=IMP+id+':1:1:ffffff:s'}
+  else{m=chText(text).slice(0,500);if(!m){rpBusy=0;return}}
   const inp_=v.el.querySelector('.srp input');
   const lbl=it.k==='i'?'📷 Foto':it.k==='v'?'🎬 Video':'🎵 '+(it.nm||'Musik');
   const q=spoilHide(chText(it.c||'')).replace(/\u00A6/g,' ');
@@ -3312,7 +3346,7 @@ async function replySt(text){
     addPeer(u);window.pmPush&&pmPush(u,'dm');
     api('/inbox/'+u+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})}).catch(()=>{});
     idle=0;loop();ding(2);toast('Balasan terkirim ✅');
-    if(inp_.value.trim()===text.trim())inp_.value='';inp_.blur()}
+    if(!stkSrc&&inp_.value.trim()===text.trim())inp_.value='';inp_.blur()}
   catch(e){toast('Gagal kirim, cek koneksi')}
   finally{rpBusy=0}}
 
@@ -3344,6 +3378,14 @@ function vwToggle(on){
 function mount(){if(mounted)return;const cl=$('cl');if(!cl)return;mounted=1;
   const b=E('div');b.id='stb';cl.parentNode.insertBefore(b,cl);
   const xp=E('div');xp.id='stx';cl.parentNode.insertBefore(xp,cl);
+  const nbx=E('div','xn'),ni=E('input'),nsv=E('button','xns','Simpan'),ndl=E('button','xnd','Hapus'),nbd=E('div');
+  ni.id='stni';ni.maxLength=60;ni.placeholder='Tulis catatan singkat…';ni.autocomplete='off';ni.enterKeyHint='send';nbd.id='stxb';ndl.id='stnd';nsv.type=ndl.type='button';ndl.hidden=true;
+  const hint=E('small','xnh','Hilang otomatis setelah 24 jam. Teman bisa melihatnya di tab Status.');
+  nbx.append(E('div','xt','Catatanku'),ni,nsv,ndl,hint);xp.append(nbx,nbd);
+  const doSave=async()=>{nsv.disabled=true;const ok=await noteSet(ni.value);nsv.disabled=false;if(ok){ni.blur();ntSync();px(true)}};
+  nsv.onclick=doSave;ni.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();doSave()}};
+  ndl.onclick=async()=>{ndl.disabled=true;await noteSet('');ndl.disabled=false;ni.value='';ntSync();px(true)};
+  ntSync();
   document.body.insertAdjacentHTML('beforeend',
    '<div id="sts" class="ov" hidden><div class="card glass"><h2>Status baru</h2><small id="stsn" style="color:var(--mute)"></small>'+
    '<div class="dlb"><button id="sts1" type="button" class="pill">📷 Foto</button><button id="sts2" type="button" class="pill">🎬 Video</button><button id="sts3" type="button" class="pill">🎵 Musik</button><button id="stsv" type="button" class="pill" hidden>👁 Lihat statusku</button><button id="stsx" type="button" class="pill">Batal</button></div></div></div>'+
@@ -3351,7 +3393,7 @@ function mount(){if(mounted)return;const cl=$('cl');if(!cl)return;mounted=1;
    '<input id="stcs" type="range" min="0" max="0" step="0.5" value="0" hidden><input id="stcc" placeholder="Tambah keterangan (opsional)…" maxlength="80" autocomplete="off">'+
    '<div class="acts"><button id="stcx" type="button" class="pill">Batal</button><button id="stcg" type="button" class="pill pri">Kirim ➤</button></div></div></div>'+
    '<div id="stv" hidden><div class="sbars"></div><div class="shd"><div class="av sm"></div><div class="nm"><b></b><small></small></div><button class="sdel" type="button" title="Hapus status" hidden>🗑</button><button class="sx" type="button" title="Tutup">✕</button></div>'+
-   '<div class="smd"></div><div class="scp"></div><button class="svw" type="button" hidden>👁 0</button><div class="svl" hidden><div class="svh"><b></b><button type="button">✕</button></div><div class="svr"></div></div><div class="srp" hidden><div class="sem">'+['❤️','😂','😮','😢','🔥','👍'].map(x=>'<button type="button">'+x+'</button>').join('')+'</div><form><input placeholder="Balas status…" maxlength="500" autocomplete="off" enterkeyhint="send"><button type="submit" title="Kirim">➤</button></form></div><button class="smt" type="button" title="Nyalakan suara" hidden>🔇</button></div>'+
+   '<div class="smd"></div><div class="scp"></div><button class="svw" type="button" hidden>👁 0</button><div class="svl" hidden><div class="svh"><b></b><button type="button">✕</button></div><div class="svr"></div></div><div class="srp" hidden><div class="sem">'+['❤️','😂','😮','😢','🔥','👍'].map(x=>'<button type="button">'+x+'</button>').join('')+'<button type="button" class="sks" title="Stiker">🙂</button></div><div class="sps" hidden></div><form><input placeholder="Balas status…" maxlength="500" autocomplete="off" enterkeyhint="send"><button type="submit" title="Kirim">➤</button></form></div><button class="smt" type="button" title="Nyalakan suara" hidden>🔇</button></div>'+
    '<input type="file" id="stfi" accept="image/*" hidden><input type="file" id="stfv" accept="video/*" hidden><input type="file" id="stfm" accept="audio/*" hidden>');
   $('sts1').onclick=()=>pickFile($('stfi'));$('sts2').onclick=()=>pickFile($('stfv'));$('sts3').onclick=()=>pickFile($('stfm'));
   $('stsx').onclick=()=>{$('sts').hidden=true};$('stsv').onclick=()=>{$('sts').hidden=true;openViewer(AU.uid)};
@@ -3373,7 +3415,14 @@ function mount(){if(mounted)return;const cl=$('cl');if(!cl)return;mounted=1;
   ri.onblur=()=>{if(V&&V.rp){V.rp=0;V.last=performance.now();V.paused=false;if(V.media)V.media.play().catch(()=>{})}};
   rp.querySelector('form').onsubmit=e=>{e.preventDefault();replySt(ri.value)};
   rp.querySelectorAll('.sem button,form button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
-  rp.querySelectorAll('.sem button').forEach(b=>b.onclick=()=>replySt(b.textContent));
+  rp.querySelectorAll('.sem button:not(.sks)').forEach(b=>b.onclick=()=>replySt(b.textContent));
+  const sps=rp.querySelector('.sps'),sks=rp.querySelector('.sks');
+  const spClose=()=>{sps.hidden=true;if(V&&V.rp&&rp.querySelector('input')!==document.activeElement){V.rp=0;V.last=performance.now();V.paused=false;if(V.media)V.media.play().catch(()=>{})}};
+  sks.onclick=()=>{if(!sps.hidden){spClose();return}
+    sps.textContent='';
+    if(!stk.length){const h=E('small','','Belum ada stiker. Buat dulu lewat tombol ＋ di menu stiker obrolan.');h.style.cssText='color:#fff;padding:6px';sps.appendChild(h)}
+    stk.forEach(src=>{const bt=E('button');bt.type='button';const im=E('img');im.src=src;im.alt='Stiker';bt.appendChild(im);bt.onclick=()=>{spClose();replySt('',src)};sps.appendChild(bt)});
+    sps.hidden=false;if(V){V.rp=1;pauseV(true)}};
   const kb=()=>{const w=window.visualViewport;rp.style.bottom=Math.max(0,innerHeight-w.height-w.offsetTop)+'px'};
   if(window.visualViewport){visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
   v.querySelector('.svw').onclick=()=>vwToggle(true);v.querySelector('.svh button').onclick=()=>vwToggle(false);
@@ -3838,6 +3887,13 @@ body.typing #bnav{display:none}
 #vl.stm>#stb{flex-wrap:wrap;align-content:flex-start;overflow-y:auto;flex:none;max-height:38%;min-height:0;gap:16px;padding:12px 8px}
 #stx{display:none}
 #vl.stm>#stx{display:block;flex:1;min-height:0;overflow-y:auto;padding:4px 10px 90px}
+#stx .xn{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#stx .xn .xt{flex-basis:100%;margin-bottom:0}
+#stx .xn input{flex:1;min-width:0;border-radius:14px;padding:10px 12px;font-size:16px}
+#stx .xn .xns,#stx .xn .xnd{width:auto;height:40px;padding:0 14px;border-radius:14px}
+#stx .xn .xnd[hidden]{display:none}
+#stx .xn .xnh{flex-basis:100%;color:var(--mute);font-size:12px}
+#stx .xrw .xnt{white-space:normal;overflow-wrap:anywhere}
 #stx .xt{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin:14px 4px 8px}
 #stx .xtl{display:flex;gap:10px}
 #stx .xti{flex:1;width:auto;height:auto;border-radius:16px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink)}
