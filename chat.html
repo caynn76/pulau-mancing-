@@ -14,6 +14,12 @@ Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
 - Profil    : /cprof/<uid> (nama, warna, status) + /cpic/<uid> (foto profil kecil) -> BUTUH Rules baru
 - DM        : /dm/<uidA_uidB>/<id> (uid diurutkan)                                  -> BUTUH Rules baru
 Rules lengkap ada di firebase-rules-lengkap.json.
+- v35: PROFIL PENGGUNA LAIN bisa dibuka dari mana saja: ketuk avatar di daftar obrolan, Obrolan baru, daftar online, catatan teman, atau ketuk nama di header DM. Kartu profil kini menampilkan catatan aktif dan foto bisa diperbesar. Tanpa Rules baru.
+- v36: Tab Status: status yang belum dilihat di atas, yang sudah dilihat dipisah dan diredupkan; blok 'Tahukah kamu?' hanya muncul kalau belum ada status teman.
+- v40: gelembung chat bertema di SHOP -> Rules /cshop perlu field b
+- v39: kosmetik SHOP terlihat oleh orang lain (cincin avatar, warna nama) lewat /cshop/<uid> -> BUTUH Rules baru
+- v38: SHOP (tombol 🛍 di daftar obrolan): bayar pakai gem Pulau Mancing (save game di localStorage 'pulau-mancing'), beli warna aksen & cincin foto profil. Tanpa Rules baru.
+- v37: Tab Status: baris 'Pembaruan terbaru' memakai cincin di avatar (gradasi = belum dilihat, abu-abu = sudah), titik kecil dihapus.
 - v34b: Wallpaper & hapus wallpaper digabung jadi satu tombol di menu ⋮.
 - v34: Menu ＋ jadi grid satu ketukan (Game tanpa submenu), tombol ＋ pindah ke kiri bersama 😀 (jauh dari kirim), menu ⋮ tanpa tombol Tutup.
 - v33: Menu ＋ dan ⋮ dirapikan: aksi kirim (kamera, coret, nobar, game) pindah ke ＋, menu ⋮ jadi 2 kolom pendek. Ketuk judul = gulir ke atas dihapus.
@@ -144,7 +150,7 @@ input{-webkit-user-select:text;user-select:text}
 #rbx{width:30px;height:30px;font-size:14px}
 .bub .q{flex-basis:100%;margin:0 0 4px;padding:4px 8px;border-left:3px solid var(--ac);background:rgba(0,0,0,.08);border-radius:6px;font-size:.88em;overflow:hidden;min-width:0}
 .bub .q b{display:block;font-size:.9em;color:var(--ac)}.bub .q span{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bub .mt.rd{color:#2aa8ff}
+.bub .mt.rd{color:var(--ink);font-weight:700}
 /* ringan di HP: gelembung tanpa blur, blob jadi layer sendiri */
 .bub.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--glass2);box-shadow:0 2px 8px var(--shadow)}
 .blob{will-change:transform}
@@ -511,7 +517,7 @@ form.rec:not(.lk) #vnb{transform:scale(1.4)!important;background:#ff4d5e;color:#
 .bub.imb .ph,.bub.imb .alg{border-radius:14px}
 .bub.imb .cap{padding:5px 8px 4px}
 .bub.imb .mt{position:absolute;right:8px;bottom:7px;margin:0;padding:0 6px;background:rgba(0,0,0,.45);color:#fff;border-radius:8px;line-height:1.5}
-.bub.imb .mt.rd{color:#7cc4ff}
+.bub.imb .mt.rd{color:#fff;font-weight:700}
 
 /* ===== v12: animasi stiker, ledakan reaksi, titik mengetik, editor foto ===== */
 .row:not(.na) .bub.stk .tx{animation:stkL .65s cubic-bezier(.2,1.2,.4,1)}
@@ -731,6 +737,21 @@ body.nbon #nbrx button{background:rgba(255,255,255,.16)}
 #aduov{position:fixed;inset:0;z-index:70;background:#0b0d14;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
 #aduov .aduw{display:flex;flex-direction:column;gap:12px;align-items:center;max-width:320px}#aduov .adub{font-size:64px}#aduov b{font-size:30px}#aduov small{opacity:.75;font-size:15px}
 </style>
+<style id="shcss">
+#shop .card{max-width:420px;height:min(86vh,640px)}
+#shbal{font-size:20px;font-weight:800;padding:8px 14px;border-radius:16px;background:rgba(255,200,60,.2);align-self:flex-start}
+#shnt{color:var(--mute);font-size:12px;line-height:1.35}
+#shl{display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1;min-height:0}
+#shl .sht{font-size:12px;font-weight:700;color:var(--mute);margin:8px 2px 0;text-transform:uppercase;letter-spacing:.04em}
+#shl .shr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:16px;background:rgba(0,0,0,.08)}
+#shl .shi{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:18px;border:2px solid rgba(255,255,255,.5)}
+#shl .shx{display:flex;flex-direction:column;min-width:0;flex:1}
+#shl .shx b{font-size:14.5px}#shl .shx small{font-size:12px;color:var(--mute)}
+#shl .shr button{flex:none;min-width:84px;height:36px;border-radius:18px;font-size:13px;font-weight:700;padding:0 12px}
+#shl .shr button.on{background:var(--ac);color:#04251a}
+#shl .shr button:disabled{opacity:.5}
+@keyframes shRb{0%{box-shadow:0 0 0 2.5px var(--bg1),0 0 0 5px #ff5f5f}25%{box-shadow:0 0 0 2.5px var(--bg1),0 0 0 5px #ffd23f}50%{box-shadow:0 0 0 2.5px var(--bg1),0 0 0 5px #3fe0a0}75%{box-shadow:0 0 0 2.5px var(--bg1),0 0 0 5px #4aa3df}100%{box-shadow:0 0 0 2.5px var(--bg1),0 0 0 5px #c06bff}}
+</style>
 </head>
 <body>
 <div id="wp" hidden></div>
@@ -740,7 +761,7 @@ body.nbon #nbrx button{background:rgba(255,255,255,.16)}
     <header class="glass">
       <button id="lb" type="button" title="Kembali ke Chat Umum">←</button><button id="me" class="av" title="Profil"></button>
       <div><h1>Pesan pribadi</h1><small id="st">Menghubungkan…</small></div>
-      <div class="sp"><a class="btn" href="index.html" title="Kembali ke Pulau Mancing">🎣</a><button id="clh" type="button" title="Riwayat panggilan">📞</button><button id="se" title="Pengaturan">⚙️</button></div>
+      <div class="sp"><a class="btn" href="index.html" title="Kembali ke Pulau Mancing">🎣</a><button id="shb" type="button" title="Shop (pakai gem Pulau Mancing)">🛍</button><button id="clh" type="button" title="Riwayat panggilan">📞</button><button id="se" title="Pengaturan">⚙️</button></div>
     </header>
     <input id="q" placeholder="🔍 Cari DM…" autocomplete="off">
     <div id="lfc" class="seg sm"><button type="button" data-v="all">Semua</button><button type="button" data-v="unread">Belum dibaca</button><button type="button" data-v="pin">Disematkan</button></div>
@@ -842,6 +863,7 @@ body.nbon #nbrx button{background:rgba(255,255,255,.16)}
   <h2 id="pcdN" style="margin:6px 0 0"></h2>
   <small id="pcdU" style="color:var(--mute)"></small>
   <div id="pcdB" style="font-size:14px;margin:2px 0"></div>
+  <div id="pcdT" style="font-size:13px;margin:2px 0;padding:5px 12px;border-radius:14px;background:var(--glass)" hidden></div>
   <small id="pcdS"></small>
   <div class="acts"><button id="pcdD" type="button" class="pill pri">💬 Kirim DM</button><button id="pcdM" type="button" class="pill">@ Sebut</button></div>
   <div class="acts" style="margin-top:0"><button id="pcdX" type="button" class="pill">Tutup</button></div>
@@ -861,6 +883,7 @@ body.nbon #nbrx button{background:rgba(255,255,255,.16)}
   <div class="acts"><button id="ipx" type="button" class="pill">Batal</button><button id="ips" type="button" class="pill pri">Kirim ➤</button></div>
 </div></div>
 <div id="sl" class="ov" hidden><div class="card glass"><h2>⭐ Pesan berbintang</h2><div id="slb" class="slb"></div><div class="acts"><button id="slx" type="button" class="pill">Tutup</button></div></div></div>
+<div id="shop" class="ov" hidden><div class="card glass"><h2>🛍 Shop</h2><div id="shbal"></div><small id="shnt">Bayar pakai 💎 gem dari Pulau Mancing. Kalau game masih terbuka di tab lain, muat ulang game setelah belanja.</small><div id="shl"></div><div class="acts"><button id="shx" type="button" class="pill pri">Tutup</button></div></div></div>
 <div id="gal" class="ov" hidden><div class="card glass"><h2>🖼 Galeri media</h2><div id="galt"><button type="button" data-t="img" class="on">📷 Foto</button><button type="button" data-t="vid">🎬 Video</button></div><div id="galg"></div><div class="acts"><button id="galm" type="button" class="pill" hidden>Muat lebih banyak</button><button id="galx" type="button" class="pill pri">Tutup</button></div></div></div>
 <div id="iv" hidden><div class="ivb"><a id="ivs" class="btn" download="foto-pulau-mancing.jpg" title="Simpan foto">⬇️</a><button id="ivx" type="button" title="Tutup">✕</button></div><img id="ivi" alt="Foto"><button id="ivp" class="ivn" type="button" title="Sebelumnya" hidden>‹</button><button id="ivn" class="ivn" type="button" title="Berikutnya" hidden>›</button><div id="ivc" hidden></div></div>
 <script>
@@ -1123,12 +1146,14 @@ let pcU=null;
 function openPc(u){if(!u||!AU)return;pcU=u;const me=u===AU.uid,p=me?(prof||{}):(profs[u]||{});
   paintAv($('pcdA'),u);$('pcdN').textContent=me?myName():chName(p.n||nameOf(u));
   const un=me?AU.u:dirRev[u];$('pcdU').textContent=un?'@'+un:'';
-  const bio=chText(p.b||'');$('pcdB').textContent=bio;$('pcdB').hidden=!bio;
+  const bio=chText(p.b||'');$('pcdB').textContent=bio;$('pcdB').hidden=!bio;const nt=(typeof p.nt==='string'&&p.nt&&+p.nq>Date.now()-864e5)?chText(p.nt).slice(0,60):'';$('pcdT').textContent=nt?'\u{1F4AD} '+nt:'';$('pcdT').hidden=!nt;$('pcdA').style.cursor=(pics[u]&&pics[u].src)?'zoom-in':'';
   const on=me||online.has(u),t=+p.t||0;$('pcdS').textContent=on?'\u{1F7E2} Online':(t?'Terakhir aktif '+stamp(t):'');$('pcdS').style.color=on?'var(--ac)':'var(--mute)';
   $('pcdD').textContent=me?'\u270F\uFE0F Edit profil':'\u{1F4AC} Kirim DM';$('pcdM').hidden=me||view!=='pub';$('pcd').hidden=false}
 $('pcdD').onclick=()=>{const u=pcU;$('pcd').hidden=true;if(!u)return;if(u===AU.uid)openPf(false);else openConv(u)};
 $('pcdM').onclick=()=>{const u=pcU;$('pcd').hidden=true;if(u&&view==='pub')mentionTo(u===AU.uid?myName():nameOf(u))};
 $('pcdX').onclick=()=>{$('pcd').hidden=true};
+$('pcdA').onclick=()=>{const q=pics[pcU];if(!q||!q.src)return;const o=document.createElement('div');o.className='ov';o.style.zIndex=40;const im=document.createElement('img');im.src=q.src;im.alt='';im.style.cssText='width:min(80vw,360px);height:min(80vw,360px);object-fit:cover;border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.5)';o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o)};
+$('cn').style.cursor='pointer';$('cn').addEventListener('click',()=>{if(view==='dm'&&dm)openPc(dm.peer)});
 $('pcd').addEventListener('click',e=>{if(e.target===$('pcd'))$('pcd').hidden=true});
 function renderOns(){const bar=$('ons');if(view!=='pub'||!AU){bar.hidden=true;return}
   const us=[...online].filter(u=>u!==AU.uid&&!muted[u]).sort((a,b)=>nameOf(a).localeCompare(nameOf(b))).slice(0,24);
@@ -1375,7 +1400,7 @@ function ci(id,sub,time,n){
   const r=document.createElement('div');r.className='ci';
   const w=document.createElement('div'),a=document.createElement('div'),mid=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
   w.className='avw';a.className='av';
-  if(id==='pub'){a.textContent='🌐';a.style.background=GRP}else paintAv(a,id);
+  if(id==='pub'){a.textContent='🌐';a.style.background=GRP}else{paintAv(a,id);a.style.cursor='pointer';a.addEventListener('click',e=>{e.stopPropagation();openPc(id)})}
   w.appendChild(a);if(id!=='pub'&&online.has(id)){const o=document.createElement('i');o.className='on';w.appendChild(o)}
   mid.className='mid';b.textContent=id==='pub'?'Chat Umum':nameOf(id);s.textContent=sub;mid.append(b,s);r.append(w,mid);
   if(time||n){const rt=document.createElement('div'),ts=document.createElement('small');rt.className='rt';ts.textContent=time||'';rt.appendChild(ts);
@@ -3032,8 +3057,8 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
 #stb{display:flex;gap:12px;overflow-x:auto;padding:2px 6px 4px;flex:none;scrollbar-width:none}
 #stb::-webkit-scrollbar{display:none}
 #stb .stc{flex:none;width:64px;height:auto;border:0;border-radius:0;background:none;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;color:var(--ink)}
-#stb .stc .rg{position:relative;width:58px;height:58px;border-radius:50%;padding:3px;display:grid;place-items:center;background:var(--mute)}
-#stb .stc.un .rg{background:conic-gradient(var(--ac),#7b5cff,#4aa3df,var(--ac))}
+#stb .stc .rg{position:relative;width:58px;height:58px;border-radius:50%;padding:3px;display:grid;place-items:center;background:var(--b,#9aa0a6)}
+#stb .stc.un .rg{background:var(--b,#25d366)}
 #stb .stc.no .rg{background:none;border:2px dashed var(--mute)}
 #stb .stc .rg .av{width:100%;height:100%;font-size:24px;border:2px solid var(--bg1)}
 #stb .stc .pl{position:absolute;right:-3px;bottom:-3px;width:22px;height:22px;border-radius:50%;background:var(--ac);color:#04251a;font:700 16px/22px sans-serif;text-align:center;border:2px solid var(--bg1);font-style:normal}
@@ -3108,6 +3133,11 @@ const ago=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?'B
 const last=u=>{const a=ST[u];return a&&a.length?a[a.length-1].t:0};
 const unseen=u=>last(u)>(+seenM[u]||0);
 const hueId=s=>{let h=0;s=String(s);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%360};
+const RG_G='#25d366',RG_X='#9aa0a6',shownS={};
+function rgCg(n,f,c){const g=n>1?7:0;let o=[],e=0;for(let i=0;i<n;i++){const a=i*360/n+g/2,b=(i+1)*360/n-g/2;o.push('transparent '+e+'deg '+a+'deg',(f(i)?c:'transparent')+' '+a+'deg '+b+'deg');e=b}o.push('transparent '+e+'deg 360deg');return'conic-gradient('+o.join(',')+')'}
+function ring(el,u){const a=ST[u];if(!a||!a.length)return;const s=+seenM[u]||0,p=shownS[u],n=a.length,now=a.map(x=>x.t>s),old=p==null?now:a.map(x=>x.t>p),gone=old.map((o,i)=>o&&!now[i]);shownS[u]=s;
+  el.style.setProperty('--b',rgCg(n,()=>true,RG_X));el.style.setProperty('--k',rgCg(n,i=>now[i],RG_G));el.style.setProperty('--f',rgCg(n,i=>gone[i],RG_G));
+  if(gone.some(Boolean)){el.classList.add('rf');setTimeout(()=>el.classList.remove('rf'),40)}}
 function purge(sid,x){try{api('/cview/'+AU.uid+'/'+sid+'.json',{method:'DELETE'}).catch(()=>{});api('/cstat/'+AU.uid+'/'+sid+'.json',{method:'DELETE'}).catch(()=>{});api('/vnp/'+x.id+'.json',{method:'DELETE'}).catch(()=>{})}catch(e){}}
 
 // ---------- ambil data ----------
@@ -3130,7 +3160,7 @@ async function fetchAll(force){
 // ---------- baris status di daftar obrolan ----------
 function card(u,mine){
   const has=!!ST[u],w=E('button','stc'+(has?(mine||unseen(u)?' un':''):' no'));w.type='button';
-  const rg=E('span','rg'),av=E('div','av');paintAv(av,u);rg.appendChild(av);
+  const rg=E('span','rg'),av=E('div','av');paintAv(av,u);rg.appendChild(av);if(has)ring(rg,u);
   if(mine){const p=E('i','pl','+');p.title='Tambah status';p.onclick=ev=>{ev.stopPropagation();openSheet()};rg.appendChild(p)}
   w.append(rg,E('small','',mine?'Statusku':nameOf(u)));
   w.onclick=()=>{if(mine&&!has)openSheet();else openViewer(u)};
@@ -3153,7 +3183,7 @@ async function noteSet(text){
 function ntSync(){const ni=$('stni');if(!ni)return;const n=noteOf(AU.uid);if(document.activeElement!==ni)ni.value=n?n.t:'';const d=$('stnd');if(d)d.hidden=!n}
 let pxSig='';
 function px(force){const x=$('stxb');if(!x||!AU)return;
-  const oth0=Object.keys(ST).filter(u=>u!==AU.uid).sort((p,q)=>last(q)-last(p));
+  const oth0=Object.keys(ST).filter(u=>u!==AU.uid).sort((p,q)=>(unseen(q)-unseen(p))||(last(q)-last(p)));
   const nts=Object.keys(profs).filter(u=>u!==AU.uid&&noteOf(u)).sort((p,q)=>noteOf(q).q-noteOf(p).q);
   const sg=oth0.map(u=>u+ST[u].length+':'+last(u)+(unseen(u)?1:0)).join()+'|'+nts.map(u=>u+noteOf(u).q).join()+'|'+Math.floor(Date.now()/6e4);
   if(!force&&sg===pxSig)return;pxSig=sg;x.textContent='';
@@ -3161,10 +3191,11 @@ function px(force){const x=$('stxb');if(!x||!AU)return;
   const tiles=E('div','xtl');[['📷','Foto','sts1'],['🎬','Video','sts2'],['🎵','Musik','sts3']].forEach(a=>{const t=E('button','xti');t.type='button';t.append(E('span','xe',a[0]),E('small','',a[1]));t.onclick=()=>{const bt=$(a[2]);if(bt)bt.click()};tiles.appendChild(t)});x.appendChild(tiles);
   const oth=oth0;
   if(nts.length){x.appendChild(E('div','xt','Catatan teman'));
-    nts.forEach(u=>{const n=noteOf(u),r=E('button','xrw');r.type='button';const av=E('div','av sm');paintAv(av,u);const tx=E('span','xtx');tx.append(E('b','',nameOf(u)),E('small','xnt','💭 '+n.t+' · '+agoS(n.q)));r.append(av,tx);r.onclick=()=>openConv(u);x.appendChild(r)})}
-  x.appendChild(E('div','xt','Pembaruan terbaru'));
+    nts.forEach(u=>{const n=noteOf(u),r=E('button','xrw');r.type='button';const av=E('div','av sm');paintAv(av,u);av.onclick=e=>{e.stopPropagation();openPc(u)};const tx=E('span','xtx');tx.append(E('b','',nameOf(u)),E('small','xnt','💭 '+n.t+' · '+agoS(n.q)));r.append(av,tx);r.onclick=()=>openConv(u);x.appendChild(r)})}
+  const nu=oth.filter(u=>unseen(u)).length;x.appendChild(E('div','xt',(nu||!oth.length)?'Pembaruan terbaru':'Sudah dilihat'));
   if(!oth.length){const em=E('div','xem');em.append(E('div','xe2','🎣'),E('b','','Belum ada status dari teman'),E('small','','Jadilah yang pertama posting! Status hilang sendiri setelah 24 jam.'));x.appendChild(em)}
-  else oth.forEach(u=>{const r=E('button','xrw');r.type='button';const av=E('div','av sm');paintAv(av,u);const tx=E('span','xtx');tx.append(E('b','',nameOf(u)),E('small','',ST[u].length+' status · '+agoS(last(u))));r.append(av,tx);if(unseen(u))r.appendChild(E('i','xdot'));r.onclick=()=>openViewer(u);x.appendChild(r)});
+  else oth.forEach((u,i)=>{if(nu&&i===nu)x.appendChild(E('div','xt','Sudah dilihat'));const r=E('button','xrw');r.type='button';if(!unseen(u))r.classList.add('xsn');const av=E('div','av sm');paintAv(av,u);const rw=E('span','xrg'+(unseen(u)?' un':''));rw.appendChild(av);ring(rw,u);const tx=E('span','xtx');tx.append(E('b','',nameOf(u)),E('small','',ST[u].length+' status · '+agoS(last(u))));r.append(rw,tx);r.onclick=()=>openViewer(u);x.appendChild(r)});
+  if(oth.length)return;
   x.appendChild(E('div','xt','Tahukah kamu?'));
   const tp=E('div','xtp');['❤️ Ketuk reaksi saat melihat status teman','💬 Balas status untuk langsung kirim DM','⏳ Semua status hilang otomatis setelah 24 jam','👁 Lihat siapa saja yang sudah melihat statusmu','💭 Pasang catatan singkat, hilang setelah 24 jam'].forEach(t=>tp.appendChild(E('div','xtpi',t)));x.appendChild(tp)}
 function paint(){
@@ -3904,6 +3935,17 @@ body.typing #bnav{display:none}
 #stx .xrw .xtx{display:flex;flex-direction:column;min-width:0;flex:1}
 #stx .xrw b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #stx .xrw small{font-size:12px;color:var(--mute)}
+#stx .xrw.xsn{opacity:.6}
+#stx .xrg{width:40px;height:40px;border-radius:50%;padding:3px;display:grid;place-items:center;flex:none;position:relative;background:var(--b,#9aa0a6)}
+#stx .xrg.un{background:var(--b,#25d366)}
+#stx .xrg .av{width:100%;height:100%;font-size:16px;border:2px solid var(--bg1)}
+#stb .stc .rg::before,#stb .stc .rg::after,#stx .xrg::before,#stx .xrg::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:0;pointer-events:none}
+#stb .stc .rg::after,#stx .xrg::after{background:var(--k,none)}
+#stb .stc .rg::before,#stx .xrg::before{background:var(--f,none);opacity:0;transition:opacity .5s ease}
+#stb .stc .rg.rf::before,#stx .xrg.rf::before{opacity:1;transition:none}
+#stb .stc .rg .av,#stx .xrg .av{position:relative;z-index:1}
+#stb .stc .pl{z-index:2}
+
 #stx .xdot{width:10px;height:10px;border-radius:50%;background:var(--ac);flex:none}
 #stx .xem{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:18px 12px;border-radius:16px;background:rgba(0,0,0,.1)}
 #stx .xem .xe2{font-size:34px}#stx .xem small{color:var(--mute);font-size:12.5px}
@@ -3994,6 +4036,87 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault
     if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;
     const st=vl.classList.contains('stm');if(st===(dx<0))return;
     e.preventDefault();$('bnav').children[dx<0?2:1].click();scrAnim(vl,dx<0)});
+})();
+</script>
+<script>
+/* ===== v38: SHOP (bayar pakai gem Pulau Mancing; save game di localStorage 'pulau-mancing') ===== */
+(function(){
+'use strict';
+const GK='pulau-mancing',DK='ch-shop';
+const ACC=[{id:'a1',n:'Aksen Emas',c:'#ffc83d',p:500,i:'🟡'},{id:'a2',n:'Aksen Merah Muda',c:'#ff5fa2',p:500,i:'🌸'},{id:'a3',n:'Aksen Ungu',c:'#9b6bff',p:500,i:'🔮'},{id:'a4',n:'Aksen Langit',c:'#2aa8ff',p:500,i:'🌊'}];
+const RING=[{id:'r1',n:'Cincin Emas',css:'box-shadow:0 0 0 2.5px var(--bg1),0 0 0 5px #ffc83d',p:800,i:'💍'},{id:'r2',n:'Cincin Pelangi',css:'animation:shRb 4s linear infinite',p:1500,i:'🌈'}];
+const BUB=[{id:'b1',n:'Gelembung Laut',c:'linear-gradient(135deg,#0b4f8a,#0e7c86)',p:800,i:'🐚'},{id:'b2',n:'Gelembung Senja',c:'linear-gradient(135deg,#7a2b66,#b4532a)',p:800,i:'🌇'},{id:'b3',n:'Gelembung Emas',c:'linear-gradient(135deg,#5c3d00,#93690a)',p:1500,i:'👑'}];
+const el=id=>document.getElementById(id);
+let D={own:[],eq:{}};
+try{const x=JSON.parse(localStorage.getItem(DK)||'null');if(x&&Array.isArray(x.own))D={own:x.own.filter(v=>typeof v==='string'),eq:(x.eq&&typeof x.eq==='object')?x.eq:{},pub:!!x.pub}}catch(e){}
+const saveD=()=>{try{localStorage.setItem(DK,JSON.stringify(D))}catch(e){}};
+const fmt=n=>Math.round(n).toLocaleString('id-ID');
+function game(){try{const o=JSON.parse(localStorage.getItem(GK)||'null');return o&&Array.isArray(o.inv)&&typeof o.gems==='number'?o:null}catch(e){return null}}
+function apply(){let c='';const a=ACC.find(x=>x.id===D.eq.acc);if(a&&D.own.includes(a.id))c+=':root{--ac:'+a.c+'!important}';
+  RING.forEach(r=>{c+='.av[data-ring="'+r.id+'"]{'+r.css+'}'});
+  ACC.forEach(x=>{c+='.mh[data-acc="'+x.id+'"]>.mn,#pcd[data-acc="'+x.id+'"] #pcdN{color:'+x.c+'!important}'});
+  BUB.forEach(x=>{const q='.row[data-bub="'+x.id+'"] .bub:not(.stk):not(.imb)';c+=q+'{background:'+x.c+'!important;color:#fff!important}'+q+' .mt,'+q+' .mu,'+q+' a{color:#ffffffd9!important}'+q+' .mn{text-shadow:0 1px 2px #000a}'});
+  let st=el('shopst');if(!st){st=document.createElement('style');st.id='shopst';document.head.appendChild(st)}st.textContent=c}
+/* v39: bagikan kosmetik yang dipakai lewat /cshop/<uid> = {a:aksen, r:cincin} */
+let SH={},sent=null,busy=false;
+const mine=()=>({a:D.own.includes(D.eq.acc)?D.eq.acc:'',r:D.own.includes(D.eq.ring)?D.eq.ring:'',b:D.own.includes(D.eq.bub)?D.eq.bub:''});
+function skin(row){if(!row._u||!row.classList.contains('row'))return;
+  const c=(AU&&row._u===AU.uid)?mine():(SH[row._u]||{});
+  if(BUB.some(x=>x.id===c.b))row.dataset.bub=c.b;else delete row.dataset.bub}
+const mo=new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1)skin(n)})));
+['msgs','dmc'].forEach(i=>mo.observe(el(i),{childList:true,subtree:true}));
+const paint0=paintAv;
+paintAv=function(av,u){paint0(av,u);
+  const c=(AU&&u===AU.uid)?mine():(SH[u]||{});
+  if(RING.some(x=>x.id===c.r))av.dataset.ring=c.r;else delete av.dataset.ring;
+  const box=av.id==='pcdA'?el('pcd'):(av.classList.contains('xs')?av.parentNode:null);
+  if(box){if(ACC.some(x=>x.id===c.a))box.dataset.acc=c.a;else delete box.dataset.acc}};
+function repaint(){if(!AU)return;[pub,dm].forEach(f=>{if(f)f.rows.forEach(r=>{r._pk=null;skin(r)})});refreshAll()}
+async function push(){
+  if(!AU)return;const m=mine(),has=!!(m.a||m.r||m.b),key=AU.uid+JSON.stringify(m);
+  if(key===sent||(!has&&!D.pub))return;
+  const url='/cshop/'+AU.uid+'.json',put=o=>api(url,{method:'PUT',body:JSON.stringify(o)});
+  try{let r=has?await put(m):await api(url,{method:'DELETE'});
+    if(!r.ok&&m.b){const o=await put({a:m.a,r:m.r});if(o.ok){D.pub=true;saveD()}el('shnt').textContent='Gelembung belum terlihat orang lain: tambahkan "b" di Rules cshop.';return}
+    if(r.ok){sent=key;D.pub=has;saveD()}
+    else if(r.status===401||r.status===403)el('shnt').textContent='Belum terlihat orang lain: pasang Rules /cshop di Firebase dulu.'}catch(e){}}
+async function sync(){
+  if(busy||document.hidden||!AU)return;busy=true;
+  try{await push();const r=await api('/cshop.json');
+    if(r.ok){const d=(await r.json())||{};if(JSON.stringify(d)!==JSON.stringify(SH)){SH=d;repaint()}}}catch(e){}
+  busy=false}
+setInterval(sync,60000);setTimeout(sync,3000);
+document.addEventListener('visibilitychange',sync);
+function E(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+let pend=null,pt=0;
+function row(it,slot){
+  const r=E('div','shr'),ic=E('span','shi',it.i);if(it.c)ic.style.background=it.c;
+  const tx=E('span','shx');tx.append(E('b','',it.n),E('small','',D.own.includes(it.id)?'Dimiliki':'💎 '+fmt(it.p)));
+  const b=E('button'),own=D.own.includes(it.id),on=D.eq[slot]===it.id,g=game();
+  if(own){b.textContent=on?'Dipakai ✓':'Pakai';if(on)b.className='on';b.onclick=()=>{if(on)delete D.eq[slot];else D.eq[slot]=it.id;saveD();apply();draw();push();repaint()}}
+  else{const ok=g&&g.gems>=it.p;b.textContent=pend===it.id?'Yakin? 💎'+fmt(it.p):'Beli 💎'+fmt(it.p);b.disabled=!g||!ok;
+    b.onclick=()=>{if(pend!==it.id){pend=it.id;clearTimeout(pt);pt=setTimeout(()=>{pend=null;draw()},3000);draw();return}pend=null;clearTimeout(pt);buy(it,slot)}}
+  r.append(ic,tx,b);return r}
+function buy(it,slot){
+  const g=game();if(!g){toast('Data game tidak ditemukan');return}
+  if(g.gems<it.p){toast('Gem kurang (butuh '+fmt(it.p)+')');draw();return}
+  const left=g.gems-it.p;g.gems=left;
+  try{localStorage.setItem(GK,JSON.stringify(g))}catch(e){toast('Gagal menyimpan, gem tidak dipotong');return}
+  const chk=game();if(!chk||chk.gems!==left){toast('Gagal menyimpan, coba lagi');return}
+  D.own.push(it.id);D.eq[slot]=it.id;saveD();apply();draw();push();repaint();toast('Dibeli: '+it.n+'!')}
+function draw(){
+  const g=game(),bal=el('shbal');bal.textContent=g?'💎 '+fmt(g.gems):'💎 –';
+  const l=el('shl');l.textContent='';
+  if(!g){l.appendChild(E('small','','Belum ada data Pulau Mancing di perangkat ini. Main game dulu, lalu buka Shop lagi.'));return}
+  l.appendChild(E('div','sht','Warna aksen'));ACC.forEach(x=>l.appendChild(row(x,'acc')));
+  l.appendChild(E('div','sht','Gelembung chat'));BUB.forEach(x=>l.appendChild(row(x,'bub')));
+  l.appendChild(E('div','sht','Cincin foto profil'));RING.forEach(x=>l.appendChild(row(x,'ring')));
+  if(D.eq.acc||D.eq.ring||D.eq.bub){const r=E('button','pill','Kembali ke tampilan bawaan');r.style.marginTop='8px';r.onclick=()=>{D.eq={};saveD();apply();draw();push();repaint()};l.appendChild(r)}}
+function open(){pend=null;draw();el('shop').hidden=false}
+el('shb').onclick=open;el('shx').onclick=()=>{el('shop').hidden=true};
+el('shop').addEventListener('click',e=>{if(e.target===el('shop'))el('shop').hidden=true});
+addEventListener('storage',e=>{if(e.key===GK&&!el('shop').hidden)draw()});
+apply();document.querySelectorAll('.feed .row').forEach(skin);
 })();
 </script>
 </body>
