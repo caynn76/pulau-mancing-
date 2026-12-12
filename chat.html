@@ -116,7 +116,6 @@ form button{width:42px;height:42px}
 .avw{position:relative;flex:none}.avw .on{position:absolute;right:-1px;bottom:-1px;width:13px;height:13px;border-radius:50%;background:#34d27b;border:2px solid var(--bg1)}
 .grid button.on{outline:2.5px solid var(--ink);outline-offset:1px}
 #rot{display:none;z-index:20;text-align:center;font-size:18px;line-height:1.6}
-@media (orientation:landscape) and (max-height:520px){#rot{display:flex}}
 .ov{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,15,40,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .card{width:100%;max-width:380px;max-height:100%;overflow-y:auto;border-radius:30px;padding:20px;display:flex;flex-direction:column;gap:8px}
 .card h2{margin:0 0 4px;font-size:19px}.card label{font-size:12px;color:var(--mute);margin-top:6px}
@@ -2128,7 +2127,7 @@ function albBuild(tx,al,f,me){tx.className='tx albm';const g=document.createElem
   if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();all()}},{rootMargin:'300px'});io.observe(tx)}else all()}
 
 // mulai (kunci layar tegak / portrait)
-try{const o=screen.orientation;if(o&&o.lock)o.lock('portrait').catch(()=>{})}catch(e){}
+
 async function init(){
   document.querySelectorAll('button[title],a[title]').forEach(b=>b.setAttribute('aria-label',b.title));
   sv('pm-last','chat');
@@ -4468,5 +4467,25 @@ $('ctn').onclick=fresh;$('ctx').onclick=()=>{clearInterval(iv);iv=0;$('ct').hidd
 window.caturOpen=()=>{if(NET){NET=null;clearInterval(iv);iv=0;$('ctn').hidden=false;$('ctt').hidden=false;if(LOCAL){S=LOCAL.S;last=LOCAL.last;sel=null;hint=[];$('ctpr').textContent=''}else S=null}$('ctg').textContent='';$('ctsk').textContent='';$('ct').hidden=false;if(!S)fresh();else{if(S.log.length&&!S.over&&!iv)start();draw()}};
 window._ct={fresh:fresh,moves:moves,get S(){return S}}})();
 </script>
+<style>/* tampilan PC: daftar kiri, percakapan kanan */
+@media (min-width:900px){
+body:not(.nbon) #app{max-width:1200px}
+body:not(.nbon) #app:has(>#vc:not([hidden])){display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+body:not(.nbon) #app:has(>#vc:not([hidden]))>#vl{display:flex!important;grid-column:1;grid-row:1;min-height:0;min-width:0}
+body:not(.nbon) #app:has(>#vc:not([hidden]))>#vc{grid-column:2;grid-row:1;min-height:0;min-width:0}
+body:not(.nbon) #bk{display:none}
+#ctb,.ctp{width:min(96vw,66vh,620px)!important}#ctb button{font-size:min(7vh,58px)!important}
+}</style>
+<script>
+addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||innerWidth<900)return;const ct=document.getElementById('ct');if(ct&&!ct.hidden){document.getElementById('ctx').click();return}
+ const o=[...document.querySelectorAll('.ov')].find(x=>!x.hidden);if(!o&&(view==='dm'||view==='pub'))document.getElementById('bk').click()});
+</script>
+<style>/* HP miring */
+@media (orientation:landscape) and (max-height:520px){
+body:not(.nbon) #app{max-width:none;gap:4px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left))}
+body:not(.nbon) #app header{padding-top:2px;padding-bottom:2px}
+#ct{justify-content:flex-start;overflow-y:auto}#ct>*{flex:none}
+#ctb,.ctp{width:min(96vw,74vh)!important}#ctb button{font-size:7vh!important}
+}</style>
 </body>
 </html>
