@@ -4261,5 +4261,51 @@ tx.onclick=()=>{cClose();window.stBg=0;tray.hidden=true};
 new MutationObserver(()=>{if(window.stBg){const t=$('stcm').textContent;if(t)tt.textContent='⏳ '+t}}).observe($('stcm'),{childList:true,characterData:true,subtree:true});
 })();
 </script>
+<script>
+/* v49: menu ⋮ ringkas + tema warna per obrolan (disimpan di HP ini) */
+(function(){
+const box=$('mn1').parentNode,dmc=$('dmc');
+const st=document.createElement('style');
+st.textContent='#mn .dlb.ringkas .mx{display:none!important}#mn .dlb #mnmore,#mn .dlb #tmrow{grid-column:1/-1}#tmrow{display:flex;justify-content:space-between;gap:6px}#tmrow[hidden]{display:none}#tmrow button{width:40px;height:40px;border-radius:50%;padding:0;border:2px solid transparent}#tmrow button[aria-pressed=true]{border-color:var(--ink)}';
+document.head.appendChild(st);
+const TM=[['Bawaan',''],['Laut','14,140,170'],['Daun','46,160,90'],['Senja','230,120,50'],['Anggur','140,90,220'],['Karang','230,80,120']];
+let T={};try{T=JSON.parse(ld('ch-tm')||'{}')||{}}catch(e){}
+const pair=()=>view==='dm'&&dm&&dm.pair||'';
+let last=null;
+function paint(){const c=T[pair()]||'';if(c===last)return;last=c;
+  if(c){dmc.style.setProperty('--me','rgba('+c+',.42)');dmc.style.setProperty('--ac','rgb('+c+')')}
+  else{dmc.style.removeProperty('--me');dmc.style.removeProperty('--ac')}}
+const mk=(id,txt)=>{const b=document.createElement('button');b.type='button';b.className='pill';b.id=id;b.textContent=txt;box.appendChild(b);return b};
+const tmb=mk('mntm','🎨 Tema obrolan'),row=document.createElement('div'),more=mk('mnmore','');
+row.id='tmrow';row.hidden=true;box.appendChild(row);
+TM.forEach(t=>{const b=document.createElement('button');b.type='button';b.title=t[0];b.setAttribute('aria-label',t[0]);b.dataset.c=t[1];
+  b.style.background=t[1]?'rgb('+t[1]+')':'linear-gradient(135deg,#fff 50%,#888 50%)';
+  b.onclick=()=>{const p=pair();if(!p)return;if(t[1])T[p]=t[1];else delete T[p];sv('ch-tm',JSON.stringify(T));paint();mark()};
+  row.appendChild(b)});
+const mark=()=>row.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.c===(T[pair()]||''))));
+tmb.onclick=()=>{row.hidden=!row.hidden;mark()};
+const setMore=open=>{box.classList.toggle('ringkas',!open);more.textContent=open?'Ringkas ▴':'Lainnya ▾'};
+more.onclick=()=>setMore(box.classList.contains('ringkas'));
+function sort(){[...box.children].forEach(b=>{if(b===more||b===row||b===tmb)return;
+  b.classList.toggle('mx',!(b.id==='mn1'||b.id==='mn5'||(b.id==='mnset'&&!pair())||/wallpaper/i.test(b.textContent)))});
+  box.append(tmb,row);[...box.querySelectorAll('.mx')].forEach(b=>box.appendChild(b));box.insertBefore(more,box.querySelector('.mx'))}
+new MutationObserver(()=>{if($('mn').hidden)return;tmb.hidden=!pair();row.hidden=true;sort();setMore(false)}).observe($('mn'),{attributes:true,attributeFilter:['hidden']});
+setInterval(paint,500);
+})();
+</script>
+<script>
+/* v50: area sentuh minimal 44px */
+(function(){const st=document.createElement('style');
+st.textContent='form button,#rbx,#vc header .sp button,#vc header .sp .btn,#sbar button,#sttray button,.pendr .px,#ipan .sw,#tmrow button{min-width:44px!important;min-height:44px!important}.grid button,.pendr .rt{min-height:44px!important}';
+document.head.appendChild(st)})();
+</script>
+<script>
+/* v51: header diringkas. Pengaturan Chat Umum pindah ke ⋮, Shop ke Pengaturan, riwayat panggilan cukup di tab Telepon */
+(function(){const st=document.createElement('style');st.textContent='#se2,#shb,#clh{display:none!important}';document.head.appendChild(st);
+const mk=(par,txt,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=txt;b.onclick=fn;par.appendChild(b);return b};
+const a=mk($('mn1').parentNode,'⚙️ Pengaturan',()=>{$('mn').hidden=true;$('se2').click()});a.className='pill';a.id='mnset';
+const nav=document.querySelector('#sg .sgnav');if(nav){const b=mk(nav,'',()=>{$('sg').hidden=true;$('shb').click()});const i=document.createElement('i');i.textContent='🛍';b.append(i,'Shop')}
+else{document.querySelector('style:last-of-type').textContent+='#shb{display:inline-block!important}'}})();
+</script>
 </body>
 </html>
