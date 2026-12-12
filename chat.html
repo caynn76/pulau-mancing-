@@ -16,6 +16,9 @@ Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
 Rules lengkap ada di firebase-rules-lengkap.json.
 - v35: PROFIL PENGGUNA LAIN bisa dibuka dari mana saja: ketuk avatar di daftar obrolan, Obrolan baru, daftar online, catatan teman, atau ketuk nama di header DM. Kartu profil kini menampilkan catatan aktif dan foto bisa diperbesar. Tanpa Rules baru.
 - v36: Tab Status: status yang belum dilihat di atas, yang sudah dilihat dipisah dan diredupkan; blok 'Tahukah kamu?' hanya muncul kalau belum ada status teman.
+- v43: foto profil resolusi tinggi (maks 5 MB sebelum diubah ukuran) di /cpich/<uid>; thumbnail /cpic tetap -> BUTUH Rules cpich
+- v42: badge level mancing di kartu profil (baca /lb/lvl)
+- v41: aksesori yang dimiliki muncul juga di Pengaturan > Tampilan (bagian 'Aksesori', pilih Bawaan/milikmu)
 - v40: gelembung chat bertema di SHOP -> Rules /cshop perlu field b
 - v39: kosmetik SHOP terlihat oleh orang lain (cincin avatar, warna nama) lewat /cshop/<uid> -> BUTUH Rules baru
 - v38: SHOP (tombol 🛍 di daftar obrolan): bayar pakai gem Pulau Mancing (save game di localStorage 'pulau-mancing'), beli warna aksen & cincin foto profil. Tanpa Rules baru.
@@ -1035,7 +1038,7 @@ const stamp=t=>isDay(t,0)?hm(t):isDay(t,1)?'Kemarin':new Date(t).toLocaleDateStr
 const lastSeen=u=>{const p=profs[u],t=p?+p.t||0:0;if(!t)return'offline';const d=isDay(t,0)?'hari ini ':isDay(t,1)?'kemarin ':new Date(t).toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit',year:'2-digit'})+' ';return'terakhir dilihat '+d+hm(t)};
 const hueOf=u=>{const p=profs[u];if(p&&typeof p.c==='number')return p.c;let h=0;const s=String(u);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h)%360};
 const nameOf=u=>{const p=profs[u];return(p&&p.n)||seen[u]||dirRev[u]||'Teman'};
-function paintAv(el,u){const p=pics[u];
+function paintAv(el,u){const p0=pics[u],p=(el.id==='pcdA'&&p0&&HQ[u]&&HQ[u].v===p0.v&&HQ[u].src)?HQ[u]:p0;
   if(p&&p.src){el.textContent='';el.style.background='url('+p.src+') center/cover';return}
   el.textContent=Array.from(nameOf(u))[0].toUpperCase();el.style.background='hsl('+hueOf(u)+',70%,62%)'}
 const GRP='linear-gradient(135deg,#4aa3df,#7b5cff)';
@@ -1144,7 +1147,7 @@ function rich(el,m){el.textContent='';
   txt(i,m.length)}
 let pcU=null;
 function openPc(u){if(!u||!AU)return;pcU=u;const me=u===AU.uid,p=me?(prof||{}):(profs[u]||{});
-  paintAv($('pcdA'),u);$('pcdN').textContent=me?myName():chName(p.n||nameOf(u));
+  paintAv($('pcdA'),u);hqLoad(u);$('pcdN').textContent=me?myName():chName(p.n||nameOf(u));
   const un=me?AU.u:dirRev[u];$('pcdU').textContent=un?'@'+un:'';
   const bio=chText(p.b||'');$('pcdB').textContent=bio;$('pcdB').hidden=!bio;const nt=(typeof p.nt==='string'&&p.nt&&+p.nq>Date.now()-864e5)?chText(p.nt).slice(0,60):'';$('pcdT').textContent=nt?'\u{1F4AD} '+nt:'';$('pcdT').hidden=!nt;$('pcdA').style.cursor=(pics[u]&&pics[u].src)?'zoom-in':'';
   const on=me||online.has(u),t=+p.t||0;$('pcdS').textContent=on?'\u{1F7E2} Online':(t?'Terakhir aktif '+stamp(t):'');$('pcdS').style.color=on?'var(--ac)':'var(--mute)';
@@ -1152,7 +1155,7 @@ function openPc(u){if(!u||!AU)return;pcU=u;const me=u===AU.uid,p=me?(prof||{}):(
 $('pcdD').onclick=()=>{const u=pcU;$('pcd').hidden=true;if(!u)return;if(u===AU.uid)openPf(false);else openConv(u)};
 $('pcdM').onclick=()=>{const u=pcU;$('pcd').hidden=true;if(u&&view==='pub')mentionTo(u===AU.uid?myName():nameOf(u))};
 $('pcdX').onclick=()=>{$('pcd').hidden=true};
-$('pcdA').onclick=()=>{const q=pics[pcU];if(!q||!q.src)return;const o=document.createElement('div');o.className='ov';o.style.zIndex=40;const im=document.createElement('img');im.src=q.src;im.alt='';im.style.cssText='width:min(80vw,360px);height:min(80vw,360px);object-fit:cover;border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.5)';o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o)};
+$('pcdA').onclick=()=>{const q=pics[pcU];if(!q||!q.src)return;const o=document.createElement('div');o.className='ov';o.style.zIndex=40;const im=document.createElement('img');im.src=(HQ[pcU]&&HQ[pcU].v===q.v&&HQ[pcU].src)||q.src;im.alt='';im.style.cssText='width:min(92vw,640px);height:min(92vw,640px);object-fit:cover;border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.5)';o.appendChild(im);o.onclick=()=>o.remove();document.body.appendChild(o)};
 $('cn').style.cursor='pointer';$('cn').addEventListener('click',()=>{if(view==='dm'&&dm)openPc(dm.peer)});
 $('pcd').addEventListener('click',e=>{if(e.target===$('pcd'))$('pcd').hidden=true});
 function renderOns(){const bar=$('ons');if(view!=='pub'||!AU){bar.hidden=true;return}
@@ -1466,7 +1469,7 @@ async function loadDir(){
   refreshAll();if(!convInit)pollConv();loadPics()}
 async function beat(){if(document.hidden||!prof)return;try{await api('/cprof/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(Object.assign({},prof,{t:Date.now()}))})}catch(e){}}
 // kustom profil (foto dari galeri, kalau kosong = huruf pertama nama)
-const HUES=[0,28,55,120,170,210,260,320],PIC_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
+const HUES=[0,28,55,120,170,210,260,320],PIC_RE=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/,HQ={};
 function pvUpd(){const n=chName($('pn').value.trim()||AU.u),a=$('pva');$('pvn').textContent=n;
   if(tmp.src){a.textContent='';a.style.background='url('+tmp.src+') center/cover'}else{a.textContent=Array.from(n)[0].toUpperCase();a.style.background='hsl('+tmp.c+',70%,62%)'}
   $('ppx').hidden=!tmp.src;
@@ -1474,15 +1477,20 @@ function pvUpd(){const n=chName($('pn').value.trim()||AU.u),a=$('pva');$('pvn').
 HUES.forEach(h=>{const b=document.createElement('button');b.type='button';b.dataset.h=h;b.style.background='hsl('+h+',70%,62%)';b.onclick=()=>{tmp.c=h;pvUpd()};$('pc').appendChild(b)});
 $('pn').addEventListener('input',pvUpd);
 $('pph').onclick=()=>$('pfi').click();
-$('ppx').onclick=()=>{tmp.src='';tmp.dirty=1;pvUpd()};
+$('ppx').onclick=()=>{tmp.src='';tmp.hq='';tmp.dirty=1;pvUpd()};
 $('pfi').onchange=async function(){const f=this.files[0];this.value='';if(!f)return;
+  if(f.size>5*1024*1024){setSt('Foto maksimal 5 MB');return}
   try{const bm=await createImageBitmap(f),z=Math.min(bm.width,bm.height),c=document.createElement('canvas');c.width=c.height=128;
     c.getContext('2d').drawImage(bm,(bm.width-z)/2,(bm.height-z)/2,z,z,0,0,128,128);
     let q=.78,u=c.toDataURL('image/jpeg',q);while(u.length>18000&&q>.3){q-=.12;u=c.toDataURL('image/jpeg',q)}
     if(u.length>19000){setSt('Foto terlalu besar, coba foto lain');return}
+    const hs=Math.min(z,1024),h=document.createElement('canvas');h.width=h.height=hs;
+    const hx=h.getContext('2d');hx.imageSmoothingQuality='high';hx.drawImage(bm,(bm.width-z)/2,(bm.height-z)/2,z,z,0,0,hs,hs);
+    let hq=.9,hu=h.toDataURL('image/jpeg',hq);while(hu.length>440000&&hq>.5){hq-=.08;hu=h.toDataURL('image/jpeg',hq)}
+    tmp.hq=hu.length<=490000?hu:'';
     tmp.src=u;tmp.dirty=1;pvUpd()}catch(e){setSt('Gagal membaca foto')}};
 function openPf(first){
-  const p=prof||{},o=pics[AU.uid];tmp={c:typeof p.c==='number'?p.c:HUES[Math.floor(Math.random()*HUES.length)],src:(o&&o.src)||'',dirty:0};
+  const p=prof||{},o=pics[AU.uid];tmp={c:typeof p.c==='number'?p.c:HUES[Math.floor(Math.random()*HUES.length)],src:(o&&o.src)||'',hq:'',dirty:0};
   $('pn').value=p.n||chName(AU.u);$('pb').value=p.b||'';$('pvh').textContent='@'+(dirRev[AU.uid]||AU.u);
   $('pft').textContent=first?'Kustom profilmu dulu ✨':'Kustom profil';$('pfx').hidden=first;pvUpd();$('pf').hidden=false}
 $('me').onclick=()=>openPf(false);$('pfx').onclick=()=>{$('pf').hidden=true};
@@ -1490,13 +1498,18 @@ $('pfs').onclick=async()=>{
   const old=prof||{};let v=old.v||0;if(tmp.dirty)v=tmp.src?Date.now():0;
   prof={n:chName($('pn').value.trim()||AU.u),c:tmp.c,b:chText($('pb').value).slice(0,40),t:Date.now()};if(v)prof.v=v;if(old.nt&&old.nq){prof.nt=old.nt;prof.nq=old.nq}
   sv('ch-prof',JSON.stringify(prof));profs[AU.uid]=prof;
-  if(tmp.dirty){pics[AU.uid]=tmp.src?{v:v,src:tmp.src}:null;if(tmp.src)sv('ch-pic',JSON.stringify(pics[AU.uid]));else try{localStorage.removeItem('ch-pic')}catch(e){}}
+  if(tmp.dirty){pics[AU.uid]=tmp.src?{v:v,src:tmp.src}:null;if(tmp.src){sv('ch-pic',JSON.stringify(pics[AU.uid]));if(tmp.hq)HQ[AU.uid]={v:v,src:tmp.hq};else delete HQ[AU.uid]}else{delete HQ[AU.uid];try{localStorage.removeItem('ch-pic')}catch(e){}}}
   $('pf').hidden=true;refreshAll();setSt('Online sebagai '+myName());
   try{
-    if(tmp.dirty){const r0=await api('/cpic/'+AU.uid+'.json',tmp.src?{method:'PUT',body:JSON.stringify(tmp.src)}:{method:'DELETE'});if(!r0.ok)setSt('Foto tersimpan di HP saja (Rules cpic belum ada, kode '+r0.status+')')}
+    if(tmp.dirty){const r0=await api('/cpic/'+AU.uid+'.json',tmp.src?{method:'PUT',body:JSON.stringify(tmp.src)}:{method:'DELETE'});if(!r0.ok)setSt('Foto tersimpan di HP saja (Rules cpic belum ada, kode '+r0.status+')');
+      const r1=await api('/cpich/'+AU.uid+'.json',(tmp.src&&tmp.hq)?{method:'PUT',body:JSON.stringify(tmp.hq)}:{method:'DELETE'});if(!r1.ok&&tmp.hq)setSt('Foto HD belum terkirim: tambahkan Rules cpich (kode '+r1.status+')')}
     const r=await api('/cprof/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(prof)});if(!r.ok)setSt('Profil tersimpan di HP saja (Rules cprof belum diperbarui, kode '+r.status+')')
   }catch(e){setSt('Profil tersimpan di HP saja')}}
 // foto profil teman (diambil sekali per versi)
+async function hqLoad(u){const p=pics[u];if(!p||!p.v||(HQ[u]&&HQ[u].v===p.v))return;
+  try{const r=await api('/cpich/'+u+'.json');if(!r.ok)return;const x=await r.json();
+    HQ[u]={v:p.v,src:(typeof x==='string'&&PIC_RE.test(x))?x:null};
+    if(pcU===u&&!$('pcd').hidden)paintAv($('pcdA'),u)}catch(e){}}
 async function loadPics(){let n=0;
   for(const u in profs){const v=+profs[u].v||0;
     if(!v){if(u!==AU.uid&&pics[u])pics[u]=null;continue}
@@ -4104,7 +4117,26 @@ function buy(it,slot){
   try{localStorage.setItem(GK,JSON.stringify(g))}catch(e){toast('Gagal menyimpan, gem tidak dipotong');return}
   const chk=game();if(!chk||chk.gems!==left){toast('Gagal menyimpan, coba lagi');return}
   D.own.push(it.id);D.eq[slot]=it.id;saveD();apply();draw();push();repaint();toast('Dibeli: '+it.n+'!')}
+const SLOTS=[['acc','Warna aksen',ACC],['bub','Gelembung chat',BUB],['ring','Cincin foto profil',RING]];
+function drawMine(){
+  const pg=document.querySelector('#sg .sgpg');if(!pg)return;
+  let box=el('shmine');if(!box){box=E('div');box.id='shmine';pg.appendChild(box)}
+  box.textContent='';
+  const have=SLOTS.filter(s=>s[2].some(x=>D.own.includes(x.id)));
+  if(!have.length){box.hidden=true;return}
+  box.hidden=false;
+  const h=E('label','','🛍 Aksesori');box.appendChild(h);
+  have.forEach(([slot,name,list])=>{
+    const t=E('small','',name);t.style.cssText='display:block;margin:8px 2px 4px;color:var(--mute)';box.appendChild(t);
+    const w=E('div');w.style.cssText='display:flex;flex-wrap:wrap;gap:6px';
+    const mk=(id,lb)=>{const b=E('button','pill',lb);b.type='button';b.style.cssText='flex:none;width:auto;height:36px;padding:0 12px;font-size:13px';
+      const on=(D.eq[slot]||'')===id;if(on)b.classList.add('on');b.style.background=on?'var(--ac)':'';if(on)b.style.color='#04251a';
+      b.onclick=()=>{if(id)D.eq[slot]=id;else delete D.eq[slot];saveD();apply();draw();push();repaint()};return b};
+    w.appendChild(mk('','Bawaan'));
+    list.filter(x=>D.own.includes(x.id)).forEach(x=>w.appendChild(mk(x.id,x.i+' '+x.n.replace(/^(Aksen|Gelembung|Cincin) /,''))));
+    box.appendChild(w)})}
 function draw(){
+  drawMine();
   const g=game(),bal=el('shbal');bal.textContent=g?'💎 '+fmt(g.gems):'💎 –';
   const l=el('shl');l.textContent='';
   if(!g){l.appendChild(E('small','','Belum ada data Pulau Mancing di perangkat ini. Main game dulu, lalu buka Shop lagi.'));return}
@@ -4116,7 +4148,18 @@ function open(){pend=null;draw();el('shop').hidden=false}
 el('shb').onclick=open;el('shx').onclick=()=>{el('shop').hidden=true};
 el('shop').addEventListener('click',e=>{if(e.target===el('shop'))el('shop').hidden=true});
 addEventListener('storage',e=>{if(e.key===GK&&!el('shop').hidden)draw()});
-apply();document.querySelectorAll('.feed .row').forEach(skin);
+apply();drawMine();document.querySelectorAll('.feed .row').forEach(skin);
+})();
+</script>
+<script>
+/* v42: badge level mancing di kartu profil (baca /lb/lvl, sudah publik di Rules) */
+(function(){const LV={};let at=0,busy=0;
+const box=document.createElement('div');box.id='pcdL';box.hidden=true;box.style.cssText='font-size:13px;margin:2px 0;padding:4px 12px;border-radius:14px;background:var(--glass)';$('pcdB').after(box);
+function show(u){if(pcU!==u)return;const x=LV[u];if(x&&+x.v>0){box.textContent='\u{1F3A3} Level mancing '+Math.floor(+x.v);box.hidden=false}else box.hidden=true}
+const o=openPc;
+openPc=function(u){o(u);box.hidden=true;show(u);
+  if(Date.now()-at>120000&&!busy){busy=1;
+    api('/lb/lvl.json').then(r=>r.ok?r.json():null).then(d=>{if(d){for(const k in d)if(d[k]&&typeof d[k]==='object')LV[k]=d[k];at=Date.now()}show(u)}).catch(()=>{}).then(()=>{busy=0})}};
 })();
 </script>
 </body>
