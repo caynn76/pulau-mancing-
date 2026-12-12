@@ -684,8 +684,6 @@ body:has(.ov:not([hidden]):not(#rot)) .row:not(.sel){opacity:1!important}
 
 /* ===== tombol kirim <-> mikrofon: berputar halus ===== */
 #f button[type=submit],#f #vnb{overflow:hidden;transition:width .28s cubic-bezier(.3,1.2,.4,1),margin .28s cubic-bezier(.3,1.2,.4,1),opacity .2s,transform .3s cubic-bezier(.3,1.4,.5,1),box-shadow .22s,filter .22s}
-#f:has(#vnb:not([hidden])):not(:has(#t:not(:placeholder-shown))) button[type=submit]{width:0;margin-left:-8px;border-width:0;padding:0;opacity:0;transform:rotate(-90deg) scale(.3);pointer-events:none}
-#f:has(#t:not(:placeholder-shown)) #vnb{width:0;margin-left:-8px;border-width:0;padding:0;opacity:0;transform:rotate(90deg) scale(.3);pointer-events:none}
 @media (prefers-reduced-motion:reduce){#f button[type=submit],#f #vnb{transition:none}}
 /* ===== pesan panjang dilipat ===== */
 .tx.fold{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
@@ -2224,7 +2222,47 @@ function vdBuild(tx,vd,f,me){if(vd.st)return vstBuild(tx,vd,f,me);tx.className='
     if(!url){pb.textContent='▶';on=0;toast('Video tidak tersedia (mungkin sudah kedaluwarsa)');return}
     const v=document.createElement('video');v.src=url;v.controls=true;v.playsInline=true;v.autoplay=true;ph.textContent='';ph.appendChild(v);v.play().catch(()=>{})};
   ph.onclick=ev=>{ev.stopPropagation();load()}}
-function vdEncode(file,onp,t0,o){return new Promise(async res=>{
+// ===== kompres per frame (WebCodecs): frame tidak dilewati walau HP lambat. Gagal/tak didukung -> cara lama =====
+function wmLoad(){return window.WebMMuxer?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/webm-muxer@5.1.4/build/webm-muxer.js';s.onload=ok;s.onerror=()=>{s.remove();no(new Error('muxer'))};setTimeout(()=>no(new Error('timeout')),8000);document.head.appendChild(s)})}
+async function vdEncode(file,onp,t0,o){
+  if(typeof VideoEncoder!=='undefined'&&typeof AudioEncoder!=='undefined'&&file.size<=60*1048576){
+    try{return await vdFrame(file,onp,t0,o||{})}catch(e){console.warn('WebCodecs gagal, pakai cara lama',e)}}
+  return vdAbort?null:vdEncodeLama(file,onp,t0,o)}
+async function vdFrame(file,onp,t0,o){
+  await wmLoad();
+  const url=URL.createObjectURL(file),v=document.createElement('video');let ve=null,ae=null,err=null;
+  const tunggu=(ev,aksi)=>new Promise((ok,no)=>{const tm=setTimeout(()=>no(new Error(ev)),8000);v.addEventListener(ev,()=>{clearTimeout(tm);ok()},{once:true});aksi()});
+  try{
+    v.muted=true;v.playsInline=true;v.preload='auto';
+    await tunggu('loadeddata',()=>{v.src=url});
+    const sw=v.videoWidth,sh=v.videoHeight,D=v.duration;if(!sw||!sh||!isFinite(D))throw new Error('meta');
+    const t0s=Math.max(0,Math.min(+t0||0,D-1)),dur=Math.min(o.max||VD_MAX,D-t0s),px=o.pxf?o.pxf(dur):(o.px||VD_PX),k=Math.min(1,px/Math.max(sw,sh)),sm=Math.min(sw,sh),side=Math.max(2,Math.round(Math.min(px,sm)/2)*2);
+    const cw=o.sq?side:Math.max(2,Math.round(sw*k/2)*2),ch=o.sq?side:Math.max(2,Math.round(sh*k/2)*2),fps=Math.min(o.fps||20,20),abps=o.abps||32000;
+    const vb=Math.max(o.min||60000,Math.min(700000,Math.floor((o.bytes||520000)*8/Math.max(dur,1))-abps));
+    // suara: didekode utuh lalu dipotong. Kalau gagal (atau video bisu), lempar ke cara lama
+    const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();let buf;
+    try{buf=await ac.decodeAudioData(await file.arrayBuffer())}finally{ac.close()}
+    const off=new OfflineAudioContext(1,Math.ceil(dur*48000),48000),src=off.createBufferSource();src.buffer=buf;src.connect(off.destination);src.start(0,t0s);
+    const pcm=(await off.startRendering()).getChannelData(0);
+    const mux=new WebMMuxer.Muxer({target:new WebMMuxer.ArrayBufferTarget(),video:{codec:'V_VP8',width:cw,height:ch,frameRate:fps},audio:{codec:'A_OPUS',numberOfChannels:1,sampleRate:48000},firstTimestampBehavior:'offset'});
+    ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>{err=e}});
+    ve.configure({codec:'vp8',width:cw,height:ch,bitrate:vb,framerate:fps});
+    ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>{err=e}});
+    ae.configure({codec:'opus',numberOfChannels:1,sampleRate:48000,bitrate:abps});
+    for(let i=0;i<pcm.length;i+=4800){const d=pcm.slice(i,i+4800),a=new AudioData({format:'f32-planar',sampleRate:48000,numberOfFrames:d.length,numberOfChannels:1,timestamp:Math.round(i/48000*1e6),data:d});ae.encode(a);a.close()}
+    const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d'),n=Math.max(1,Math.floor(dur*fps));
+    for(let i=0;i<n;i++){
+      if(vdAbort)return null;if(err)throw err;
+      await tunggu('seeked',()=>{v.currentTime=t0s+(i+.5)/fps});
+      if(o.sq)g.drawImage(v,(sw-sm)/2,(sh-sm)/2,sm,sm,0,0,cw,ch);else g.drawImage(v,0,0,cw,ch);
+      const f=new VideoFrame(cv,{timestamp:Math.round(i/fps*1e6),duration:Math.round(1e6/fps)});ve.encode(f,{keyFrame:i%(fps*2)===0});f.close();
+      while(ve.encodeQueueSize>4&&!err)await new Promise(r=>setTimeout(r,10));
+      onp((i+1)/n)}
+    await ve.flush();await ae.flush();if(err)throw err;mux.finalize();
+    const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(new Blob([mux.target.buffer],{type:'video/webm'}))});
+    return{b64:b64,mime:'video/webm',dur:dur,w:cw,h:ch}
+  }finally{try{ve&&ve.close()}catch(e){}try{ae&&ae.close()}catch(e){}v.removeAttribute('src');URL.revokeObjectURL(url)}}
+function vdEncodeLama(file,onp,t0,o){return new Promise(async res=>{
   const url=URL.createObjectURL(file),v=document.createElement('video');let ac=null;v.src=url;v.playsInline=true;v.preload='auto';
   const fin=x=>{try{v.pause()}catch(e){}URL.revokeObjectURL(url);try{ac&&ac.close()}catch(e){}res(x)};
   try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('v'))})}catch(e){toast('Video tidak bisa dibaca');return fin(null)}
@@ -2345,7 +2383,7 @@ function vstBuild(tx,vd,f,me){tx.className='tx imgm st vstm';tx.style.width='120
     const tg=vTarget();if(!tg)return;if(fl.size>150*1048576){toast('Video terlalu besar (maks 150 MB)');return}vdOpen(fl,tg,0)};
   $('svf').onchange=()=>{const fl=$('svf').files&&$('svf').files[0];$('svf').value='';if(!fl)return;if(fl.type&&!/^video\//.test(fl.type)){toast('Pilih file video');return}
     if(fl.size>150*1048576){toast('Video terlalu besar (maks 150 MB)');return}vdOpen(fl,vTarget()||{},1)};
-  new MutationObserver(()=>{if(!ip.hidden)return;if(vdBusy)vdAbort=1;try{ipv.pause()}catch(e){}if(ipv.src){URL.revokeObjectURL(ipv.src);ipv.removeAttribute('src')}ipv.hidden=true;$('ipst').hidden=true;h2.textContent=h0;$('ipc').hidden=false;ips.textContent='Kirim ➤'}).observe(ip,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(()=>{if(!ip.hidden)return;if(vdBusy&&ips.disabled)vdAbort=1;try{ipv.pause()}catch(e){}if(ipv.src){URL.revokeObjectURL(ipv.src);ipv.removeAttribute('src')}ipv.hidden=true;$('ipst').hidden=true;h2.textContent=h0;$('ipc').hidden=false;ips.textContent='Kirim ➤'}).observe(ip,{attributes:true,attributeFilter:['hidden']});
 }
 
 // ===== v14: menu tahan pesan melayang di dekat gelembung =====
@@ -4307,5 +4345,12 @@ const a=mk($('mn1').parentNode,'⚙️ Pengaturan',()=>{$('mn').hidden=true;$('s
 const nav=document.querySelector('#sg .sgnav');if(nav){const b=mk(nav,'',()=>{$('sg').hidden=true;$('shb').click()});const i=document.createElement('i');i.textContent='🛍';b.append(i,'Shop')}
 else{document.querySelector('style:last-of-type').textContent+='#shb{display:inline-block!important}'}})();
 </script>
+<style>
+/* mic & kirim ditumpuk di satu tempat, ganti dengan efek pudar */
+#f:not(.rec) #vnb:not([hidden]){width:42px;margin:0 -50px 0 0;transition:opacity .2s,transform .25s}
+#f:not(.rec) button[type=submit]{position:relative;z-index:1;width:42px;margin:0;transition:opacity .2s,transform .25s}
+#f:not(.rec):has(#vnb:not([hidden])):not(:has(#t:not(:placeholder-shown))) button[type=submit]{opacity:0;transform:scale(.4) rotate(-90deg);pointer-events:none}
+#f:not(.rec):has(#t:not(:placeholder-shown)) #vnb:not([hidden]){opacity:0;transform:scale(.4) rotate(90deg);pointer-events:none}
+</style>
 </body>
 </html>
