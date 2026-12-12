@@ -16,6 +16,9 @@ Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
 Rules lengkap ada di firebase-rules-lengkap.json.
 - v35: PROFIL PENGGUNA LAIN bisa dibuka dari mana saja: ketuk avatar di daftar obrolan, Obrolan baru, daftar online, catatan teman, atau ketuk nama di header DM. Kartu profil kini menampilkan catatan aktif dan foto bisa diperbesar. Tanpa Rules baru.
 - v36: Tab Status: status yang belum dilihat di atas, yang sudah dilihat dipisah dan diredupkan; blok 'Tahukah kamu?' hanya muncul kalau belum ada status teman.
+- v46: kirim file/foto/video/status berjalan di latar belakang: gelembung 'mengirim' + progres di chat (seperti WA), dialog langsung tutup
+- v45: file maks 8 MB, video status maks 60 dtk, opsi 'kirim foto asli' (lewat jalur file, foto tampil sebagai kartu 🖼)
+- v44: stiker video bersuara: suara menunggu video selesai seek (sinkron) + bitrate stiker baru dinaikkan
 - v43: foto profil resolusi tinggi (maks 5 MB sebelum diubah ukuran) di /cpich/<uid>; thumbnail /cpic tetap -> BUTUH Rules cpich
 - v42: badge level mancing di kartu profil (baca /lb/lvl)
 - v41: aksesori yang dimiliki muncul juga di Pengaturan > Tampilan (bagian 'Aksesori', pilih Bawaan/milikmu)
@@ -1562,7 +1565,7 @@ function clParse(m){if(m.indexOf(CLP)!==0)return null;const p=m.slice(CLP.length
   return{r:p[0],s:Math.max(0,Math.min(86400,+p[1]||0))}}
 function clLbl(c,me){return c.r==='ok'?'📞 Panggilan suara · '+fmtD(c.s):c.r==='miss'?(me?'📞 Tidak dijawab':'📵 Panggilan tak terjawab'):c.r==='rej'?(me?'📞 Panggilan ditolak':'📞 Kamu menolak panggilan'):'📞 Sedang sibuk'}
 // ===== kirim lokasi & file =====
-const LOC='\u2063\u2063loc:',FIL='\u2063\u2063file:',FIL_MAX=1500000,FIL_PART=700000;
+const LOC='\u2063\u2063loc:',FIL='\u2063\u2063file:',FIL_MAX=8*1048576,FIL_PART=700000;
 function locParse(m){if(m.indexOf(LOC)!==0)return null;const p=m.slice(LOC.length).split(':'),a=+p[0],o=+p[1];
   return p.length===2&&p[0]&&p[1]&&Math.abs(a)<=90&&Math.abs(o)<=180?{a:a,o:o}:null}
 function flParse(m){if(m.indexOf(FIL)!==0)return null;const x=/^([a-z0-9]{8,18}):([1-3]):(\d{1,8}):(.*)$/.exec(m.slice(FIL.length));
@@ -1573,11 +1576,17 @@ const flIds=f=>Array.from({length:f.n},(_,i)=>f.base+i);
 const spCard=(el,title,sub)=>{const b=document.createElement('b'),sm=document.createElement('small');b.textContent=title;sm.textContent=sub;sm.style.cssText='display:block;opacity:.75';el.style.cssText='display:block;cursor:pointer;min-width:160px;overflow-wrap:anywhere';el.append(b,sm)};
 function locBuild(el,l){spCard(el,'📍 Lokasi','Ketuk untuk buka di Maps');
   el.onclick=ev=>{ev.stopPropagation();window.open('https://www.google.com/maps/search/?api=1&query='+l.a+','+l.o,'_blank','noopener')}}
-function flBuild(el,fl,f){spCard(el,'📎 '+fl.name,flSize(fl.z)+' · ketuk untuk unduh');let busy=0;
+function flView(url,name){const o=document.createElement('div');o.className='ov';o.style.zIndex=40;
+  const im=document.createElement('img');im.alt='';im.style.cssText='max-width:96vw;max-height:78vh;object-fit:contain;border-radius:12px';
+  const a=document.createElement('a');a.href=url;a.download=name;a.textContent='⬇ Simpan';a.className='pill';a.style.cssText='display:inline-grid;place-items:center;width:auto;padding:0 18px;margin-top:10px;text-decoration:none;color:inherit';
+  const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center';w.append(im,a);o.appendChild(w);
+  im.onerror=()=>{o.remove();a.click()};im.src=url;a.onclick=ev=>ev.stopPropagation();o.onclick=()=>o.remove();document.body.appendChild(o)}
+function flBuild(el,fl,f){const isI=/\.(jpe?g|png|webp|gif|bmp)$/i.test(fl.name);spCard(el,(isI?'🖼 ':'📎 ')+fl.name,flSize(fl.z)+' · ketuk untuk '+(isI?'lihat':'unduh'));let busy=0;
   el.onclick=async ev=>{ev.stopPropagation();if(busy)return;busy=1;toast('Mengunduh '+fl.name+'…');
     try{let b64='';for(const id of flIds(fl)){const r=await api((f===pub?'/vnp/'+id:'/vn/'+f.pair+'/'+id)+'.json');const d=r.ok&&await r.json();if(!d||typeof d.d!=='string')throw 0;b64+=d.d}
       const bin=atob(b64),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-      const url=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=fl.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
+      if(isI){const ex=fl.name.split('.').pop().toLowerCase(),url=URL.createObjectURL(new Blob([u8],{type:'image/'+(ex==='jpg'?'jpeg':ex)}));flView(url,fl.name);setTimeout(()=>URL.revokeObjectURL(url),600000)}
+      else{const url=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');a.href=url;a.download=fl.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}}
     catch(e){toast('File sudah tidak ada atau koneksi bermasalah')}busy=0}}
 const spTarget=()=>view==='dm'&&dm?{pub:false,pair:dm.pair,peer:dm.peer}:view==='pub'?{pub:true}:null;
 const spSend=(tg,mk)=>tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk);
@@ -1591,15 +1600,17 @@ function flPick(){const tg=spTarget();if(!tg)return;const i=document.createEleme
   const old=$('flin');if(old)old.remove();document.body.appendChild(i);
   i.onchange=async()=>{const file=i.files&&i.files[0];i.remove();if(file)await flSend(tg,file)};i.click()}
 async function flSend(tg,file){
-  if(!file.size){toast('File kosong');return}if(file.size>FIL_MAX){toast('File terlalu besar (maks 1,4 MB)');return}
+  if(!file.size){toast('File kosong');return}if(file.size>FIL_MAX){toast('File terlalu besar (maks 8 MB)');return}
+  const j=pendNew(tg,/^image\//.test(file.type||'')?'🖼':'📎',file.name+' · '+flSize(file.size));j.set(0,'Menyiapkan…');
   const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>res('');r.readAsDataURL(file)});
-  if(!b64){toast('Gagal membaca file');return}
+  if(!b64){j.fail('Gagal membaca file');return}
   const base=rnd(12),n=Math.ceil(b64.length/FIL_PART);
-  for(let i=0;i<n;i++){toast('Mengirim file '+(i+1)+'/'+n+'…');
+  for(let i=0;i<n;i++){if(j.abort)return;j.set(i/n*.95,'Mengirim… '+Math.round(i/n*95)+'%');
     // y='video/…' supaya lolos Rules /vn dan /vnp yang sudah ada (batas 900000 per potongan)
     const st=await mediaPut(tg,base+i,{d:b64.slice(i*FIL_PART,(i+1)*FIL_PART),y:'video/x-pm-file',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
-    if(st!==200){toast(st?'File ditolak (kode '+st+'): cek Rules':'Gagal kirim, cek koneksi');return}}
-  flySend();if(!(await spSend(tg,FIL+base+':'+n+':'+file.size+':'+flName(file.name))))toast('Gagal mengirim file')}
+    if(st!==200){j.fail('Gagal');toast(st?'File ditolak (kode '+st+'): cek Rules':'Gagal kirim, cek koneksi');return}}
+  if(j.abort)return;j.set(.97,'Mengirim… 97%');
+  flySend();if(await spSend(tg,FIL+base+':'+n+':'+file.size+':'+flName(file.name)))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim file')}}
 function prettyM(m){const gq0=window.gmParse&&gmParse(m);if(gq0)return gq0.inv?'🎮 Ajakan main '+(gq0.inv==='s'?'suit':'tic-tac-toe'):'🎮 Langkah minigame';const aq0=aduParse(m);if(aq0)return aq0.inv?'📵 Tantangan adu cepat angkat HP!':'📵 Hasil adu cepat';const wq0=wpsParse(m);if(wq0)return wq0.off?'🖼 Wallpaper obrolan dihapus':'🖼 Mengganti wallpaper obrolan';const lc0=locParse(m);if(lc0)return'📍 Lokasi';const fl0=flParse(m);if(fl0)return'📎 '+fl0.name;const pn0=pinParse(m);if(pn0)return pn0.off?'📌 Sematan dilepas':'📌 Menyematkan pesan';const vd0=vdParse(m);if(vd0)return vd0.st?'🎬 Stiker video':'🎬 Video'+(vd0.cap?' '+vd0.cap:'');const v=vnParse(m);if(v)return'🎤 Pesan suara '+fmtD(v.s);const im=imParse(m);if(im)return im.ov?'📷 Foto sekali lihat':im.st?'🏷 Stiker':im.cap?'📷 '+im.cap:'📷 Foto';const al=albParse(m);if(al)return al.cap?'📷 '+al.cap:'📷 '+al.n+' foto';const pl=pollParse(m);if(pl)return'📊 '+pl.q;const c=clParse(m);if(c)return c.r==='ok'?'📞 Panggilan suara '+fmtD(c.s):c.r==='miss'?'📵 Panggilan tak terjawab':'📞 Panggilan';return spoilHide(m)}
 function spoilHide(t){return String(t==null?'':t).replace(/\|\|([^|\n]+)\|\|/g,'▒▒▒')}
 let vnPl=new Set();try{vnPl=new Set(JSON.parse(ld('ch-vnp')||'[]')||[])}catch(e){}
@@ -1748,23 +1759,30 @@ $('imf').onchange=async()=>{const all=[...($('imf').files||[])].filter(x=>!x.typ
   if(fl.type&&!/^image\//.test(fl.type)){toast('Pilih file gambar');return}
   toast('Memproses foto…');const r=await imCompress(fl);
   if(!r){toast('Gambar tidak bisa diproses');return}
-  ipD=r;ipT=tg;$('ipg').hidden=true;$('ipi').hidden=false;$('ipi').src=r.url;$('ipc').value='';$('ip').hidden=false};
-function ipClose(){ipOnce=false;$('ip').hidden=true;ipD=null;ipT=null;$('ipi').removeAttribute('src');$('ipg').textContent=''}
+  r.orig=fl;ipD=r;ipT=tg;$('ipg').hidden=true;$('ipi').hidden=false;$('ipi').src=r.url;$('ipc').value='';$('ip').hidden=false;ipqShow(r)};
+let ipRaw=false;
+{const q=document.createElement('button');q.id='ipq';q.type='button';q.className='pill';q.hidden=true;q.style.cssText='height:34px;font-size:13px;margin:6px 0;width:auto;padding:0 14px';$('ipc').parentNode.insertBefore(q,$('ipc'));
+ q.onclick=()=>{ipRaw=!ipRaw;ipqLbl()}}
+function ipqLbl(){const q=$('ipq'),d=ipD;if(!d||!d.orig){q.hidden=true;return}q.hidden=false;q.textContent=ipRaw?'📷 Kirim asli ('+flSize(d.orig.size)+') · ketuk untuk kompres':'🗜 Dikompres · ketuk untuk kirim asli'}
+function ipqShow(r){ipRaw=false;if(r&&r.orig&&r.orig.size<=FIL_MAX)ipqLbl();else $('ipq').hidden=true}
+function ipClose(){ipRaw=false;$('ipq').hidden=true;ipOnce=false;$('ip').hidden=true;ipD=null;ipT=null;$('ipi').removeAttribute('src');$('ipg').textContent=''}
 $('ipx').onclick=ipClose;
 $('ip').addEventListener('click',e=>{if(e.target===$('ip'))ipClose()});
-$('ips').onclick=async()=>{const d=ipD,tg=ipT;if(!d||!tg)return;const cap=chText($('ipc').value).replace(/\u2063/g,'').slice(0,80);const ocF=!!ipOnce&&!d.album&&!d.video;ipClose();
-  if(d.album){if(vnBlocked(tg.pub)){toast('Foto ditolak Firebase: pasang Rules '+(tg.pub?'/vnp':'/vn')+', lalu coba lagi');return}const base=rnd(10);let n=0;
-    for(let i=0;i<d.album.length;i++){toast('Mengirim foto '+(i+1)+'/'+d.album.length+'…');const st=await mediaPut(tg,base+i,{d:d.album[i].b64,y:'image/jpeg',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
-      if(st!==200){toast(st?'Foto ditolak (kode '+st+'): cek Rules '+(tg.pub?'/vnp':'/vn'):'Gagal kirim foto, cek koneksi');return}
+$('ips').onclick=async()=>{const d=ipD,tg=ipT;if(!d||!tg)return;const cap=chText($('ipc').value).replace(/\u2063/g,'').slice(0,80);const ocF=!!ipOnce&&!d.album&&!d.video,rawF=(ipRaw&&d.orig&&!d.album&&!d.video)?d.orig:null;ipClose();if(rawF){await flSend(tg,rawF);return}
+  if(d.album){if(vnBlocked(tg.pub)){toast('Foto ditolak Firebase: pasang Rules '+(tg.pub?'/vnp':'/vn')+', lalu coba lagi');return}const base=rnd(10);let n=0;const j=pendNew(tg,'🖼','Foto ('+d.album.length+')',d.album[0].url);
+    for(let i=0;i<d.album.length;i++){if(j.abort)return;j.set(i/d.album.length*.9,'Mengirim… '+Math.round(i/d.album.length*90)+'%');const st=await mediaPut(tg,base+i,{d:d.album[i].b64,y:'image/jpeg',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
+      if(st!==200){j.fail('Gagal');toast(st?'Foto ditolak (kode '+st+'): cek Rules '+(tg.pub?'/vnp':'/vn'):'Gagal kirim foto, cek koneksi');return}
       try{vnCache[base+i]=Promise.resolve(URL.createObjectURL(b64Blob(d.album[i].b64,'image/jpeg')))}catch(e){}n++}
-    const mk=ALP+base+':'+n+':'+d.album[0].c+(cap?'\u2063'+cap:'');flySend();ding(2);if(!(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk))))toast('Gagal mengirim foto');return}
+    const mk=ALP+base+':'+n+':'+d.album[0].c+(cap?'\u2063'+cap:'');flySend();ding(2);if(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk)))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim foto')}return}
   if(vnBlocked(tg.pub)){toast('Foto ditolak Firebase: pasang Rules '+(tg.pub?'/vnp':'/vn')+', lalu coba lagi');return}
-  const id=rnd(12);toast('Mengirim foto…');
+  const id=rnd(12);const j=pendNew(tg,'📷','Foto'+(cap?': '+cap:''),d.url);j.set(.3,'Mengirim… 30%');
   const st=await mediaPut(tg,id,{d:d.b64,y:'image/jpeg',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
-  if(st!==200){toast(st?'Foto ditolak (kode '+st+'): Rules '+(tg.pub?'/vnp':'/vn')+' harus mengizinkan data foto':'Gagal kirim foto, cek koneksi');return}
+  if(j.abort)return;
+  if(st!==200){j.fail('Gagal');toast(st?'Foto ditolak (kode '+st+'): Rules '+(tg.pub?'/vnp':'/vn')+' harus mengizinkan data foto':'Gagal kirim foto, cek koneksi');return}
   try{vnCache[id]=Promise.resolve(URL.createObjectURL(b64Blob(d.b64,'image/jpeg')))}catch(e){}
   const mk=IMP+id+':'+d.w+':'+d.h+':'+d.c+(ocF?':o':'')+(cap?'\u2063'+cap:'');
-  flySend();ding(2);if(!(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk))))toast('Gagal mengirim foto')};
+  j.set(.9,'Mengirim… 90%');
+  flySend();ding(2);if(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk)))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim foto')}};
 let ivL=[],ivX=0;
 function ivShow(){const i=$('ivi');i.src=ivL[ivX];i.classList.remove('z');$('ivs').href=ivL[ivX];const m=ivL.length>1;$('ivp').hidden=!m;$('ivn').hidden=!m;$('ivc').hidden=!m;$('ivc').textContent=(ivX+1)+' / '+ivL.length}
 function openIv(src,list,idx){ivL=list&&list.length?list:[src];ivX=Math.max(0,Math.min(ivL.length-1,idx||0));ivShow();$('iv').hidden=false}
@@ -2200,7 +2218,7 @@ function vdEncode(file,onp,t0,o){return new Promise(async res=>{
   const fin=x=>{try{v.pause()}catch(e){}URL.revokeObjectURL(url);try{ac&&ac.close()}catch(e){}res(x)};
   try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(new Error('v'))})}catch(e){toast('Video tidak bisa dibaca');return fin(null)}
   const sw=v.videoWidth,sh=v.videoHeight;if(!sw||!sh){toast('Video tidak bisa dibaca');return fin(null)}
-  const t0s=Math.max(0,Math.min(+t0||0,(isFinite(v.duration)?v.duration:0)-1)),dur=Math.min((o&&o.max)||VD_MAX,(isFinite(v.duration)&&v.duration>0?v.duration:VD_MAX)-t0s),k=Math.min(1,((o&&o.px)||VD_PX)/Math.max(sw,sh)),sq=!!(o&&o.sq),sm=Math.min(sw,sh),side=Math.max(2,Math.round(Math.min((o&&o.px)||VD_PX,sm)/2)*2),cw=sq?side:Math.max(2,Math.round(sw*k/2)*2),ch=sq?side:Math.max(2,Math.round(sh*k/2)*2),abps=(o&&o.abps)||32000;
+  const t0s=Math.max(0,Math.min(+t0||0,(isFinite(v.duration)?v.duration:0)-1)),dur=Math.min((o&&o.max)||VD_MAX,(isFinite(v.duration)&&v.duration>0?v.duration:VD_MAX)-t0s),PXV=(o&&o.pxf)?o.pxf(dur):((o&&o.px)||VD_PX),k=Math.min(1,PXV/Math.max(sw,sh)),sq=!!(o&&o.sq),sm=Math.min(sw,sh),side=Math.max(2,Math.round(Math.min(PXV,sm)/2)*2),cw=sq?side:Math.max(2,Math.round(sw*k/2)*2),ch=sq?side:Math.max(2,Math.round(sh*k/2)*2),abps=(o&&o.abps)||32000;
   const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');let tr=[];try{tr=cv.captureStream((o&&o.fps)||24).getVideoTracks()}catch(e){}
   if(!tr.length){toast('HP ini belum mendukung kirim video');return fin(null)}
   const ms=new MediaStream(tr);
@@ -2218,18 +2236,24 @@ function vdEncode(file,onp,t0,o){return new Promise(async res=>{
   v.onended=stop;
   try{if(ac&&ac.state==='suspended')await ac.resume();if(t0s>0)await new Promise(r=>{v.onseeked=r;v.currentTime=t0s});rec.start(500);await v.play()}catch(e){toast('Video tidak bisa diproses');stop();return fin(null)}
   draw()})}
-async function vdSend(){const d=ipD,tg=ipT;if(!d||!d.video||!tg||vdBusy)return;
+async function vdSend(){const d=ipD,tg=ipT;if(!d||!d.video||!tg)return;
+  if(vdBusy){toast('Tunggu video sebelumnya selesai dikirim');return}
   if(vnBlocked(tg.pub)){toast('Media ditolak Firebase: pasang Rules '+(tg.pub?'/vnp':'/vn')+', lalu coba lagi');return}
-  const cap=chText($('ipc').value).replace(/\u2063/g,'').slice(0,60),btn=$('ips');vdBusy=1;vdAbort=0;btn.disabled=true;
-  try{const r=await vdEncode(d.video,p=>{$('ipp').textContent='Mengompres… '+Math.round(p*100)+'%'},d.start);if(!r||vdAbort)return;
-    if(r.b64.length>=880000){toast('Video terlalu besar, pilih yang lebih pendek');return}
-    ipClose();const id=rnd(12);toast('Mengirim video…');
+  const cap=chText($('ipc').value).replace(/\u2063/g,'').slice(0,60),vf=d.video,t0=d.start;
+  try{$('ipv').pause()}catch(e){}
+  vdBusy=1;vdAbort=0;ipClose();
+  const j=pendNew(tg,'🎬','Video'+(cap?': '+cap:''));j.set(0,'Mengompres… 0%');j.onCancel=()=>{vdAbort=1};
+  try{const r=await vdEncode(vf,p=>j.set(p*.85,'Mengompres… '+Math.round(p*100)+'%'),t0);
+    if(vdAbort||j.abort){j.end();return}
+    if(!r){j.fail('Gagal memproses');return}
+    if(r.b64.length>=880000){j.fail('Terlalu besar');toast('Video terlalu besar, pilih yang lebih pendek');return}
+    j.set(.9,'Mengirim… 90%');const id=rnd(12);
     const st=await mediaPut(tg,id,{d:r.b64,y:r.mime,u:AU.uid,s:Math.max(1,Math.round(r.dur)),t:{'.sv':'timestamp'}});
-    if(st!==200){vnBad[tg.pub?'p':'d']=0;toast(st?'Video ditolak (kode '+st+'): Rules /vn dan /vnp perlu diperbarui untuk video':'Gagal kirim video, cek koneksi');return}
+    if(st!==200){vnBad[tg.pub?'p':'d']=0;j.fail('Gagal');toast(st?'Video ditolak (kode '+st+'): Rules /vn dan /vnp perlu diperbarui untuk video':'Gagal kirim video, cek koneksi');return}
     try{vnCache[id]=Promise.resolve(URL.createObjectURL(b64Blob(r.b64,r.mime)))}catch(e){}
     const mk=VDP+id+':'+Math.round(r.dur)+':'+r.w+':'+r.h+(cap?'\u2063'+cap:'');
-    flySend();ding(2);if(!(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk))))toast('Gagal mengirim video')}
-  finally{vdBusy=0;btn.disabled=false;$('ipp').textContent=''}}
+    flySend();ding(2);if(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk)))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim video')}}
+  finally{vdBusy=0}}
 
 // ===== v14: stiker video. Dibuat dari video (maks 15 detik, ada suara), disimpan di HP, dikirim lewat jalur media yang sama dengan video =====
 var VS_MAX=15,VS_PX=192,VS_LIM=12,vstk=[],vstCur=null;
@@ -2244,7 +2268,7 @@ async function vsPoster(v,t){try{
 async function vsSave(){const d=ipD;if(!d||!d.video||vdBusy)return;const btn=$('ips');vdBusy=1;vdAbort=0;btn.disabled=true;
   try{const pv=$('ipv');try{pv.pause()}catch(e){}
     const poster=await vsPoster(pv,(d.start||0)+.1);
-    const r=await vdEncode(d.video,p=>{$('ipp').textContent='Membuat stiker… '+Math.round(p*100)+'%'},d.start,{max:VS_MAX,px:VS_PX,bytes:110000,sq:1,fps:15,abps:24000,min:32000});
+    const r=await vdEncode(d.video,p=>{$('ipp').textContent='Membuat stiker… '+Math.round(p*100)+'%'},d.start,{max:VS_MAX,px:VS_PX,bytes:160000,sq:1,fps:15,abps:24000,min:48000});
     if(!r||vdAbort)return;
     if(r.b64.length>390000){toast('Stiker terlalu besar, pilih potongan lain');return}
     vstk.unshift({d:r.b64,y:r.mime,s:Math.max(1,Math.round(r.dur)),w:r.w,h:r.h,p:poster});vstk=vstk.slice(0,VS_LIM);
@@ -2267,8 +2291,13 @@ async function vstkAdd(f,vd){try{const url=await vnLoad(f,vd.id);if(!url){toast(
   vstk.unshift({d:d,y:bl.type||'video/webm',s:vd.s,w:vd.w,h:vd.h,p:p});vstk=vstk.slice(0,VS_LIM);
   if(!vstkSave()){vstk.shift();toast('Penyimpanan HP penuh, hapus stiker video lama dulu');return}
   toast('Tersimpan di stikerku 🎬');if(rc.classList.contains('on'))renderRc()}catch(e){toast('Gagal menyimpan stiker')}}
-function vstPlay(v){if(vstCur&&vstCur!==v&&vstCur._idle)vstCur._idle();vstCur=v;v._snd=1;v.loop=true;if(v.parentNode)v.parentNode.classList.add('pl');try{v.currentTime=0}catch(e){}v.muted=false;v.volume=1;
-  const p=v.play();if(p&&p.catch)p.catch(()=>{v._snd=0;v.muted=true;v.play().catch(()=>{})})}
+function vstPlay(v){if(vstCur&&vstCur!==v&&vstCur._idle)vstCur._idle();vstCur=v;v._snd=1;v.loop=true;if(v.parentNode)v.parentNode.classList.add('pl');
+  /* tunggu video benar-benar sudah di frame awal sebelum suara dinyalakan, supaya gambar tidak tertinggal dari suara */
+  let gone=0;const go=()=>{if(gone||!v._snd)return;gone=1;v.removeEventListener('seeked',go);v.muted=false;v.volume=1;
+    const p=v.play();if(p&&p.catch)p.catch(()=>{v._snd=0;v.muted=true;v.play().catch(()=>{})})};
+  try{v.pause()}catch(e){}
+  if(v.currentTime<.05&&v.readyState>=3)go();
+  else{v.addEventListener('seeked',go);setTimeout(go,1500);try{v.currentTime=0}catch(e){go()}}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&vstCur&&vstCur._snd)vstCur._idle()});
 function vstBuild(tx,vd,f,me){tx.className='tx imgm st vstm';tx.style.width='120px';
   const ph=document.createElement('div');ph.className='ph ld';ph.style.aspectRatio='1 / 1';tx.appendChild(ph);
@@ -3138,7 +3167,7 @@ $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&
    BUTUH Rules baru untuk /cstat (lihat rules-status.txt). */
 (function(){
 'use strict';
-const TTL=864e5,MAXN=10,IMG_MS=6000,SV_MAX=30,SM_MAX=30,ID_RE=/^[a-z0-9]{8,20}$/;
+const TTL=864e5,MAXN=10,IMG_MS=6000,SV_MAX=60,SM_MAX=30,ID_RE=/^[a-z0-9]{8,20}$/;
 const ST={};let seenM={},busy=0,fAt=0,sig='',V=null,C=null,popIgn=0,cAbort=0,mounted=0;
 try{seenM=JSON.parse(ld('ch-stseen')||'{}')||{}}catch(e){seenM={}}
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -3229,15 +3258,15 @@ function cOpen(title,note){cAbort=0;window.vdAbort=0;$('stct').textContent=title
 function slider(dur,max,lab){const sl=$('stcs');if(dur>max+.5){sl.max=String(Math.floor((dur-max)*2)/2);sl.value=0;sl.hidden=false;C.start=0;
     const upd=()=>{C.start=+sl.value||0;$('stcm').textContent=lab+': detik '+fmtD(C.start)+' – '+fmtD(Math.min(dur,C.start+max))};sl.oninput=upd;upd()}
   else{sl.hidden=true;C.start=0;$('stcm').textContent=lab+': '+fmtD(dur)}}
-async function pickImg(f){if(!f)return;toast('Memproses foto…');const r=await imCompress(f);if(!r){toast('Gambar tidak bisa diproses');return}
+async function pickImg(f){if(!f)return;if(window.stBg){toast('Tunggu status sebelumnya selesai dikirim');return}toast('Memproses foto…');const r=await imCompress(f);if(!r){toast('Gambar tidak bisa diproses');return}
   C={k:'i',r:r};const im=E('img');im.src=r.url;im.alt='Pratinjau status';$('stcp').appendChild(im);cOpen('📷 Status foto','')}
-function pickVid(f){if(!f)return;
+function pickVid(f){if(!f)return;if(window.stBg){toast('Tunggu status sebelumnya selesai dikirim');return}
   if(!VID_OK){toast('HP ini belum mendukung kirim video');return}
   C={k:'v',file:f,start:0,url:URL.createObjectURL(f)};
   const v=E('video');v.controls=true;v.playsInline=true;v.preload='metadata';v.src=C.url;$('stcp').appendChild(v);cOpen('🎬 Status video','Memuat video…');
   const cc=C;v.onloadedmetadata=()=>{if(C!==cc)return;const D=v.duration;if(isFinite(D)&&D>0)slider(D,SV_MAX,'Dikirim');else $('stcm').textContent='Maks '+SV_MAX+' detik'};
   v.onerror=()=>{if(C===cc){toast('Video tidak bisa dibaca');cClose()}}}
-function pickAud(f){if(!f)return;
+function pickAud(f){if(!f)return;if(window.stBg){toast('Tunggu status sebelumnya selesai dikirim');return}
   if(!window.MediaRecorder||!(window.AudioContext||window.webkitAudioContext)){toast('HP ini belum mendukung status musik');return}
   const nm=String(f.name||'Musik').replace(/\.[a-z0-9]{2,5}$/i,'').replace(/[\u0000-\u001f\u2063]/g,' ').replace(/\s+/g,' ').trim().slice(0,40)||'Musik';
   C={k:'m',file:f,start:0,name:nm,url:URL.createObjectURL(f)};
@@ -3271,11 +3300,12 @@ async function publish(){
   if((ST[AU.uid]||[]).length>=MAXN){toast('Maksimal '+MAXN+' status aktif, hapus satu dulu');return}
   if(vnBlocked(true)){toast('Media ditolak Firebase: pasang Rules /vnp, lalu coba lagi');return}
   c.busy=1;const btn=$('stcg');btn.disabled=true;
+  c.bg=1;window.stBg=1;cHide();
   const cap=chText($('stcc').value).replace(/\u2063/g,'').slice(0,80);
   try{let body,meta,blob;
     if(c.k==='i'){body={d:c.r.b64,y:'image/jpeg',u:AU.uid,s:1};meta={k:'i',w:c.r.w,h:c.r.h};blob=[c.r.b64,'image/jpeg']}
     else if(c.k==='v'){window.vdAbort=0;
-      const r=await vdEncode(c.file,p=>{$('stcm').textContent='Mengompres video… '+Math.round(p*100)+'%'},c.start,{max:SV_MAX});
+      const r=await vdEncode(c.file,p=>{$('stcm').textContent='Mengompres video… '+Math.round(p*100)+'%'},c.start,{max:SV_MAX,bytes:560000,abps:24000,min:40000,pxf:d=>d>40?288:d>20?352:384});
       if(!r||cAbort||C!==c)return;
       if(r.b64.length>=880000){toast('Video terlalu besar, pilih bagian lain atau video lain');$('stcm').textContent='';return}
       body={d:r.b64,y:r.mime,u:AU.uid,s:Math.max(1,Math.round(r.dur))};meta={k:'v',w:r.w,h:r.h,s:Math.max(1,Math.round(r.dur))};blob=[r.b64,r.mime]}
@@ -3293,7 +3323,7 @@ async function publish(){
     try{vnCache[id]=Promise.resolve(URL.createObjectURL(b64Blob(blob[0],blob[1])))}catch(e){}
     cClose();ding(2);toast('Status terkirim ✅');fetchAll(true)}
   catch(e){toast('Gagal mengirim status')}
-  finally{c.busy=0;btn.disabled=false}}
+  finally{c.busy=0;btn.disabled=false;if(c.bg){c.bg=0;window.stBg=0;if(C===c)cClose();stTray(0)}}}
 
 // ---------- penampil status ----------
 function vBars(){const bx=V.el.querySelector('.sbars'),a=ST[V.users[V.ui]]||[];bx.textContent='';V.bars=[];
@@ -4160,6 +4190,47 @@ const o=openPc;
 openPc=function(u){o(u);box.hidden=true;show(u);
   if(Date.now()-at>120000&&!busy){busy=1;
     api('/lb/lvl.json').then(r=>r.ok?r.json():null).then(d=>{if(d){for(const k in d)if(d[k]&&typeof d[k]==='object')LV[k]=d[k];at=Date.now()}show(u)}).catch(()=>{}).then(()=>{busy=0})}};
+})();
+</script>
+<script>
+/* v46: pengiriman di latar belakang (gelembung 'mengirim' di chat + baki progres status) */
+(function(){
+const st=document.createElement('style');
+st.textContent='.pendr{align-self:flex-end;max-width:78%;margin:2px 0}.pendr .bub{background:var(--me);border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-width:160px;color:var(--ink)}.pendr img{max-width:180px;max-height:180px;border-radius:10px;object-fit:cover;filter:brightness(.75)}.pendr .pt{display:flex;align-items:center;gap:8px;font-size:13px}.pendr .pt span.tt{flex:1;min-width:0;overflow-wrap:anywhere}.pendr .pt small{display:block;opacity:.8}.pendr .pb{height:4px;border-radius:2px;background:rgba(127,127,127,.3);overflow:hidden}.pendr .pb i{display:block;height:100%;width:0;background:var(--ac);transition:width .25s}.pendr .px{flex:none;width:26px;height:26px;border-radius:50%;font-size:13px;padding:0}.pendr.er .pb i{background:#ff4d5e;width:100%!important}#sttray{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 58px);z-index:35;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:22px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 16px var(--shadow);font-size:13px;max-width:92vw}#sttray button{width:28px;height:28px;font-size:13px;padding:0}';
+document.head.appendChild(st);
+const PJ=[];
+window.pendNew=function(tg,icon,title,thumb){
+  const el=document.createElement('div');el.className='pendr';
+  const bub=document.createElement('div');bub.className='bub';
+  if(thumb){const im=document.createElement('img');im.alt='';im.src=thumb;bub.appendChild(im)}
+  const pt=document.createElement('div');pt.className='pt';
+  const ic=document.createElement('span');ic.textContent=icon;
+  const tt=document.createElement('span');tt.className='tt';
+  const b=document.createElement('b');b.textContent=title;
+  const lab=document.createElement('small');lab.textContent='Menyiapkan…';
+  tt.append(b,lab);
+  const x=document.createElement('button');x.type='button';x.className='px';x.textContent='✕';x.title='Batalkan';
+  pt.append(ic,tt,x);
+  const pb=document.createElement('div');pb.className='pb';const bar=document.createElement('i');pb.appendChild(bar);
+  bub.append(pt,pb);el.appendChild(bub);
+  const j={tg:tg,el:el,abort:0,onCancel:null,shown:0};
+  j.set=(f,t)=>{bar.style.width=Math.max(2,Math.min(100,Math.round(f*100)))+'%';if(t)lab.textContent=t};
+  j.end=()=>{const i=PJ.indexOf(j);if(i>=0)PJ.splice(i,1);el.remove()};
+  j.fail=m=>{el.classList.add('er');lab.textContent='⚠ '+(m||'Gagal');x.textContent='✕';setTimeout(j.end,6000)};
+  x.onclick=()=>{j.abort=1;try{j.onCancel&&j.onCancel()}catch(e){}j.end()};
+  PJ.push(j);return j};
+const vis=j=>j.tg.pub?view==='pub':(view==='dm'&&dm&&dm.pair===j.tg.pair);
+setInterval(()=>{PJ.forEach(j=>{const c=j.tg.pub?$('msgs'):$('dmc');if(!c)return;
+  if(vis(j)){if(j.el.parentNode!==c||c.lastElementChild!==j.el){c.appendChild(j.el);if(!j.shown){j.shown=1;try{j.el.scrollIntoView({block:'end'})}catch(e){}}}}
+  else if(j.el.parentNode){j.el.remove();j.shown=0}})},400);
+/* baki status */
+const tray=document.createElement('div');tray.id='sttray';tray.hidden=true;
+const tt=document.createElement('span'),tx=document.createElement('button');tx.type='button';tx.textContent='✕';tx.title='Batalkan';
+tray.append(tt,tx);document.body.appendChild(tray);
+window.stTray=on=>{tray.hidden=!on;if(on&&!tt.textContent)tt.textContent='⏳ Mengirim status…'};
+window.cHide=()=>{try{$('stcp').querySelectorAll('video,audio').forEach(m=>m.pause())}catch(e){}$('stc').hidden=true;tt.textContent='⏳ Mengirim status…';tray.hidden=false};
+tx.onclick=()=>{cClose();window.stBg=0;tray.hidden=true};
+new MutationObserver(()=>{if(window.stBg){const t=$('stcm').textContent;if(t)tt.textContent='⏳ '+t}}).observe($('stcm'),{childList:true,characterData:true,subtree:true});
 })();
 </script>
 </body>
