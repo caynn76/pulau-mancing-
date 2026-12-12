@@ -16,6 +16,7 @@ Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
 Rules lengkap ada di firebase-rules-lengkap.json.
 - v35: PROFIL PENGGUNA LAIN bisa dibuka dari mana saja: ketuk avatar di daftar obrolan, Obrolan baru, daftar online, catatan teman, atau ketuk nama di header DM. Kartu profil kini menampilkan catatan aktif dan foto bisa diperbesar. Tanpa Rules baru.
 - v36: Tab Status: status yang belum dilihat di atas, yang sudah dilihat dipisah dan diredupkan; blok 'Tahukah kamu?' hanya muncul kalau belum ada status teman.
+- v48: GELAR di samping nama (4 gelar, dibeli pakai gem, tampil di chat & kartu profil) -> Rules cshop perlu field "t"
 - v47: tombol 'Coba lagi' di gelembung pengiriman yang gagal (file/foto/video), tanpa pilih ulang file
 - v46: kirim file/foto/video/status berjalan di latar belakang: gelembung 'mengirim' + progres di chat (seperti WA), dialog langsung tutup
 - v45: file maks 8 MB, video status maks 60 dtk, opsi 'kirim foto asli' (lewat jalur file, foto tampil sebagai kartu 🖼)
@@ -4105,6 +4106,7 @@ const GK='pulau-mancing',DK='ch-shop';
 const ACC=[{id:'a1',n:'Aksen Emas',c:'#ffc83d',p:500,i:'🟡'},{id:'a2',n:'Aksen Merah Muda',c:'#ff5fa2',p:500,i:'🌸'},{id:'a3',n:'Aksen Ungu',c:'#9b6bff',p:500,i:'🔮'},{id:'a4',n:'Aksen Langit',c:'#2aa8ff',p:500,i:'🌊'}];
 const RING=[{id:'r1',n:'Cincin Emas',css:'box-shadow:0 0 0 2.5px var(--bg1),0 0 0 5px #ffc83d',p:800,i:'💍'},{id:'r2',n:'Cincin Pelangi',css:'animation:shRb 4s linear infinite',p:1500,i:'🌈'}];
 const BUB=[{id:'b1',n:'Gelembung Laut',c:'linear-gradient(135deg,#0b4f8a,#0e7c86)',p:800,i:'🐚'},{id:'b2',n:'Gelembung Senja',c:'linear-gradient(135deg,#7a2b66,#b4532a)',p:800,i:'🌇'},{id:'b3',n:'Gelembung Emas',c:'linear-gradient(135deg,#5c3d00,#93690a)',p:1500,i:'👑'}];
+const TTL=[{id:'t1',n:'Gelar Pemancing',txt:'🎣 Pemancing',p:400,i:'🏷'},{id:'t2',n:'Gelar Juragan Ikan',txt:'🐟 Juragan Ikan',p:700,i:'🏷'},{id:'t3',n:'Gelar Penguasa Laut',txt:'🌊 Penguasa Laut',p:1200,i:'🏷'},{id:'t4',n:'Gelar Pemburu Paus',txt:'🐋 Pemburu Paus',p:2000,i:'🏷'}];
 const el=id=>document.getElementById(id);
 let D={own:[],eq:{}};
 try{const x=JSON.parse(localStorage.getItem(DK)||'null');if(x&&Array.isArray(x.own))D={own:x.own.filter(v=>typeof v==='string'),eq:(x.eq&&typeof x.eq==='object')?x.eq:{},pub:!!x.pub}}catch(e){}
@@ -4115,10 +4117,11 @@ function apply(){let c='';const a=ACC.find(x=>x.id===D.eq.acc);if(a&&D.own.inclu
   RING.forEach(r=>{c+='.av[data-ring="'+r.id+'"]{'+r.css+'}'});
   ACC.forEach(x=>{c+='.mh[data-acc="'+x.id+'"]>.mn,#pcd[data-acc="'+x.id+'"] #pcdN{color:'+x.c+'!important}'});
   BUB.forEach(x=>{const q='.row[data-bub="'+x.id+'"] .bub:not(.stk):not(.imb)';c+=q+'{background:'+x.c+'!important;color:#fff!important}'+q+' .mt,'+q+' .mu,'+q+' a{color:#ffffffd9!important}'+q+' .mn{text-shadow:0 1px 2px #000a}'});
+  TTL.forEach(x=>{c+='.mh[data-ttl=\"'+x.id+'\"]>.mn::after{content:\"'+x.txt+'\";margin-left:6px;padding:1px 7px;border-radius:9px;font-size:.78em;font-weight:600;background:rgba(127,127,127,.25);color:var(--ink);text-shadow:none;white-space:nowrap}#pcd[data-ttl=\"'+x.id+'\"] #pcdN::after{content:\"'+x.txt+'\";display:block;font-size:13px;font-weight:600;opacity:.85;margin-top:2px}'});
   let st=el('shopst');if(!st){st=document.createElement('style');st.id='shopst';document.head.appendChild(st)}st.textContent=c}
 /* v39: bagikan kosmetik yang dipakai lewat /cshop/<uid> = {a:aksen, r:cincin} */
 let SH={},sent=null,busy=false;
-const mine=()=>({a:D.own.includes(D.eq.acc)?D.eq.acc:'',r:D.own.includes(D.eq.ring)?D.eq.ring:'',b:D.own.includes(D.eq.bub)?D.eq.bub:''});
+const mine=()=>({a:D.own.includes(D.eq.acc)?D.eq.acc:'',r:D.own.includes(D.eq.ring)?D.eq.ring:'',b:D.own.includes(D.eq.bub)?D.eq.bub:'',t:D.own.includes(D.eq.ttl)?D.eq.ttl:''});
 function skin(row){if(!row._u||!row.classList.contains('row'))return;
   const c=(AU&&row._u===AU.uid)?mine():(SH[row._u]||{});
   if(BUB.some(x=>x.id===c.b))row.dataset.bub=c.b;else delete row.dataset.bub}
@@ -4129,14 +4132,19 @@ paintAv=function(av,u){paint0(av,u);
   const c=(AU&&u===AU.uid)?mine():(SH[u]||{});
   if(RING.some(x=>x.id===c.r))av.dataset.ring=c.r;else delete av.dataset.ring;
   const box=av.id==='pcdA'?el('pcd'):(av.classList.contains('xs')?av.parentNode:null);
-  if(box){if(ACC.some(x=>x.id===c.a))box.dataset.acc=c.a;else delete box.dataset.acc}};
+  if(box){if(ACC.some(x=>x.id===c.a))box.dataset.acc=c.a;else delete box.dataset.acc;if(TTL.some(x=>x.id===c.t))box.dataset.ttl=c.t;else delete box.dataset.ttl}};
 function repaint(){if(!AU)return;[pub,dm].forEach(f=>{if(f)f.rows.forEach(r=>{r._pk=null;skin(r)})});refreshAll()}
 async function push(){
-  if(!AU)return;const m=mine(),has=!!(m.a||m.r||m.b),key=AU.uid+JSON.stringify(m);
+  if(!AU)return;const m=mine(),has=!!(m.a||m.r||m.b||m.t),key=AU.uid+JSON.stringify(m);
   if(key===sent||(!has&&!D.pub))return;
   const url='/cshop/'+AU.uid+'.json',put=o=>api(url,{method:'PUT',body:JSON.stringify(o)});
-  try{let r=has?await put(m):await api(url,{method:'DELETE'});
-    if(!r.ok&&m.b){const o=await put({a:m.a,r:m.r});if(o.ok){D.pub=true;saveD()}el('shnt').textContent='Gelembung belum terlihat orang lain: tambahkan "b" di Rules cshop.';return}
+  const clean=o=>{const x={};for(const k in o)if(o[k])x[k]=o[k];return x};
+  try{let r=has?await put(clean(m)):await api(url,{method:'DELETE'});
+    if(!r.ok&&(m.b||m.t)){let o=null;
+      if(m.t)o=await put(clean({a:m.a,r:m.r,b:m.b}));
+      if((!o||!o.ok)&&m.b)o=await put(clean({a:m.a,r:m.r}));
+      if(o&&o.ok){D.pub=true;saveD()}
+      el('shnt').textContent='Sebagian aksesori belum terlihat orang lain: tambahkan "b" dan "t" di Rules cshop.';return}
     if(r.ok){sent=key;D.pub=has;saveD()}
     else if(r.status===401||r.status===403)el('shnt').textContent='Belum terlihat orang lain: pasang Rules /cshop di Firebase dulu.'}catch(e){}}
 async function sync(){
@@ -4163,7 +4171,7 @@ function buy(it,slot){
   try{localStorage.setItem(GK,JSON.stringify(g))}catch(e){toast('Gagal menyimpan, gem tidak dipotong');return}
   const chk=game();if(!chk||chk.gems!==left){toast('Gagal menyimpan, coba lagi');return}
   D.own.push(it.id);D.eq[slot]=it.id;saveD();apply();draw();push();repaint();toast('Dibeli: '+it.n+'!')}
-const SLOTS=[['acc','Warna aksen',ACC],['bub','Gelembung chat',BUB],['ring','Cincin foto profil',RING]];
+const SLOTS=[['acc','Warna aksen',ACC],['bub','Gelembung chat',BUB],['ring','Cincin foto profil',RING],['ttl','Gelar',TTL]];
 function drawMine(){
   const pg=document.querySelector('#sg .sgpg');if(!pg)return;
   let box=el('shmine');if(!box){box=E('div');box.id='shmine';pg.appendChild(box)}
@@ -4179,7 +4187,7 @@ function drawMine(){
       const on=(D.eq[slot]||'')===id;if(on)b.classList.add('on');b.style.background=on?'var(--ac)':'';if(on)b.style.color='#04251a';
       b.onclick=()=>{if(id)D.eq[slot]=id;else delete D.eq[slot];saveD();apply();draw();push();repaint()};return b};
     w.appendChild(mk('','Bawaan'));
-    list.filter(x=>D.own.includes(x.id)).forEach(x=>w.appendChild(mk(x.id,x.i+' '+x.n.replace(/^(Aksen|Gelembung|Cincin) /,''))));
+    list.filter(x=>D.own.includes(x.id)).forEach(x=>w.appendChild(mk(x.id,x.txt||(x.i+' '+x.n.replace(/^(Aksen|Gelembung|Cincin) /,'')))));
     box.appendChild(w)})}
 function draw(){
   drawMine();
@@ -4188,8 +4196,9 @@ function draw(){
   if(!g){l.appendChild(E('small','','Belum ada data Pulau Mancing di perangkat ini. Main game dulu, lalu buka Shop lagi.'));return}
   l.appendChild(E('div','sht','Warna aksen'));ACC.forEach(x=>l.appendChild(row(x,'acc')));
   l.appendChild(E('div','sht','Gelembung chat'));BUB.forEach(x=>l.appendChild(row(x,'bub')));
+  l.appendChild(E('div','sht','Gelar di samping nama'));TTL.forEach(x=>l.appendChild(row(x,'ttl')));
   l.appendChild(E('div','sht','Cincin foto profil'));RING.forEach(x=>l.appendChild(row(x,'ring')));
-  if(D.eq.acc||D.eq.ring||D.eq.bub){const r=E('button','pill','Kembali ke tampilan bawaan');r.style.marginTop='8px';r.onclick=()=>{D.eq={};saveD();apply();draw();push();repaint()};l.appendChild(r)}}
+  if(D.eq.acc||D.eq.ring||D.eq.bub||D.eq.ttl){const r=E('button','pill','Kembali ke tampilan bawaan');r.style.marginTop='8px';r.onclick=()=>{D.eq={};saveD();apply();draw();push();repaint()};l.appendChild(r)}}
 function open(){pend=null;draw();el('shop').hidden=false}
 el('shb').onclick=open;el('shx').onclick=()=>{el('shop').hidden=true};
 el('shop').addEventListener('click',e=>{if(e.target===el('shop'))el('shop').hidden=true});
