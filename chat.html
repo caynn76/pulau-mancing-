@@ -16,6 +16,7 @@ Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
 Rules lengkap ada di firebase-rules-lengkap.json.
 - v35: PROFIL PENGGUNA LAIN bisa dibuka dari mana saja: ketuk avatar di daftar obrolan, Obrolan baru, daftar online, catatan teman, atau ketuk nama di header DM. Kartu profil kini menampilkan catatan aktif dan foto bisa diperbesar. Tanpa Rules baru.
 - v36: Tab Status: status yang belum dilihat di atas, yang sudah dilihat dipisah dan diredupkan; blok 'Tahukah kamu?' hanya muncul kalau belum ada status teman.
+- v47: tombol 'Coba lagi' di gelembung pengiriman yang gagal (file/foto/video), tanpa pilih ulang file
 - v46: kirim file/foto/video/status berjalan di latar belakang: gelembung 'mengirim' + progres di chat (seperti WA), dialog langsung tutup
 - v45: file maks 8 MB, video status maks 60 dtk, opsi 'kirim foto asli' (lewat jalur file, foto tampil sebagai kartu 🖼)
 - v44: stiker video bersuara: suara menunggu video selesai seek (sinkron) + bitrate stiker baru dinaikkan
@@ -1601,15 +1602,19 @@ function flPick(){const tg=spTarget();if(!tg)return;const i=document.createEleme
   i.onchange=async()=>{const file=i.files&&i.files[0];i.remove();if(file)await flSend(tg,file)};i.click()}
 async function flSend(tg,file){
   if(!file.size){toast('File kosong');return}if(file.size>FIL_MAX){toast('File terlalu besar (maks 8 MB)');return}
-  const j=pendNew(tg,/^image\//.test(file.type||'')?'🖼':'📎',file.name+' · '+flSize(file.size));j.set(0,'Menyiapkan…');
-  const b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>res('');r.readAsDataURL(file)});
-  if(!b64){j.fail('Gagal membaca file');return}
+  const j=pendNew(tg,/^image\//.test(file.type||'')?'🖼':'📎',file.name+' · '+flSize(file.size));
+  j.retry=()=>flRun(tg,file,j);return flRun(tg,file,j)}
+async function flRun(tg,file,j){
+  j.set(0,'Menyiapkan…');
+  if(!j.b64)j.b64=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>res('');r.readAsDataURL(file)});
+  const b64=j.b64;if(!b64){j.fail('Gagal membaca file',1);return}
   const base=rnd(12),n=Math.ceil(b64.length/FIL_PART);
   for(let i=0;i<n;i++){if(j.abort)return;j.set(i/n*.95,'Mengirim… '+Math.round(i/n*95)+'%');
     // y='video/…' supaya lolos Rules /vn dan /vnp yang sudah ada (batas 900000 per potongan)
     const st=await mediaPut(tg,base+i,{d:b64.slice(i*FIL_PART,(i+1)*FIL_PART),y:'video/x-pm-file',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
-    if(st!==200){j.fail('Gagal');toast(st?'File ditolak (kode '+st+'): cek Rules':'Gagal kirim, cek koneksi');return}}
-  if(j.abort)return;j.set(.97,'Mengirim… 97%');
+    if(j.abort)return;
+    if(st!==200){j.fail(st===401||st===403?'Ditolak Firebase (cek Rules)':'Koneksi bermasalah');toast(st?'File ditolak (kode '+st+'): cek Rules':'Gagal kirim, cek koneksi');return}}
+  j.set(.97,'Mengirim… 97%');
   flySend();if(await spSend(tg,FIL+base+':'+n+':'+file.size+':'+flName(file.name)))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim file')}}
 function prettyM(m){const gq0=window.gmParse&&gmParse(m);if(gq0)return gq0.inv?'🎮 Ajakan main '+(gq0.inv==='s'?'suit':'tic-tac-toe'):'🎮 Langkah minigame';const aq0=aduParse(m);if(aq0)return aq0.inv?'📵 Tantangan adu cepat angkat HP!':'📵 Hasil adu cepat';const wq0=wpsParse(m);if(wq0)return wq0.off?'🖼 Wallpaper obrolan dihapus':'🖼 Mengganti wallpaper obrolan';const lc0=locParse(m);if(lc0)return'📍 Lokasi';const fl0=flParse(m);if(fl0)return'📎 '+fl0.name;const pn0=pinParse(m);if(pn0)return pn0.off?'📌 Sematan dilepas':'📌 Menyematkan pesan';const vd0=vdParse(m);if(vd0)return vd0.st?'🎬 Stiker video':'🎬 Video'+(vd0.cap?' '+vd0.cap:'');const v=vnParse(m);if(v)return'🎤 Pesan suara '+fmtD(v.s);const im=imParse(m);if(im)return im.ov?'📷 Foto sekali lihat':im.st?'🏷 Stiker':im.cap?'📷 '+im.cap:'📷 Foto';const al=albParse(m);if(al)return al.cap?'📷 '+al.cap:'📷 '+al.n+' foto';const pl=pollParse(m);if(pl)return'📊 '+pl.q;const c=clParse(m);if(c)return c.r==='ok'?'📞 Panggilan suara '+fmtD(c.s):c.r==='miss'?'📵 Panggilan tak terjawab':'📞 Panggilan';return spoilHide(m)}
 function spoilHide(t){return String(t==null?'':t).replace(/\|\|([^|\n]+)\|\|/g,'▒▒▒')}
@@ -1769,20 +1774,25 @@ function ipClose(){ipRaw=false;$('ipq').hidden=true;ipOnce=false;$('ip').hidden=
 $('ipx').onclick=ipClose;
 $('ip').addEventListener('click',e=>{if(e.target===$('ip'))ipClose()});
 $('ips').onclick=async()=>{const d=ipD,tg=ipT;if(!d||!tg)return;const cap=chText($('ipc').value).replace(/\u2063/g,'').slice(0,80);const ocF=!!ipOnce&&!d.album&&!d.video,rawF=(ipRaw&&d.orig&&!d.album&&!d.video)?d.orig:null;ipClose();if(rawF){await flSend(tg,rawF);return}
-  if(d.album){if(vnBlocked(tg.pub)){toast('Foto ditolak Firebase: pasang Rules '+(tg.pub?'/vnp':'/vn')+', lalu coba lagi');return}const base=rnd(10);let n=0;const j=pendNew(tg,'🖼','Foto ('+d.album.length+')',d.album[0].url);
-    for(let i=0;i<d.album.length;i++){if(j.abort)return;j.set(i/d.album.length*.9,'Mengirim… '+Math.round(i/d.album.length*90)+'%');const st=await mediaPut(tg,base+i,{d:d.album[i].b64,y:'image/jpeg',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
-      if(st!==200){j.fail('Gagal');toast(st?'Foto ditolak (kode '+st+'): cek Rules '+(tg.pub?'/vnp':'/vn'):'Gagal kirim foto, cek koneksi');return}
-      try{vnCache[base+i]=Promise.resolve(URL.createObjectURL(b64Blob(d.album[i].b64,'image/jpeg')))}catch(e){}n++}
-    const mk=ALP+base+':'+n+':'+d.album[0].c+(cap?'\u2063'+cap:'');flySend();ding(2);if(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk)))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim foto')}return}
   if(vnBlocked(tg.pub)){toast('Foto ditolak Firebase: pasang Rules '+(tg.pub?'/vnp':'/vn')+', lalu coba lagi');return}
-  const id=rnd(12);const j=pendNew(tg,'📷','Foto'+(cap?': '+cap:''),d.url);j.set(.3,'Mengirim… 30%');
+  const j=d.album?pendNew(tg,'🖼','Foto ('+d.album.length+')',d.album[0].url):pendNew(tg,'📷','Foto'+(cap?': '+cap:''),d.url);
+  j.retry=()=>phRun(tg,d,cap,ocF,j);return phRun(tg,d,cap,ocF,j)};
+async function phRun(tg,d,cap,ocF,j){
+  const send=mk=>tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk);
+  if(d.album){const base=rnd(10);let n=0;
+    for(let i=0;i<d.album.length;i++){if(j.abort)return;j.set(i/d.album.length*.9,'Mengirim… '+Math.round(i/d.album.length*90)+'%');
+      const st=await mediaPut(tg,base+i,{d:d.album[i].b64,y:'image/jpeg',u:AU.uid,s:1,t:{'.sv':'timestamp'}});if(j.abort)return;
+      if(st!==200){j.fail(st===401||st===403?'Ditolak Firebase (cek Rules)':'Koneksi bermasalah');toast(st?'Foto ditolak (kode '+st+'): cek Rules '+(tg.pub?'/vnp':'/vn'):'Gagal kirim foto, cek koneksi');return}
+      try{vnCache[base+i]=Promise.resolve(URL.createObjectURL(b64Blob(d.album[i].b64,'image/jpeg')))}catch(e){}n++}
+    const mk=ALP+base+':'+n+':'+d.album[0].c+(cap?'\u2063'+cap:'');flySend();ding(2);if(await send(mk))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim foto')}return}
+  const id=rnd(12);j.set(.3,'Mengirim… 30%');
   const st=await mediaPut(tg,id,{d:d.b64,y:'image/jpeg',u:AU.uid,s:1,t:{'.sv':'timestamp'}});
   if(j.abort)return;
-  if(st!==200){j.fail('Gagal');toast(st?'Foto ditolak (kode '+st+'): Rules '+(tg.pub?'/vnp':'/vn')+' harus mengizinkan data foto':'Gagal kirim foto, cek koneksi');return}
+  if(st!==200){j.fail(st===401||st===403?'Ditolak Firebase (cek Rules)':'Koneksi bermasalah');toast(st?'Foto ditolak (kode '+st+'): Rules '+(tg.pub?'/vnp':'/vn')+' harus mengizinkan data foto':'Gagal kirim foto, cek koneksi');return}
   try{vnCache[id]=Promise.resolve(URL.createObjectURL(b64Blob(d.b64,'image/jpeg')))}catch(e){}
   const mk=IMP+id+':'+d.w+':'+d.h+':'+d.c+(ocF?':o':'')+(cap?'\u2063'+cap:'');
   j.set(.9,'Mengirim… 90%');
-  flySend();ding(2);if(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk)))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim foto')}};
+  flySend();ding(2);if(await send(mk))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim foto')}}
 let ivL=[],ivX=0;
 function ivShow(){const i=$('ivi');i.src=ivL[ivX];i.classList.remove('z');$('ivs').href=ivL[ivX];const m=ivL.length>1;$('ivp').hidden=!m;$('ivn').hidden=!m;$('ivc').hidden=!m;$('ivc').textContent=(ivX+1)+' / '+ivL.length}
 function openIv(src,list,idx){ivL=list&&list.length?list:[src];ivX=Math.max(0,Math.min(ivL.length-1,idx||0));ivShow();$('iv').hidden=false}
@@ -2242,14 +2252,20 @@ async function vdSend(){const d=ipD,tg=ipT;if(!d||!d.video||!tg)return;
   const cap=chText($('ipc').value).replace(/\u2063/g,'').slice(0,60),vf=d.video,t0=d.start;
   try{$('ipv').pause()}catch(e){}
   vdBusy=1;vdAbort=0;ipClose();
-  const j=pendNew(tg,'🎬','Video'+(cap?': '+cap:''));j.set(0,'Mengompres… 0%');j.onCancel=()=>{vdAbort=1};
-  try{const r=await vdEncode(vf,p=>j.set(p*.85,'Mengompres… '+Math.round(p*100)+'%'),t0);
-    if(vdAbort||j.abort){j.end();return}
-    if(!r){j.fail('Gagal memproses');return}
-    if(r.b64.length>=880000){j.fail('Terlalu besar');toast('Video terlalu besar, pilih yang lebih pendek');return}
-    j.set(.9,'Mengirim… 90%');const id=rnd(12);
+  const j=pendNew(tg,'🎬','Video'+(cap?': '+cap:''));j.onCancel=()=>{vdAbort=1};
+  j.retry=()=>{if(vdBusy){toast('Tunggu video lain selesai dulu');j.fail('Menunggu video lain');return}vdBusy=1;vdAbort=0;return vdRun(tg,vf,t0,cap,j)};
+  return vdRun(tg,vf,t0,cap,j)}
+async function vdRun(tg,vf,t0,cap,j){
+  try{
+    if(!j.r){j.set(0,'Mengompres… 0%');const r0=await vdEncode(vf,p=>j.set(p*.85,'Mengompres… '+Math.round(p*100)+'%'),t0);
+      if(vdAbort||j.abort){j.end();return}
+      if(!r0){j.fail('Gagal memproses',1);return}
+      if(r0.b64.length>=880000){j.fail('Terlalu besar',1);toast('Video terlalu besar, pilih yang lebih pendek');return}
+      j.r=r0}
+    const r=j.r;j.set(.9,'Mengirim… 90%');const id=rnd(12);
     const st=await mediaPut(tg,id,{d:r.b64,y:r.mime,u:AU.uid,s:Math.max(1,Math.round(r.dur)),t:{'.sv':'timestamp'}});
-    if(st!==200){vnBad[tg.pub?'p':'d']=0;j.fail('Gagal');toast(st?'Video ditolak (kode '+st+'): Rules /vn dan /vnp perlu diperbarui untuk video':'Gagal kirim video, cek koneksi');return}
+    if(j.abort)return;
+    if(st!==200){vnBad[tg.pub?'p':'d']=0;j.fail(st===401||st===403?'Ditolak Firebase (cek Rules)':'Koneksi bermasalah');toast(st?'Video ditolak (kode '+st+'): Rules /vn dan /vnp perlu diperbarui untuk video':'Gagal kirim video, cek koneksi');return}
     try{vnCache[id]=Promise.resolve(URL.createObjectURL(b64Blob(r.b64,r.mime)))}catch(e){}
     const mk=VDP+id+':'+Math.round(r.dur)+':'+r.w+':'+r.h+(cap?'\u2063'+cap:'');
     flySend();ding(2);if(await (tg.pub?sendPub(mk):sendRaw(tg.pair,tg.peer,mk)))j.end();else{j.fail('Gagal mengirim');toast('Gagal mengirim video')}}
@@ -4196,7 +4212,7 @@ openPc=function(u){o(u);box.hidden=true;show(u);
 /* v46: pengiriman di latar belakang (gelembung 'mengirim' di chat + baki progres status) */
 (function(){
 const st=document.createElement('style');
-st.textContent='.pendr{align-self:flex-end;max-width:78%;margin:2px 0}.pendr .bub{background:var(--me);border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-width:160px;color:var(--ink)}.pendr img{max-width:180px;max-height:180px;border-radius:10px;object-fit:cover;filter:brightness(.75)}.pendr .pt{display:flex;align-items:center;gap:8px;font-size:13px}.pendr .pt span.tt{flex:1;min-width:0;overflow-wrap:anywhere}.pendr .pt small{display:block;opacity:.8}.pendr .pb{height:4px;border-radius:2px;background:rgba(127,127,127,.3);overflow:hidden}.pendr .pb i{display:block;height:100%;width:0;background:var(--ac);transition:width .25s}.pendr .px{flex:none;width:26px;height:26px;border-radius:50%;font-size:13px;padding:0}.pendr.er .pb i{background:#ff4d5e;width:100%!important}#sttray{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 58px);z-index:35;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:22px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 16px var(--shadow);font-size:13px;max-width:92vw}#sttray button{width:28px;height:28px;font-size:13px;padding:0}';
+st.textContent='.pendr{align-self:flex-end;max-width:78%;margin:2px 0}.pendr .bub{background:var(--me);border-radius:16px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-width:160px;color:var(--ink)}.pendr img{max-width:180px;max-height:180px;border-radius:10px;object-fit:cover;filter:brightness(.75)}.pendr .pt{display:flex;align-items:center;gap:8px;font-size:13px}.pendr .pt span.tt{flex:1;min-width:0;overflow-wrap:anywhere}.pendr .pt small{display:block;opacity:.8}.pendr .pb{height:4px;border-radius:2px;background:rgba(127,127,127,.3);overflow:hidden}.pendr .pb i{display:block;height:100%;width:0;background:var(--ac);transition:width .25s}.pendr .rt{align-self:flex-start;width:auto;height:30px;padding:0 12px;border-radius:15px;font-size:13px;font-weight:700}.pendr .px{flex:none;width:26px;height:26px;border-radius:50%;font-size:13px;padding:0}.pendr.er .pb i{background:#ff4d5e;width:100%!important}#sttray{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 58px);z-index:35;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:22px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 4px 16px var(--shadow);font-size:13px;max-width:92vw}#sttray button{width:28px;height:28px;font-size:13px;padding:0}';
 document.head.appendChild(st);
 const PJ=[];
 window.pendNew=function(tg,icon,title,thumb){
@@ -4212,11 +4228,14 @@ window.pendNew=function(tg,icon,title,thumb){
   const x=document.createElement('button');x.type='button';x.className='px';x.textContent='✕';x.title='Batalkan';
   pt.append(ic,tt,x);
   const pb=document.createElement('div');pb.className='pb';const bar=document.createElement('i');pb.appendChild(bar);
-  bub.append(pt,pb);el.appendChild(bub);
+  const rt=document.createElement('button');rt.type='button';rt.className='rt';rt.textContent='↻ Coba lagi';rt.hidden=true;
+  bub.append(pt,pb,rt);el.appendChild(bub);
   const j={tg:tg,el:el,abort:0,onCancel:null,shown:0};
   j.set=(f,t)=>{bar.style.width=Math.max(2,Math.min(100,Math.round(f*100)))+'%';if(t)lab.textContent=t};
-  j.end=()=>{const i=PJ.indexOf(j);if(i>=0)PJ.splice(i,1);el.remove()};
-  j.fail=m=>{el.classList.add('er');lab.textContent='⚠ '+(m||'Gagal');x.textContent='✕';setTimeout(j.end,6000)};
+  j.end=()=>{clearTimeout(j.tm);const i=PJ.indexOf(j);if(i>=0)PJ.splice(i,1);el.remove()};
+  j.fail=(m,nr)=>{clearTimeout(j.tm);el.classList.add('er');lab.textContent='⚠ '+(m||'Gagal');
+    if(j.retry&&!nr){rt.hidden=false;j.tm=setTimeout(j.end,300000)}else j.tm=setTimeout(j.end,6000)};
+  rt.onclick=()=>{rt.hidden=true;clearTimeout(j.tm);el.classList.remove('er');j.abort=0;j.set(0,'Mencoba lagi…');try{const r=j.retry();if(r&&r.catch)r.catch(()=>j.fail('Gagal'))}catch(e){j.fail('Gagal')}};
   x.onclick=()=>{j.abort=1;try{j.onCancel&&j.onCancel()}catch(e){}j.end()};
   PJ.push(j);return j};
 const vis=j=>j.tg.pub?view==='pub':(view==='dm'&&dm&&dm.pair===j.tg.pair);
