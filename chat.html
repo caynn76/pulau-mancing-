@@ -4184,8 +4184,16 @@ input,textarea,select{font-size:16px!important}
   vl.addEventListener('touchstart',e=>{const st=vl.classList.contains('stm');on=e.touches.length===1&&!e.target.closest('input,#lfc,header'+(st?'':',#stb'));if(on){x=e.touches[0].clientX;y=e.touches[0].clientY}},{passive:true});
   vl.addEventListener('touchend',e=>{if(!on)return;on=0;const dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
     if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.5)return;
-    const st=vl.classList.contains('stm');if(st===(dx<0))return;
+    const st=vl.classList.contains('stm');
+    if(!st&&dx>0){e.preventDefault();$('bnav').children[0].click();return}
+    if(st===(dx<0))return;
     e.preventDefault();$('bnav').children[dx<0?2:1].click();scrAnim(vl,dx<0)});
+  /* Chat umum -> DM: geser ke kiri (geser ke kanan di pesan tetap untuk balas) */
+  const vc=$('vc');let px=0,py=0,pon=0;
+  vc.addEventListener('touchstart',e=>{pon=view==='pub'&&e.touches.length===1&&!e.target.closest('input,textarea,select,button,a,header,#f,.wv,.vnp,audio,video,canvas,.imgm,.poll,.cl');if(pon){px=e.touches[0].clientX;py=e.touches[0].clientY}},{passive:true});
+  vc.addEventListener('touchend',e=>{if(!pon)return;pon=0;if(view!=='pub')return;const dx=e.changedTouches[0].clientX-px,dy=e.changedTouches[0].clientY-py;
+    if(dx>-70||Math.abs(dx)<Math.abs(dy)*1.5)return;
+    $('bnav').children[1].click();scrAnim(vl,true)});
 })();
 </script>
 <script>
