@@ -16,6 +16,8 @@ Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
 Rules lengkap ada di firebase-rules-lengkap.json.
 - v35: PROFIL PENGGUNA LAIN bisa dibuka dari mana saja: ketuk avatar di daftar obrolan, Obrolan baru, daftar online, catatan teman, atau ketuk nama di header DM. Kartu profil kini menampilkan catatan aktif dan foto bisa diperbesar. Tanpa Rules baru.
 - v36: Tab Status: status yang belum dilihat di atas, yang sudah dilihat dipisah dan diredupkan; blok 'Tahukah kamu?' hanya muncul kalau belum ada status teman.
+- v53: tautan di pesan bisa diketuk, tetap di bawah saat foto selesai dimuat, tombol kirim di keyboard, animasi ripple tombol & glow pesan masuk.
+- v52: banner offline dihapus, ketuk 2x = hati saja (tanpa salin), tombol Aa tidak dempet, skala layout ikut lebar/DPI layar.
 - v51: aria-label otomatis & cincin fokus, warna bilah status ikut tema, tombol Pasang aplikasi, tombol Reset tampilan.
 - v50: ketuk 2x pesan = salin, judul tab menghitung pesan baru, bayangan header saat gulir, tombol Aa menyingkir saat mengetik.
 - v49: FIX id ganda #ctt (timer catur tak berfungsi); tambah panel Aa (ukuran teks, mode padat, redup, fokus), pesan panjang bisa dilipat, pintasan /shrug /flip /jam /tgl /coin /dadu, banner offline, peringatan draf belum terkirim, animasi tekan tombol.
@@ -4727,9 +4729,6 @@ let ct=0;const clamp=()=>{ct=0;document.querySelectorAll('#msgs .bub,#dmc .bub')
   m.addEventListener('click',e=>{e.stopPropagation();const c=x.classList.toggle('px-cl');m.textContent=c?'Baca selengkapnya ▾':'Ringkas ▴'});x.after(m)})};
 const mo=new MutationObserver(()=>{if(!ct)ct=setTimeout(clamp,180)});
 ['msgs','dmc'].forEach(id=>{const e=$(id);if(e)mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']})});
-// 7. Banner offline
-const off=document.createElement('div');off.id='pxoff';off.textContent='📡 Tidak ada koneksi';document.body.appendChild(off);
-const net=()=>off.classList.toggle('on',!navigator.onLine);addEventListener('offline',net);addEventListener('online',net);net();
 // 8. Peringatan kalau ada draf belum terkirim saat menutup tab
 addEventListener('beforeunload',e=>{try{if(t&&t.value.trim().length>2){e.preventDefault();e.returnValue=''}}catch(x){}});
 })();
@@ -4746,12 +4745,7 @@ addEventListener('beforeunload',e=>{try{if(t&&t.value.trim().length>2){e.prevent
 <script id="v50-js">
 (function(){
 const $=id=>document.getElementById(id),t=$('t'),T0=document.title;
-// 9. Ketuk dua kali pesan = salin teksnya
-document.addEventListener('dblclick',e=>{const x=e.target.closest&&e.target.closest('#msgs .bub,#dmc .bub');
-  if(!x||x.querySelector('img,video,audio,canvas,input,textarea,button'))return;
-  const tx=(x.innerText||'').trim();if(!tx)return;
-  const ok=()=>{x.classList.remove('px-cp');void x.offsetWidth;x.classList.add('px-cp');try{toast('Pesan disalin 📋')}catch(z){}};
-  try{navigator.clipboard.writeText(tx).then(ok,()=>{})}catch(z){}});
+// (ketuk dua kali = reaksi hati saja; salin lewat menu tahan pesan)
 // 10. Judul tab menunjukkan jumlah pesan baru saat tab tersembunyi
 let n=0;const reset=()=>{n=0;document.title=T0};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)reset()});
@@ -4792,6 +4786,91 @@ if(p){
  rs.addEventListener('click',()=>{const set=(id,v,k)=>{const e=document.getElementById(id);if(!e)return;k?e.checked=v:e.value=v;e.dispatchEvent(new Event('input'))};
   set('pxfs',100);set('pxdm',0);set('pxcm',false,1);set('pxfc',false,1);try{toast('Tampilan direset')}catch(x){}});
 }
+})();
+</script>
+<style id="v52-css">
+/* v52: banner offline dihapus, tombol Aa tidak dempet, skala layout mengikuti lebar/DPI layar */
+#off,#pxoff{display:none!important}
+#pxq{left:max(12px,env(safe-area-inset-left));bottom:calc(var(--pxqb,132px) + 14px)}
+@media (max-width:640px){
+  html.px-ui #app{zoom:var(--ui,1)}
+  html.px-ui body:not(.nbon) #app{height:calc(100% / var(--ui,1));width:calc(100% / var(--ui,1))}
+}
+</style>
+<script id="v52-js">
+(function(){
+const R=document.documentElement,$=id=>document.getElementById(id);
+// A. skala layout mengikuti lebar layar efektif (sudah termasuk DPI / "ukuran tampilan" HP)
+function scale(){
+  const w=Math.min(innerWidth,screen.width||innerWidth),land=innerWidth>innerHeight;
+  if(w>640||land){R.classList.remove('px-ui');R.style.removeProperty('--ui');return}
+  const s=Math.max(.86,Math.min(1.14,w/390));
+  R.style.setProperty('--ui',s.toFixed(3));R.classList.add('px-ui')}
+scale();addEventListener('resize',scale);addEventListener('orientationchange',()=>setTimeout(scale,200));
+// B. tombol Aa selalu di atas kolom pesan dengan jarak aman
+function place(){
+  const f=$('f'),q=$('pxq');if(!q)return;
+  let top=0;
+  if(f&&f.offsetParent){top=f.getBoundingClientRect().top}
+  else{const n=$('bnav');if(n&&n.offsetParent)top=n.getBoundingClientRect().top}
+  if(top>0){const vh=(window.visualViewport&&visualViewport.height)||innerHeight;
+    R.style.setProperty('--pxqb',Math.max(60,Math.round(vh-top))+'px')}}
+place();setInterval(()=>{if(!document.hidden)place()},600);
+addEventListener('resize',place);
+if(window.visualViewport)visualViewport.addEventListener('resize',place);
+})();
+</script>
+<style id="v53-css">
+/* v53: tautan bisa diketuk, ripple tombol, glow pesan masuk */
+.bub .tx a{color:inherit;text-decoration:underline;text-underline-offset:2px;text-decoration-thickness:1.5px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.pxrw{position:fixed;overflow:hidden;pointer-events:none;z-index:9997}
+.pxrw i{position:absolute;border-radius:50%;background:currentColor;opacity:0;transform:scale(0);will-change:transform,opacity}
+@keyframes pxGlow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac,#25d366) 70%,transparent)}45%{box-shadow:0 0 0 5px color-mix(in srgb,var(--ac,#25d366) 38%,transparent),0 0 22px color-mix(in srgb,var(--ac,#25d366) 55%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+@media (prefers-reduced-motion:no-preference){.row.px-new:not(.me) .bub{animation:pxGlow 1.3s ease-out}}
+</style>
+<script id="v53-js">
+(function(){
+const $=id=>document.getElementById(id),t0=Date.now(),
+  rm=matchMedia('(prefers-reduced-motion:reduce)');
+// 1. Papan ketik: tombol kirim, huruf besar di awal kalimat
+const inp=$('t');if(inp){inp.setAttribute('enterkeyhint','send');inp.setAttribute('autocapitalize','sentences')}
+// 2. Tautan di pesan otomatis bisa diketuk (hanya http/https)
+const URLR=/https?:\/\/[^\s<>"']*[^\s<>"'.,;:!?)\]]/g;
+function link(tx){if(tx.dataset.pxl||!/https?:\/\//.test(tx.textContent))return;tx.dataset.pxl='1';
+  const w=document.createTreeWalker(tx,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentNode.closest('a')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT}),ns=[];
+  while(w.nextNode())ns.push(w.currentNode);
+  ns.forEach(n=>{const v=n.nodeValue;URLR.lastIndex=0;if(!URLR.test(v))return;URLR.lastIndex=0;
+    const f=document.createDocumentFragment();let i=0,m;
+    while((m=URLR.exec(v))){if(m.index>i)f.appendChild(document.createTextNode(v.slice(i,m.index)));
+      const a=document.createElement('a');a.href=m[0];a.textContent=m[0];a.target='_blank';a.rel='noopener noreferrer';
+      a.addEventListener('click',e=>e.stopPropagation());f.appendChild(a);i=m.index+m[0].length}
+    if(i<v.length)f.appendChild(document.createTextNode(v.slice(i)));n.parentNode.replaceChild(f,n)})}
+// 3. Gambar/video pesan: dekode async + tetap di bawah saat media selesai dimuat
+let lt=0;
+function scan(ms){ms.forEach(m=>m.addedNodes.forEach(a=>{if(a.nodeType!==1)return;
+  (a.matches&&a.matches('.tx')?[a]:[...a.querySelectorAll('.tx')]).forEach(link);
+  a.querySelectorAll&&a.querySelectorAll('img').forEach(i=>{i.decoding='async'});
+  // 4. Animasi glow pesan masuk (bukan pesan lama / muatan awal)
+  if(a.classList.contains('row')&&!a.classList.contains('me')&&!a.classList.contains('sys')&&!a.classList.contains('na')&&Date.now()-t0>1800&&!document.hidden){
+    a.classList.add('px-new');setTimeout(()=>a.classList.remove('px-new'),1500)}}))}
+['msgs','dmc'].forEach(id=>{const el=$(id);if(!el)return;
+  new MutationObserver(scan).observe(el,{childList:true,subtree:true});
+  [...el.querySelectorAll('.tx')].forEach(link);
+  let nb=true;el.addEventListener('scroll',()=>{nb=el.scrollHeight-el.scrollTop-el.clientHeight<140},{passive:true});
+  const stay=e=>{if(nb&&/^(IMG|VIDEO)$/.test(e.target.tagName))el.scrollTop=el.scrollHeight};
+  el.addEventListener('load',stay,true);el.addEventListener('loadedmetadata',stay,true)});
+// 5. Animasi ripple saat tombol ditekan
+const SEL='.pill,#fab,form button,#rc button,#jmp';
+document.addEventListener('pointerdown',e=>{if(rm.matches||!e.isPrimary)return;
+  const b=e.target.closest&&e.target.closest(SEL);if(!b||b.disabled)return;
+  const r=b.getBoundingClientRect();if(r.width<8||r.height<8)return;
+  const w=document.createElement('div');w.className='pxrw';
+  w.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;border-radius:'+getComputedStyle(b).borderRadius+';color:'+(getComputedStyle(b).color||'#fff');
+  const d=Math.max(r.width,r.height)*2.2,c=document.createElement('i');
+  c.style.cssText='width:'+d+'px;height:'+d+'px;left:'+(e.clientX-r.left-d/2)+'px;top:'+(e.clientY-r.top-d/2)+'px';
+  w.appendChild(c);document.body.appendChild(w);
+  const an=c.animate([{transform:'scale(0)',opacity:.28},{transform:'scale(1)',opacity:0}],{duration:520,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
+  an.onfinish=()=>w.remove();setTimeout(()=>w.remove(),800)},{passive:true});
 })();
 </script>
 </body>
