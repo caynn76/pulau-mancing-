@@ -4678,7 +4678,7 @@ html.px-off #bnav .bd,html.px-hid #bnav .bd{animation:none}
 html.px-cmp .feed{gap:2px}html.px-cmp .feed .bub{padding-top:4px;padding-bottom:4px}
 html.px-focus .blob,html.px-focus #wp{display:none!important}
 body::after{content:"";position:fixed;inset:0;background:#000;opacity:var(--pxdim,0);pointer-events:none;z-index:9998;transition:opacity .25s}
-.bub.px-cl{max-height:230px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
+.bub.imb.px-cl{max-height:none!important;-webkit-mask-image:none!important;mask-image:none!important}.bub.px-cl{max-height:230px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 72%,transparent);mask-image:linear-gradient(#000 72%,transparent)}
 .pxmore{align-self:flex-start;margin:2px 4px 0;padding:3px 10px;border-radius:12px;border:1px solid var(--edge);background:var(--glass);color:var(--ink);font-size:12px;font-weight:600}
 #pxoff{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translate(-50%,-160%);transition:transform .35s cubic-bezier(.2,.9,.3,1.2);z-index:9999;padding:7px 16px;border-radius:20px;background:#d93a4a;color:#fff;font:600 13px system-ui;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none}
 #pxoff.on{transform:translate(-50%,0)}
@@ -4724,7 +4724,7 @@ if(t){const rnd=n=>1+Math.floor(Math.random()*n),M={
 // 6. Pesan panjang bisa dilipat ("Baca selengkapnya")
 let ct=0;const clamp=()=>{ct=0;document.querySelectorAll('#msgs .bub,#dmc .bub').forEach(x=>{
   if(x.dataset.pxc||!x.offsetParent)return;x.dataset.pxc='1';
-  if(x.querySelector('img,video,audio,canvas,textarea,input,button,iframe')||x.scrollHeight<=300)return;
+  if(x.classList.contains('imb')||x.querySelector('.imgm,.ph,img,video,audio,canvas,textarea,input,button,iframe')||x.scrollHeight<=300)return;
   x.classList.add('px-cl');const m=document.createElement('button');m.type='button';m.className='pxmore';m.textContent='Baca selengkapnya ▾';
   m.addEventListener('click',e=>{e.stopPropagation();const c=x.classList.toggle('px-cl');m.textContent=c?'Baca selengkapnya ▾':'Ringkas ▴'});x.after(m)})};
 const mo=new MutationObserver(()=>{if(!ct)ct=setTimeout(clamp,180)});
