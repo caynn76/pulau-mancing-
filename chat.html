@@ -4791,12 +4791,20 @@ if(p){
 <style id="v52-css">
 /* v52: banner offline dihapus, tombol Aa tidak dempet, skala layout mengikuti lebar/DPI layar */
 #off,#pxoff{display:none!important}
+html.px-fit body:not(.nbon) #app{position:fixed;top:var(--ft,0px);left:calc(var(--fl,0px) + (var(--fw) - min(var(--fw),640px)) / 2);width:min(var(--fw),640px);height:var(--fh);max-width:none;margin:0;padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 #pxq{left:max(12px,env(safe-area-inset-left));bottom:calc(var(--pxqb,132px) + 14px)}
 </style>
 <script id="v52-js">
 (function(){
 const R=document.documentElement,$=id=>document.getElementById(id);
-// (skala DPI dihapus)
+// A. paksa #app pas dengan area layar yang benar-benar kelihatan (bukan skala/zoom)
+function fit(){
+  const v=window.visualViewport;if(!v||v.scale>1.01)return;
+  if(innerWidth>640&&!(innerHeight>innerWidth))return;
+  R.style.setProperty('--fw',v.width+'px');R.style.setProperty('--fh',v.height+'px');
+  R.style.setProperty('--fl',v.offsetLeft+'px');R.style.setProperty('--ft',v.offsetTop+'px');R.classList.add('px-fit')}
+fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,200));
+if(window.visualViewport){visualViewport.addEventListener('resize',fit);visualViewport.addEventListener('scroll',fit)}
 // B. tombol Aa selalu di atas kolom pesan dengan jarak aman
 function place(){
   const f=$('f'),q=$('pxq');if(!q)return;
