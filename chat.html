@@ -4794,7 +4794,7 @@ if(p){
 #pxq{left:max(12px,env(safe-area-inset-left));bottom:calc(var(--pxqb,132px) + 14px)}
 @media (max-width:640px){
   html.px-ui #app{zoom:var(--ui,1)}
-  html.px-ui body:not(.nbon) #app{height:calc(100% / var(--ui,1));width:calc(100% / var(--ui,1))}
+  html.px-ui body:not(.nbon) #app{height:calc(var(--uh,100vh) / var(--ui,1));width:calc(var(--uw,100vw) / var(--ui,1));max-width:none}
 }
 </style>
 <script id="v52-js">
@@ -4803,10 +4803,11 @@ const R=document.documentElement,$=id=>document.getElementById(id);
 // A. skala layout mengikuti lebar layar efektif (sudah termasuk DPI / "ukuran tampilan" HP)
 function scale(){
   const w=Math.min(innerWidth,screen.width||innerWidth),land=innerWidth>innerHeight;
-  if(w>640||land){R.classList.remove('px-ui');R.style.removeProperty('--ui');return}
+  if(w>640||land){R.classList.remove('px-ui');R.style.removeProperty('--ui');R.style.removeProperty('--uw');R.style.removeProperty('--uh');return}
+  R.style.setProperty('--uw',innerWidth+'px');R.style.setProperty('--uh',innerHeight+'px');
   const s=Math.max(.86,Math.min(1.14,w/390));
   R.style.setProperty('--ui',s.toFixed(3));R.classList.add('px-ui')}
-scale();addEventListener('resize',scale);addEventListener('orientationchange',()=>setTimeout(scale,200));
+scale();addEventListener('resize',scale);if(window.visualViewport)visualViewport.addEventListener('resize',scale);addEventListener('orientationchange',()=>setTimeout(scale,200));
 // B. tombol Aa selalu di atas kolom pesan dengan jarak aman
 function place(){
   const f=$('f'),q=$('pxq');if(!q)return;
