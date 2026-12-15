@@ -1106,8 +1106,8 @@ document.addEventListener('click',()=>document.querySelectorAll('.row.sel').forE
 function refreshAll(){
   $('cs').classList.remove('typ');paintAv($('me'),AU.uid);
   [pub,dm].forEach(f=>{if(f)f.rows.forEach(r=>{if(r._av){const pk=(pics[r._u]&&pics[r._u].v||0)+'|'+hueOf(r._u)+'|'+nameOf(r._u);if(r._pk!==pk){r._pk=pk;paintAv(r._av,r._u)}r._av.classList.toggle('onl',r._u===AU.uid||online.has(r._u))}
-    if(r._nn){const p=profs[r._u];r._nn.textContent=r._u===AU.uid?myName():chName((p&&p.n)||r._n0);r._nn.style.color='hsl('+hueOf(r._u)+',70%,55%)'}
-    if(r._h)r._h.textContent=dirRev[r._u]?'@'+dirRev[r._u]:''})});
+    if(r._nn){const p=profs[r._u],nt=r._u===AU.uid?myName():chName((p&&p.n)||r._n0),nc='hsl('+hueOf(r._u)+',70%,55%)';if(r._nn.textContent!==nt)r._nn.textContent=nt;if(r._nn._c!==nc){r._nn._c=nc;r._nn.style.color=nc}}
+    if(r._h){const ht=dirRev[r._u]?'@'+dirRev[r._u]:'';if(r._h.textContent!==ht)r._h.textContent=ht}})});
   if(view==='pub')$('cs').textContent='Grup · '+(online.size+1)+' online ›';
   else if(view==='dm'&&dm){paintAv($('cav'),dm.peer);$('cn').textContent=nameOf(dm.peer);const ty=Date.now()-(dm.tc||0)<5000,rc=Date.now()-(dm.vc||0)<5000,ac=Date.now()-(dm.acT||0)<7000&&ACT[dm.ac]||'';$('cs').textContent=rc?'merekam suara…':ty?'mengetik\u2026':ac?ac:(online.has(dm.peer)?'online':lastSeen(dm.peer));$('cs').classList.toggle('typ',ty||rc||!!ac);typBub(ty||rc)}
   if(view==='dm'&&dm)try{paintTicks()}catch(e){}
@@ -3341,23 +3341,84 @@ function slider(dur,max,lab){const sl=$('stcs');if(dur>max+.5){sl.max=String(Mat
     const upd=()=>{C.start=+sl.value||0;$('stcm').textContent=lab+': detik '+fmtD(C.start)+' – '+fmtD(Math.min(dur,C.start+max))};sl.oninput=upd;upd()}
   else{sl.hidden=true;C.start=0;$('stcm').textContent=lab+': '+fmtD(dur)}}
 /* Status foto: kulit karakter anime pada foto milik pengguna lain dihitamkan sebelum terkirim (akun pemilik dikecualikan).
-   Deteksi berbasis warna kulit + kerataan warna (khas gambar anime). Atur ambangnya di SKN. */
-const SKN={on:true,flat:.78,min:.02,dark:.2};
+   Deteksi: kelompok warna kulit dominan per gambar + pembersihan bercak + tepi halus. Ambang bisa diatur di SKN. */
+const SKN={on:true,flat:.7,area:.004};
+function skCore(a,w,h){
+  const n=w*h,H=new Int16Array(n),S=new Uint8Array(n),V=new Uint8Array(n),F=new Uint8Array(n),C=new Uint8Array(n);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=i*4,R=a[p],G=a[p+1],B=a[p+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B),d=mx-mn;
+    V[i]=mx;S[i]=mx?d*255/mx:0;
+    if(!d)H[i]=-1;else{let hh=mx===R?60*(((G-B)/d)%6):mx===G?60*((B-R)/d+2):60*((R-G)/d+4);if(hh<0)hh+=360;H[i]=hh}
+    if(x<w-1&&y<h-1){const q=p+4,q2=p+w*4;if(Math.abs(R-a[q])<=6&&Math.abs(G-a[q+1])<=6&&Math.abs(B-a[q+2])<=6&&Math.abs(R-a[q2])<=6&&Math.abs(G-a[q2+1])<=6&&Math.abs(B-a[q2+2])<=6)F[i]=1}
+    const hh=H[i];if(hh>=0&&(hh>=340||hh<=52)&&S[i]>=10&&S[i]<=150&&mx>=110)C[i]=1}
+  /* kelompok warna kulit gambar ini (mis. kulit pucat + kulit tangan), maksimal 3 */
+  const hist=new Float32Array(360);let tot=0;
+  for(let i=0;i<n;i++)if(C[i]&&F[i]&&V[i]>=170&&S[i]<=130){hist[Math.round(H[i])%360]++;tot++}
+  if(tot<n*.002)return false;
+  const sm=new Float32Array(360);for(let k=0;k<360;k++){let s=0;for(let j=-3;j<=3;j++)s+=hist[(k+j+360)%360];sm[k]=s}
+  const cl=[];let top=0;
+  for(let r=0;r<3;r++){let k0=-1,b=0;for(let k=0;k<360;k++)if(sm[k]>b){b=sm[k];k0=k}
+    if(k0<0||(r&&b<top*.2)||b<n*.001)break;if(!r)top=b;
+    for(let j=-14;j<=14;j++)sm[(k0+j+360)%360]=0;
+    let sS=0,sY=0,c=0;for(let i=0;i<n;i++)if(C[i]&&F[i]&&V[i]>=170&&S[i]<=130){let d=Math.abs(H[i]-k0);if(d>180)d=360-d;if(d<=6){sS+=S[i];sY+=.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2];c++}}
+    if(c)cl.push({h:k0,s:sS/c,y:sY/c,t:0})}
+  if(!cl.length)return false;
+  let Y0=0,yc=0;cl.forEach(k=>{Y0+=k.y;yc++});Y0/=yc;
+  const dh=(x,y)=>{let d=Math.abs(x-y);return d>180?360-d:d};
+  let M=new Uint8Array(n);const ID=new Uint8Array(n);
+  for(let i=0;i<n;i++){if(!C[i]||V[i]<64)continue;
+    for(let q=0;q<cl.length;q++){const k=cl[q],tol=k.s<30?24:18;
+      if(dh(H[i],k.h)<=tol&&S[i]>=k.s*.4&&S[i]<=k.s*2+15){M[i]=1;ID[i]=q+1;break}}}
+  /* kelompok pucat yang menutupi hampir seluruh gambar = kemungkinan latar putih, abaikan */
+  const ar=new Array(cl.length+1).fill(0);for(let i=0;i<n;i++)if(M[i])ar[ID[i]]++;
+  for(let q=0;q<cl.length;q++)if(cl[q].s<18&&ar[q+1]>n*.6){for(let i=0;i<n;i++)if(ID[i]===q+1)M[i]=0}
+  M=skClose(M,w,h);
+  /* buang bercak kecil, pertahankan area kulit utama */
+  let cc=skComps(M,w,h,1),maxA=0;cc.areas.forEach(v=>{if(v>maxA)maxA=v});
+  if(maxA<n*SKN.area)return false;
+  const keep=Math.max(n*SKN.area*.5,maxA*.04),K=new Uint8Array(n);
+  for(let i=0;i<n;i++)if(M[i]&&cc.areas[cc.lab[i]]>=keep)K[i]=1;
+  let ka=0,kf=0;for(let i=0;i<n;i++)if(K[i]){ka++;if(F[i])kf++}
+  if(ka<n*SKN.area||kf/ka<SKN.flat)return false;
+  /* tambal lubang kecil (kilau, bintik) di dalam kulit */
+  cc=skComps(K,w,h,0);
+  for(let i=0;i<n;i++)if(!K[i]){const l=cc.lab[i];if(cc.areas[l]<=90&&!cc.border[l])K[i]=1}
+  /* tepi halus */
+  const A=skBlur(skBlur(K.map(v=>v?255:0),w,h),w,h);
+  for(let i=0;i<n;i++){
+    let wt=0;
+    if(K[i])wt=1;
+    else if(A[i]>0){let dm=99;if(H[i]>=0)for(let q=0;q<cl.length;q++)dm=Math.min(dm,dh(H[i],cl[q].h));
+      const m=(H[i]<0?.4:Math.max(0,1-dm/40))*(S[i]>=10?1:.5);wt=A[i]/255*m}
+    if(wt<=.01)continue;
+    const p=i*4,Y=.299*a[p]+.587*a[p+1]+.114*a[p+2],r=Math.max(.3,Math.min(1.5,1+(Y/Y0-1)*2.2)),t=44*r;
+    a[p]=a[p]*(1-wt)+t*1.22*wt;a[p+1]=a[p+1]*(1-wt)+t*wt;a[p+2]=a[p+2]*(1-wt)+t*.92*wt}
+  return true}
+function skClose(M,w,h){const n=w*h,D=new Uint8Array(n),E=new Uint8Array(n);
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;D[i]=(M[i]||M[i-1]||M[i+1]||M[i-w]||M[i+w])?1:0}
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;E[i]=(D[i]&&D[i-1]&&D[i+1]&&D[i-w]&&D[i+w])?1:0}
+  return E}
+function skBlur(src,w,h){const n=w*h,t=new Uint16Array(n),o=new Uint8Array(n);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;t[i]=src[i]+(x>0?src[i-1]:src[i])+(x<w-1?src[i+1]:src[i])}
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;o[i]=(t[i]+(y>0?t[i-w]:t[i])+(y<h-1?t[i+w]:t[i]))/9}
+  return o}
+/* label komponen 4-arah untuk piksel bernilai val */
+function skComps(M,w,h,val){const n=w*h,lab=new Int32Array(n),q=new Int32Array(n),areas=[0],border=[false];let L=0;
+  for(let s=0;s<n;s++){if(lab[s]||(M[s]?1:0)!==val)continue;
+    L++;let hd=0,tl=0,ar=0,bd=false;q[tl++]=s;lab[s]=L;
+    while(hd<tl){const i=q[hd++];ar++;const x=i%w,y=(i/w)|0;if(!x||!y||x===w-1||y===h-1)bd=true;
+      if(x>0){const j=i-1;if(!lab[j]&&(M[j]?1:0)===val){lab[j]=L;q[tl++]=j}}
+      if(x<w-1){const j=i+1;if(!lab[j]&&(M[j]?1:0)===val){lab[j]=L;q[tl++]=j}}
+      if(y>0){const j=i-w;if(!lab[j]&&(M[j]?1:0)===val){lab[j]=L;q[tl++]=j}}
+      if(y<h-1){const j=i+w;if(!lab[j]&&(M[j]?1:0)===val){lab[j]=L;q[tl++]=j}}}
+    areas.push(ar);border.push(bd)}
+  return{lab:lab,areas:areas,border:border}}
 function stSkin(r){return new Promise(res=>{
   try{if(!SKN.on||(typeof isOwner==='function'&&isOwner(me())))return res(r);
     const im=new Image();im.onerror=()=>res(r);
     im.onload=()=>{try{
-      const w=im.naturalWidth,h=im.naturalHeight,n=w*h,c=document.createElement('canvas');c.width=w;c.height=h;
+      const w=im.naturalWidth,h=im.naturalHeight,c=document.createElement('canvas');c.width=w;c.height=h;
       const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
-      const d=g.getImageData(0,0,w,h),a=d.data,m=new Uint8Array(n);let sk=0,fl=0;
-      for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=i*4,R=a[p],G=a[p+1],B=a[p+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B),s=mx?(mx-mn)/mx:0,v=mx/255;
-        if(R>=G&&G>=B-8&&R-B>18&&s>.1&&s<.6&&v>.55&&R-G<70){sk++;m[i]=1;
-          if(x<w-1&&y<h-1){const q=p+4,q2=p+w*4;
-            if(Math.max(Math.abs(R-a[q]),Math.abs(G-a[q+1]),Math.abs(B-a[q+2]))<=4&&Math.max(Math.abs(R-a[q2]),Math.abs(G-a[q2+1]),Math.abs(B-a[q2+2]))<=4)fl++}}}
-      if(sk<n*SKN.min||fl/sk<SKN.flat)return res(r);
-      for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!m[i])continue;
-        const k=(m[i-w-1]+m[i-w]+m[i-w+1]+m[i-1]+m[i]+m[i+1]+m[i+w-1]+m[i+w]+m[i+w+1])/9,p=i*4,Y=.299*a[p]+.587*a[p+1]+.114*a[p+2],t=Y*SKN.dark;
-        a[p]=a[p]*(1-k)+t*1.05*k;a[p+1]=a[p+1]*(1-k)+t*.95*k;a[p+2]=a[p+2]*(1-k)+t*.9*k}
+      const d=g.getImageData(0,0,w,h);if(!skCore(d.data,w,h))return res(r);
       g.putImageData(d,0,0);
       c.toBlob(async b=>{try{const r2=b?await imCompress(b):null;res(r2||r)}catch(e){res(r)}},'image/jpeg',.92)
     }catch(e){res(r)}};
@@ -5337,6 +5398,15 @@ setInterval(sync,60000);setInterval(hdr,60000);setTimeout(hdr,1500);setTimeout((
   },true);
   document.addEventListener('click',e=>{if(on&&!pm.contains(e.target)&&e.target!==t)shut()});
 })();
+</script>
+<style id="lag-css">
+/* selama transisi layar (±0,4 dtk): matikan blur latar agar geser mulus; kembali otomatis sesudahnya */
+html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.glass,html.pxsl #vc .feed,html.pxsl .dsep{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.scr.pxs-f,.scr.pxs-b{will-change:transform,opacity}
+</style>
+<script id="lag-js">
+(function(){const R=document.documentElement,o=window.scrAnim;if(typeof o!=='function')return;let t=0;
+  window.scrAnim=function(){R.classList.add('pxsl');clearTimeout(t);t=setTimeout(()=>R.classList.remove('pxsl'),460);return o.apply(this,arguments)}})();
 </script>
 </body>
 </html>
