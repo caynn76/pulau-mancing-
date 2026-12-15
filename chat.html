@@ -16,6 +16,9 @@ Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
 Rules lengkap ada di firebase-rules-lengkap.json.
 - v35: PROFIL PENGGUNA LAIN bisa dibuka dari mana saja: ketuk avatar di daftar obrolan, Obrolan baru, daftar online, catatan teman, atau ketuk nama di header DM. Kartu profil kini menampilkan catatan aktif dan foto bisa diperbesar. Tanpa Rules baru.
 - v36: Tab Status: status yang belum dilihat di atas, yang sudah dilihat dipisah dan diredupkan; blok 'Tahukah kamu?' hanya muncul kalau belum ada status teman.
+- v64: Premium: diskon 15% Shop, lencana PREMIUM di daftar obrolan/Obrolan baru, log pembelian di panel admin (Rules /plog)
+- v63: Premium: 3 gelar eksklusif (Sultan/Sepuh/Legenda, di Shop), panel admin lengkap (statistik, +7 hari, bersihkan), pengingat masa aktif
+- v62: PREMIUM LANGGANAN PAKAI GEM (Mingguan 24.000 / Bulanan 80.000), lencana teks 'PREMIUM' di samping nama -> Rules /premium diperbarui (user boleh menulis UID sendiri, lihat komentar di script v61)
 - v53: tautan di pesan bisa diketuk, tetap di bawah saat foto selesai dimuat, tombol kirim di keyboard, animasi ripple tombol & glow pesan masuk.
 - v52: banner offline dihapus, ketuk 2x = hati saja (tanpa salin), tombol Aa tidak dempet, skala layout ikut lebar/DPI layar.
 - v51: aria-label otomatis & cincin fokus, warna bilah status ikut tema, tombol Pasang aplikasi, tombol Reset tampilan.
@@ -3408,6 +3411,7 @@ async function show(){
   v.el.querySelector('.sdel').hidden=!me;
   v.el.querySelector('.svw').hidden=!me;v.el.querySelector('.svl').hidden=true;v.rp=v.el.querySelector('.srp input')===document.activeElement?1:0;
   if(me)vwLoad(it);
+  {const lk=v.el.querySelector('.slk');lk.hidden=me;lkPaint(lk,!me&&!!ld('ch-lk-'+it.sid))}
   const rp=v.el.querySelector('.srp');rp.hidden=me;v.el.classList.toggle('rpy',!me);
   if(v.rpu!==it.sid){v.rpu=it.sid;const x=rp.querySelector('input');x.value='';x.blur();v.rp=0}v.el.querySelector('.scp').textContent=it.c||'';v.el.querySelector('.smt').hidden=true;
   vBars();const md=v.el.querySelector('.smd');md.textContent='';md.appendChild(E('div','sld','Memuat…'));
@@ -3501,19 +3505,32 @@ function markView(u,it){
   if(u===AU.uid||sentV[it.sid]||ld('ch-sv-'+it.sid))return;sentV[it.sid]=1;
   api('/cview/'+u+'/'+it.sid+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify({n:myName(),t:{'.sv':'timestamp'}})})
     .then(r=>{if(r.ok)sv('ch-sv-'+it.sid,'1');else delete sentV[it.sid]}).catch(()=>{delete sentV[it.sid]})}
+function lkPaint(b,on,pop){b.textContent=on?'❤️':'🤍';b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',on?'true':'false');
+  if(pop){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}}
+async function likeToggle(){
+  const v=V;if(!v||!v.cur||!AU||v.lkBusy)return;const u=v.users[v.ui],it=v.cur;if(u===AU.uid)return;
+  const on=!ld('ch-lk-'+it.sid),lk=v.el.querySelector('.slk');v.lkBusy=1;lkPaint(lk,on,true);
+  const put=b=>api('/cview/'+u+'/'+it.sid+'/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(b)});
+  const same=()=>V===v&&v.cur===it;
+  try{let r=await put(on?{n:myName(),t:{'.sv':'timestamp'},l:1}:{n:myName(),t:{'.sv':'timestamp'}});
+    if(!r.ok&&on)r=await put({n:myName()+'\u2063\u2764',t:{'.sv':'timestamp'}});
+    if(r.ok){sv('ch-lk-'+it.sid,on?'1':'');sv('ch-sv-'+it.sid,'1');sentV[it.sid]=1;if(on&&navigator.vibrate&&ld('ch-vib')!=='0')navigator.vibrate(10)}
+    else{if(same())lkPaint(lk,!on);toast('Gagal menyimpan suka (kode '+r.status+'): cek Rules /cview')}}
+  catch(e){if(same())lkPaint(lk,!on);toast('Gagal, cek koneksi')}
+  finally{v.lkBusy=0}}
 function vwPaint(){
-  if(!V)return;const el=V.el;el.querySelector('.svw').textContent='👁 '+VW.length;
-  el.querySelector('.svh b').textContent='Dilihat oleh '+VW.length;
+  if(!V)return;const el=V.el;const nl=VW.filter(x=>x.l).length;el.querySelector('.svw').textContent='👁 '+VW.length+(nl?' · ❤️ '+nl:'');
+  el.querySelector('.svh b').textContent='Dilihat oleh '+VW.length+(nl?' · ❤️ '+nl:'');
   const b=el.querySelector('.svr');b.textContent='';
   if(!VW.length){b.appendChild(E('small','','Belum ada yang melihat'));return}
   VW.forEach(x=>{const r=E('div','svi'),av=E('div','av sm'),t=E('div');paintAv(av,x.u);
-    t.append(E('b','',profs[x.u]?nameOf(x.u):x.n),E('small','',ago(x.t)));r.append(av,t);b.appendChild(r)})}
+    t.append(E('b','',profs[x.u]?nameOf(x.u):x.n),E('small','',ago(x.t)));r.append(av,t);if(x.l)r.appendChild(E('span','svlk','❤️'));b.appendChild(r)})}
 async function vwLoad(it){
   const v=V,tok=v.tok;VW=[];vwPaint();
   try{const r=await api('/cview/'+AU.uid+'/'+it.sid+'.json');if(V!==v||tok!==v.tok)return;
     if(!r.ok){v.el.querySelector('.svw').textContent='👁 ?';v.el.querySelector('.svr').textContent='Pasang Rules /cview dulu di Firebase';return}
     const d=(await r.json())||{};if(V!==v||tok!==v.tok)return;
-    VW=Object.keys(d).filter(u=>u!==AU.uid&&d[u]).map(u=>({u:u,n:chName(d[u].n),t:+d[u].t||0})).sort((a,b)=>b.t-a.t);vwPaint()}
+    VW=Object.keys(d).filter(u=>u!==AU.uid&&d[u]).map(u=>{const raw=String(d[u].n||''),mk=/\u2063\u2764$/.test(raw);return {u:u,n:chName(mk?raw.replace(/\u2063\u2764$/,''):raw),t:+d[u].t||0,l:(d[u].l===1||mk)?1:0}}).sort((a,b)=>b.t-a.t);vwPaint()}
   catch(e){}}
 function vwToggle(on){
   if(!V)return;V.el.querySelector('.svl').hidden=!on;
@@ -3538,7 +3555,7 @@ function mount(){if(mounted)return;const cl=$('cl');if(!cl)return;mounted=1;
    '<input id="stcs" type="range" min="0" max="0" step="0.5" value="0" hidden><input id="stcc" placeholder="Tambah keterangan (opsional)…" maxlength="80" autocomplete="off">'+
    '<div class="acts"><button id="stcx" type="button" class="pill">Batal</button><button id="stcg" type="button" class="pill pri">Kirim ➤</button></div></div></div>'+
    '<div id="stv" hidden><div class="sbars"></div><div class="shd"><div class="av sm"></div><div class="nm"><b></b><small></small></div><button class="sdel" type="button" title="Hapus status" hidden>🗑</button><button class="sx" type="button" title="Tutup">✕</button></div>'+
-   '<div class="smd"></div><div class="scp"></div><button class="svw" type="button" hidden>👁 0</button><div class="svl" hidden><div class="svh"><b></b><button type="button">✕</button></div><div class="svr"></div></div><div class="srp" hidden><div class="sem">'+['❤️','😂','😮','😢','🔥','👍'].map(x=>'<button type="button">'+x+'</button>').join('')+'<button type="button" class="sks" title="Stiker">🙂</button></div><div class="sps" hidden></div><form><input placeholder="Balas status…" maxlength="500" autocomplete="off" enterkeyhint="send"><button type="submit" title="Kirim">➤</button></form></div><button class="smt" type="button" title="Nyalakan suara" hidden>🔇</button></div>'+
+   '<div class="smd"></div><div class="scp"></div><button class="svw" type="button" hidden>👁 0</button><button class="slk" type="button" title="Suka" aria-label="Suka" hidden>🤍</button><div class="svl" hidden><div class="svh"><b></b><button type="button">✕</button></div><div class="svr"></div></div><div class="srp" hidden><div class="sem">'+['❤️','😂','😮','😢','🔥','👍'].map(x=>'<button type="button">'+x+'</button>').join('')+'<button type="button" class="sks" title="Stiker">🙂</button></div><div class="sps" hidden></div><form><input placeholder="Balas status…" maxlength="500" autocomplete="off" enterkeyhint="send"><button type="submit" title="Kirim">➤</button></form></div><button class="smt" type="button" title="Nyalakan suara" hidden>🔇</button></div>'+
    '<input type="file" id="stfi" accept="image/*" hidden><input type="file" id="stfv" accept="video/*" hidden><input type="file" id="stfm" accept="audio/*" hidden>');
   $('sts1').onclick=()=>pickFile($('stfi'));$('sts2').onclick=()=>pickFile($('stfv'));$('sts3').onclick=()=>pickFile($('stfm'));
   $('stsx').onclick=()=>{$('sts').hidden=true};$('stsv').onclick=()=>{$('sts').hidden=true;openViewer(AU.uid)};
@@ -3570,7 +3587,7 @@ function mount(){if(mounted)return;const cl=$('cl');if(!cl)return;mounted=1;
     sps.hidden=false;if(V){V.rp=1;pauseV(true)}};
   const kb=()=>{const w=window.visualViewport;rp.style.bottom=Math.max(0,innerHeight-w.height-w.offsetTop)+'px'};
   if(window.visualViewport){visualViewport.addEventListener('resize',kb);visualViewport.addEventListener('scroll',kb)}
-  v.querySelector('.svw').onclick=()=>vwToggle(true);v.querySelector('.svh button').onclick=()=>vwToggle(false);
+  v.querySelector('.slk').onclick=likeToggle;v.querySelector('.svw').onclick=()=>vwToggle(true);v.querySelector('.svh button').onclick=()=>vwToggle(false);
   v.querySelector('.sx').onclick=()=>vClose();v.querySelector('.sdel').onclick=delCur;
   addEventListener('popstate',()=>{if(popIgn){popIgn=0;return}if(V)vClose(true)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(V)vClose();else if(!$('stc').hidden)cClose();else if(!$('sts').hidden)$('sts').hidden=true}});
@@ -4209,14 +4226,17 @@ const GK='pulau-mancing',DK='ch-shop';
 const ACC=[{id:'a1',n:'Aksen Emas',c:'#ffc83d',p:500,i:'🟡'},{id:'a2',n:'Aksen Merah Muda',c:'#ff5fa2',p:500,i:'🌸'},{id:'a3',n:'Aksen Ungu',c:'#9b6bff',p:500,i:'🔮'},{id:'a4',n:'Aksen Langit',c:'#2aa8ff',p:500,i:'🌊'}];
 const RING=[{id:'r1',n:'Cincin Emas',css:'box-shadow:0 0 0 2.5px var(--bg1),0 0 0 5px #ffc83d',p:800,i:'💍'},{id:'r2',n:'Cincin Pelangi',css:'animation:shRb 4s linear infinite',p:1500,i:'🌈'}];
 const BUB=[{id:'b1',n:'Gelembung Laut',c:'linear-gradient(135deg,#0b4f8a,#0e7c86)',p:800,i:'🐚'},{id:'b2',n:'Gelembung Senja',c:'linear-gradient(135deg,#7a2b66,#b4532a)',p:800,i:'🌇'},{id:'b3',n:'Gelembung Emas',c:'linear-gradient(135deg,#5c3d00,#93690a)',p:1500,i:'👑'}];
-const TTL=[{id:'t1',n:'Gelar Pemancing',txt:'🎣 Pemancing',p:400,i:'🏷'},{id:'t2',n:'Gelar Juragan Ikan',txt:'🐟 Juragan Ikan',p:700,i:'🏷'},{id:'t3',n:'Gelar Penguasa Laut',txt:'🌊 Penguasa Laut',p:1200,i:'🏷'},{id:'t4',n:'Gelar Pemburu Paus',txt:'🐋 Pemburu Paus',p:2000,i:'🏷'}];
+const TTL=[{id:'t1',n:'Gelar Pemancing',txt:'🎣 Pemancing',p:400,i:'🏷'},{id:'t2',n:'Gelar Juragan Ikan',txt:'🐟 Juragan Ikan',p:700,i:'🏷'},{id:'t3',n:'Gelar Penguasa Laut',txt:'🌊 Penguasa Laut',p:1200,i:'🏷'},{id:'t4',n:'Gelar Pemburu Paus',txt:'🐋 Pemburu Paus',p:2000,i:'🏷'},{id:'t5',n:'Gelar Sultan',txt:'👑 Sultan',p:0,i:'🏷',pm:1},{id:'t6',n:'Gelar Sepuh',txt:'⭐ Sepuh',p:0,i:'🏷',pm:1},{id:'t7',n:'Gelar Legenda',txt:'🔥 Legenda',p:0,i:'🏷',pm:1}];
 const el=id=>document.getElementById(id);
+const PMT=['t5','t6','t7'],pmOn=()=>{try{return !!(window.pmIsOn&&AU&&window.pmIsOn(AU.uid))}catch(e){return false}};
+const DISC=0.15,pr=it=>pmOn()?Math.round(it.p*(1-DISC)):it.p;
+var has=id=>D.own.includes(id)||(PMT.includes(id)&&pmOn());
 let D={own:[],eq:{}};
 try{const x=JSON.parse(localStorage.getItem(DK)||'null');if(x&&Array.isArray(x.own))D={own:x.own.filter(v=>typeof v==='string'),eq:(x.eq&&typeof x.eq==='object')?x.eq:{},pub:!!x.pub}}catch(e){}
 const saveD=()=>{try{localStorage.setItem(DK,JSON.stringify(D))}catch(e){}};
 const fmt=n=>Math.round(n).toLocaleString('id-ID');
 function game(){try{const o=JSON.parse(localStorage.getItem(GK)||'null');return o&&Array.isArray(o.inv)&&typeof o.gems==='number'?o:null}catch(e){return null}}
-function apply(){let c='';const a=ACC.find(x=>x.id===D.eq.acc);if(a&&D.own.includes(a.id))c+=':root{--ac:'+a.c+'!important}';
+function apply(){let c='';const a=ACC.find(x=>x.id===D.eq.acc);if(a&&has(a.id))c+=':root{--ac:'+a.c+'!important}';
   RING.forEach(r=>{c+='.av[data-ring="'+r.id+'"]{'+r.css+'}'});
   ACC.forEach(x=>{c+='.mh[data-acc="'+x.id+'"]>.mn,#pcd[data-acc="'+x.id+'"] #pcdN{color:'+x.c+'!important}'});
   BUB.forEach(x=>{const q='.row[data-bub="'+x.id+'"] .bub:not(.stk):not(.imb)';c+=q+'{background:'+x.c+'!important;color:#fff!important}'+q+' .mt,'+q+' .mu,'+q+' a{color:#ffffffd9!important}'+q+' .mn{text-shadow:0 1px 2px #000a}'});
@@ -4224,7 +4244,7 @@ function apply(){let c='';const a=ACC.find(x=>x.id===D.eq.acc);if(a&&D.own.inclu
   let st=el('shopst');if(!st){st=document.createElement('style');st.id='shopst';document.head.appendChild(st)}st.textContent=c}
 /* v39: bagikan kosmetik yang dipakai lewat /cshop/<uid> = {a:aksen, r:cincin} */
 let SH={},sent=null,busy=false;
-const mine=()=>({a:D.own.includes(D.eq.acc)?D.eq.acc:'',r:D.own.includes(D.eq.ring)?D.eq.ring:'',b:D.own.includes(D.eq.bub)?D.eq.bub:'',t:D.own.includes(D.eq.ttl)?D.eq.ttl:''});
+const mine=()=>({a:has(D.eq.acc)?D.eq.acc:'',r:has(D.eq.ring)?D.eq.ring:'',b:has(D.eq.bub)?D.eq.bub:'',t:has(D.eq.ttl)?D.eq.ttl:''});
 function skin(row){if(!row._u||!row.classList.contains('row'))return;
   const c=(AU&&row._u===AU.uid)?mine():(SH[row._u]||{});
   if(BUB.some(x=>x.id===c.b))row.dataset.bub=c.b;else delete row.dataset.bub}
@@ -4261,16 +4281,17 @@ function E(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=nul
 let pend=null,pt=0;
 function row(it,slot){
   const r=E('div','shr'),ic=E('span','shi',it.i);if(it.c)ic.style.background=it.c;
-  const tx=E('span','shx');tx.append(E('b','',it.n),E('small','',D.own.includes(it.id)?'Dimiliki':'💎 '+fmt(it.p)));
-  const b=E('button'),own=D.own.includes(it.id),on=D.eq[slot]===it.id,g=game();
+  const tx=E('span','shx');tx.append(E('b','',it.n),E('small','',it.pm?'⭐ Khusus Premium':has(it.id)?'Dimiliki':'💎 '+fmt(pr(it))));
+  const b=E('button'),own=has(it.id),on=D.eq[slot]===it.id,g=game();
   if(own){b.textContent=on?'Dipakai ✓':'Pakai';if(on)b.className='on';b.onclick=()=>{if(on)delete D.eq[slot];else D.eq[slot]=it.id;saveD();apply();draw();push();repaint()}}
-  else{const ok=g&&g.gems>=it.p;b.textContent=pend===it.id?'Yakin? 💎'+fmt(it.p):'Beli 💎'+fmt(it.p);b.disabled=!g||!ok;
+  else if(it.pm){b.textContent='⭐ Premium';b.disabled=true}
+  else{const ok=g&&g.gems>=pr(it);b.textContent=pend===it.id?'Yakin? 💎'+fmt(pr(it)):'Beli 💎'+fmt(pr(it));b.disabled=!g||!ok;
     b.onclick=()=>{if(pend!==it.id){pend=it.id;clearTimeout(pt);pt=setTimeout(()=>{pend=null;draw()},3000);draw();return}pend=null;clearTimeout(pt);buy(it,slot)}}
   r.append(ic,tx,b);return r}
 function buy(it,slot){
   const g=game();if(!g){toast('Data game tidak ditemukan');return}
-  if(g.gems<it.p){toast('Gem kurang (butuh '+fmt(it.p)+')');draw();return}
-  const left=g.gems-it.p;g.gems=left;
+  if(g.gems<pr(it)){toast('Gem kurang (butuh '+fmt(pr(it))+')');draw();return}
+  const left=g.gems-pr(it);g.gems=left;
   try{localStorage.setItem(GK,JSON.stringify(g))}catch(e){toast('Gagal menyimpan, gem tidak dipotong');return}
   const chk=game();if(!chk||chk.gems!==left){toast('Gagal menyimpan, coba lagi');return}
   D.own.push(it.id);D.eq[slot]=it.id;saveD();apply();draw();push();repaint();toast('Dibeli: '+it.n+'!')}
@@ -4279,7 +4300,7 @@ function drawMine(){
   const pg=document.querySelector('#sg .sgpg');if(!pg)return;
   let box=el('shmine');if(!box){box=E('div');box.id='shmine';pg.appendChild(box)}
   box.textContent='';
-  const have=SLOTS.filter(s=>s[2].some(x=>D.own.includes(x.id)));
+  const have=SLOTS.filter(s=>s[2].some(x=>has(x.id)));
   if(!have.length){box.hidden=true;return}
   box.hidden=false;
   const h=E('label','','🛍 Aksesori');box.appendChild(h);
@@ -4290,13 +4311,14 @@ function drawMine(){
       const on=(D.eq[slot]||'')===id;if(on)b.classList.add('on');b.style.background=on?'var(--ac)':'';if(on)b.style.color='#04251a';
       b.onclick=()=>{if(id)D.eq[slot]=id;else delete D.eq[slot];saveD();apply();draw();push();repaint()};return b};
     w.appendChild(mk('','Bawaan'));
-    list.filter(x=>D.own.includes(x.id)).forEach(x=>w.appendChild(mk(x.id,x.txt||(x.i+' '+x.n.replace(/^(Aksen|Gelembung|Cincin) /,'')))));
+    list.filter(x=>has(x.id)).forEach(x=>w.appendChild(mk(x.id,x.txt||(x.i+' '+x.n.replace(/^(Aksen|Gelembung|Cincin) /,'')))));
     box.appendChild(w)})}
 function draw(){
   drawMine();
   const g=game(),bal=el('shbal');bal.textContent=g?'💎 '+fmt(g.gems):'💎 –';
   const l=el('shl');l.textContent='';
   if(!g){l.appendChild(E('small','','Belum ada data Pulau Mancing di perangkat ini. Main game dulu, lalu buka Shop lagi.'));return}
+  if(pmOn())l.appendChild(E('small','','⭐ Diskon Premium '+Math.round(DISC*100)+'% sudah dihitung di semua harga'));
   l.appendChild(E('div','sht','Warna aksen'));ACC.forEach(x=>l.appendChild(row(x,'acc')));
   l.appendChild(E('div','sht','Gelembung chat'));BUB.forEach(x=>l.appendChild(row(x,'bub')));
   l.appendChild(E('div','sht','Gelar di samping nama'));TTL.forEach(x=>l.appendChild(row(x,'ttl')));
@@ -5004,6 +5026,222 @@ html:not(.px-off) #stv .svw.pxbump{animation:pxBump .4s cubic-bezier(.3,1.6,.5,1
       if(t&&t.classList&&t.classList.contains('svw')){t.classList.remove('pxbump');void t.offsetWidth;t.classList.add('pxbump')}}})
       .observe(v,{childList:true,characterData:true,subtree:true});return true};
   if(!hook()){const iv2=setInterval(()=>{if(hook()||++n>8)clearInterval(iv2)},800)}
+})();
+</script>
+
+<style>
+/* ===== v59: tombol Aa menempel di tepi kiri supaya tidak menutupi pesan ===== */
+#pxq{left:0}
+#pxqp{left:10px}
+#pxqb{position:relative;transform:translateX(-58%);opacity:.55;transition:transform .25s cubic-bezier(.3,1.4,.5,1),opacity .2s}
+#pxqb:not(.on){font-size:0}
+#pxqb:not(.on)::before{content:"›";position:absolute;right:5px;top:50%;transform:translateY(-54%);font:700 18px/1 system-ui}
+#pxqb::after{content:"";position:absolute;top:-10px;bottom:-10px;left:0;right:-14px}
+#pxqb.on{transform:translateX(12px) rotate(-12deg) scale(1.08);opacity:1;font-size:13px}
+@media (prefers-reduced-motion:reduce){#pxqb{transition:none}}
+</style>
+
+<style>
+/* ===== v60: suka status (seperti WA) ===== */
+#stv .slk{position:absolute;right:14px;bottom:calc(138px + env(safe-area-inset-bottom,0px));z-index:5;width:48px;height:48px;border-radius:50%;font-size:24px;line-height:1;padding:0;display:grid;place-items:center;background:rgba(20,22,28,.55);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 4px 16px rgba(0,0,0,.35);color:#fff}
+#stv .slk[hidden]{display:none}
+#stv .slk.on{background:rgba(255,64,110,.28);border-color:rgba(255,120,150,.6)}
+#stv .slk.pop{animation:pxLike .45s cubic-bezier(.3,1.7,.5,1)}
+@keyframes pxLike{0%{transform:scale(1)}35%{transform:scale(1.45) rotate(-10deg)}100%{transform:scale(1)}}
+#stv .svi .svlk{margin-left:auto;font-size:18px;flex:none}
+@media (prefers-reduced-motion:reduce){#stv .slk.pop{animation:none}}
+html.px-off #stv .slk.pop{animation:none}
+</style>
+
+<style>
+/* ===== v61: Premium (langganan) ===== */
+.mh[data-pm]>.mn::before,#pcd[data-pm] #pcdN::before,.avw[data-pm]+.mid b::before{content:"⭐ PREMIUM";display:inline-block;vertical-align:middle;margin-right:6px;padding:1px 7px;border-radius:9px;font-size:.62em;font-weight:800;letter-spacing:.4px;line-height:1.5;color:#3b2a00;background:linear-gradient(135deg,#ffe27a,#ffb300);box-shadow:0 0 6px rgba(255,190,0,.55);text-shadow:none;white-space:nowrap}
+.mh[data-pm="plus"]>.mn::before,#pcd[data-pm="plus"] #pcdN::before,.avw[data-pm="plus"]+.mid b::before{content:"👑 PREMIUM+";color:#fff;background:linear-gradient(135deg,#c084fc,#7c3aed);box-shadow:0 0 8px rgba(168,85,247,.75)}
+.av[data-pmr="plus"]:not([data-ring]){box-shadow:0 0 0 2px var(--bg1,#000),0 0 0 4.5px #a855f7}
+/* ukuran lencana per tempat (nama di gelembung chat kecil, di daftar sedang, di kartu profil besar) */
+.mh[data-pm]>.mn::before{font-size:10px;margin-right:5px;padding:0 6px}
+.avw[data-pm]+.mid b::before{font-size:10.5px}
+#pcd[data-pm] #pcdN::before{font-size:12.5px}
+#pmov .pmplan>div{flex:1;min-width:0}#pmov .pmplan .pmbtn{flex:none;min-width:118px}
+.ons .av[data-pmr]{border-color:#ffc83d}.ons .av[data-pmr="plus"]{border-color:#a855f7}
+#pmov .pmplan b{display:block}#pmov .pmplan small{margin:2px 0 0}#pmov .pmplan .pmbtn{width:auto;min-width:128px;padding:10px 14px}#pmov .pmplan .pmbtn:disabled{opacity:.45}#pmov .pmhm{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;background:#22c55e;color:#04210f;font-size:11px;font-weight:700}
+.av[data-pmr]:not([data-ring]){box-shadow:0 0 0 2px var(--bg1,#000),0 0 0 4.5px #ffc83d}
+#pmov .card{max-height:86vh;overflow-y:auto}
+#pmov .pmst{font-weight:700;margin:6px 0}
+#pmov .pmpk{margin:8px 0;padding-left:20px;line-height:1.7;font-size:14px}
+#pmov .pmpr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}
+#pmov .pmac{display:flex;gap:10px;margin:8px 0;flex-wrap:wrap}
+#pmov .pmac button{width:40px;height:40px;border-radius:50%;border:2px solid transparent}
+#pmov .pmac button.on{border-color:#fff;box-shadow:0 0 0 2px var(--ac,#2aa8ff)}
+#pmov .pmrow{display:flex;gap:6px;align-items:center;margin:8px 0}
+#pmov .pmrow input,#pmov .pmrow select{flex:1;min-width:0;padding:9px 12px;border-radius:12px;border:1px solid var(--edge);background:var(--glass2);color:var(--ink);font-size:16px}
+#pmov .pmrow button.pill{width:auto;height:auto;white-space:nowrap;padding:9px 14px;border-radius:14px}
+#pmov .pmbtn{width:100%;height:auto;border-radius:16px;padding:12px;font-weight:700;background:var(--ac,#2aa8ff);color:#fff;border:0}
+#pmov small{color:var(--mute);display:block;line-height:1.4;margin:6px 0}
+#pmov code{word-break:break-all;font-size:12px}
+#pmov .pmls{max-height:150px;overflow-y:auto;margin-top:6px}
+#pmov .pmls .pmrow b{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pmov .pmls .pmrow small{margin:0;white-space:nowrap}
+#pmov .pmls .pmrow button{width:auto;height:auto;border-radius:12px;padding:5px 10px;font-size:12px}
+#pmov h3{margin:14px 0 4px;font-size:14px}
+</style>
+<script>
+(function(){
+'use strict';
+/* ====================== PENGATURAN PREMIUM (isi di sini) ====================== */
+const PM={
+  owners:['pyjK3COGROWYOgMOsxCDs7hIDqb2'],      /* UID pemilik = Premium+ (gratis selamanya, lencana 👑 ungu, punya panel admin). Isi UID-mu di sini, mis. owners:['UID_KAMU']. UID tampil di layar ⭐ Premium. Pengguna lain yang beli = Premium biasa. */
+  plans:[{id:'w',n:'Mingguan',days:7,gem:24000},{id:'m',n:'Bulanan',days:30,gem:80000}],  /* harga dalam 💎 gem */
+  accents:[{id:'p1',n:'Aurora',c:'#34e0c8'},{id:'p2',n:'Magenta',c:'#ff4fd8'},{id:'p3',n:'Lava',c:'#ff7a3d'},{id:'p4',n:'Violet',c:'#a78bfa'}]
+};
+/* Rules Firebase (wajib). Pengguna boleh menulis masa aktif miliknya sendiri (hasil beli pakai gem), pemilik boleh semua; maksimal 1 tahun ke depan:
+   "premium":{".read":"auth!=null","$uid":{".write":"auth!=null && (auth.uid===$uid || auth.uid==='UID_PEMILIK')",".validate":"newData.isNumber() && newData.val() < now + 31622400000"}} */
+/* Rules log pembelian (opsional, untuk panel admin): tiap pengguna hanya bisa MENAMBAH log miliknya, yang boleh membaca hanya pemilik
+   "plog":{".read":"auth!=null && auth.uid==='UID_PEMILIK'","$uid":{"$id":{".write":"auth!=null && auth.uid===$uid && !data.exists()",".validate":"newData.hasChildren(['p','g','t'])","p":{".validate":"newData.isString() && newData.val().length<=2"},"g":{".validate":"newData.isNumber()"},"t":{".validate":"newData.isNumber()"},"$other":{".validate":false}}}} */
+const GK='pulau-mancing',fmt=n=>Math.round(n).toLocaleString('id-ID'),PMT=['t5','t6','t7'];
+function gm(){try{const o=JSON.parse(localStorage.getItem(GK)||'null');return o&&Array.isArray(o.inv)&&typeof o.gems==='number'?o:null}catch(e){return null}}
+let pend=null,pt=0,buying=0;
+const $=id=>document.getElementById(id),AKEY='ch-pm-acc';
+const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const lget=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let MAP={},busy=0,loaded=0;
+const me=()=>(typeof AU!=='undefined'&&AU)?AU.uid:'';
+const isOwner=u=>!!u&&PM.owners.includes(u);
+const isPrem=u=>!!u&&(isOwner(u)||(+MAP[u]||0)>Date.now());
+window.pmIsOn=isPrem;
+const nm=u=>{try{return nameOf(u)}catch(e){return u.slice(0,8)}};
+const left=t=>{const d=t-Date.now();return d<=0?'habis':d<864e5?Math.max(1,Math.ceil(d/36e5))+' jam':Math.ceil(d/864e5)+' hari'};
+const dt=t=>new Date(t).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+/* lencana + cincin untuk semua pengguna premium */
+const p0=paintAv;
+paintAv=function(av,u){p0.apply(this,arguments);const on=isPrem(u);
+  const lv=isOwner(u)?'plus':'1';if(on)av.dataset.pmr=lv;else delete av.dataset.pmr;
+  const box=av.id==='pcdA'?$('pcd'):(av.classList.contains('xs')?av.parentNode:null);
+  if(box){if(on)box.dataset.pm=lv;else delete box.dataset.pm;
+    if(!on&&PMT.includes(box.dataset.ttl))delete box.dataset.ttl}};
+function repaint(){try{[pub,dm].forEach(f=>{if(f&&f.rows)f.rows.forEach(r=>{r._pk=null})});refreshAll()}catch(e){}
+  if(me()){try{renderList()}catch(e){}try{renderNew()}catch(e){}try{const o=$('ons');if(o)o._k=null;renderOns()}catch(e){}}}
+/* lencana di daftar obrolan & Obrolan baru: tandai kolom avatar (.avw), CSS menaruh lencana di depan nama */
+const ci0=ci;
+ci=function(id){const r=ci0.apply(this,arguments);
+  try{if(id!=='pub'){const w=r.querySelector('.avw');if(w){if(isPrem(id))w.dataset.pm=isOwner(id)?'plus':'1';else delete w.dataset.pm}}}catch(e){}return r};
+function accApply(){let st=$('pmst');if(!st){st=document.createElement('style');st.id='pmst';document.head.appendChild(st)}
+  const a=PM.accents.find(x=>x.id===lget(AKEY));st.textContent=(a&&isPrem(me()))?':root{--ac:'+a.c+'!important}':''}
+async function sync(){
+  if(busy||document.hidden||!me())return;busy=1;
+  try{const r=await api('/premium.json');
+    if(r.ok){const d=(await r.json())||{};loaded=1;if(JSON.stringify(d)!==JSON.stringify(MAP)){MAP=d;repaint();accApply();if(!ov.hidden)render()}remind()}}
+  catch(e){}busy=0}
+/* pengingat masa aktif: toast sekali sehari saat sisa <= 2 hari, dan sekali saat sudah habis */
+const REM='ch-pm-rem',LAST='ch-pm-last';
+function remind(){const u=me();if(!loaded||!u||isOwner(u))return;
+  const exp=+MAP[u]||0,now=Date.now(),day=new Date().toDateString();
+  if(exp>now){lset(LAST,exp);const left=exp-now;
+    if(left<=2*864e5&&lget(REM)!==day+'a'){lset(REM,day+'a');
+      toast('⭐ Premium habis dalam '+(left<864e5?Math.max(1,Math.ceil(left/36e5))+' jam':Math.ceil(left/864e5)+' hari')+'. Perpanjang di Aa → Premium')}}
+  else{const last=+lget(LAST)||0;
+    if(last&&last<=now&&lget(REM)!==day+'e'){lset(REM,day+'e');lset(LAST,0);toast('Premium kamu sudah habis. Perpanjang di Aa → ⭐ Premium')}}}
+setInterval(remind,600000);
+/* layar Premium */
+const ov=E('div','ov');ov.id='pmov';ov.hidden=true;
+ov.innerHTML='<div class="card glass"><h2>⭐ Premium</h2><div id="pmb"></div><div class="acts"><button type="button" class="pill" id="pmx">Tutup</button></div></div>';
+document.body.appendChild(ov);
+const open=()=>{ov.hidden=false;render();sync()},close=()=>{ov.hidden=true};
+$('pmx').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
+function resolve(q){q=(q||'').trim();if(!q)return null;
+  const P=(typeof profs!=='undefined'&&profs)?profs:{};
+  if(MAP[q]!==undefined||P[q])return q;
+  const l=q.toLowerCase(),ks=Object.keys(P);
+  let k=ks.find(x=>nm(x).toLowerCase()===l)||ks.find(x=>nm(x).toLowerCase().includes(l));
+  if(k)return k;return /^[A-Za-z0-9_-]{20,}$/.test(q)?q:null}
+async function setExp(uid,exp){
+  try{const r=exp?await api('/premium/'+uid+'.json',{method:'PUT',body:JSON.stringify(exp)}):await api('/premium/'+uid+'.json',{method:'DELETE'});
+    if(r.ok){if(exp)MAP[uid]=exp;else delete MAP[uid];repaint();accApply();render();return true}
+    toast('Ditolak ('+r.status+'): perbarui Rules /premium (lihat komentar di script v61)')}catch(e){toast('Gagal, cek koneksi')}return false}
+let LOG=null,logMsg='';
+async function loadLog(){logMsg='Memuat…';render();
+  try{const r=await api('/plog.json');if(r.ok){LOG=(await r.json())||{};logMsg=''}
+    else logMsg=(r.status===401||r.status===403)?'Ditolak: pasang Rules /plog di Firebase (lihat catatan di script v61)':'Gagal memuat (kode '+r.status+')'}
+  catch(e){logMsg='Gagal, cek koneksi'}render()}
+function logBox(b){
+  b.appendChild(E('h3','','💰 Log pembelian'));
+  const bt=E('button','pill',LOG?'↻ Muat ulang':'📈 Muat log');bt.type='button';bt.onclick=loadLog;b.appendChild(bt);
+  if(logMsg)b.appendChild(E('small','',logMsg));if(!LOG)return;
+  const ev=[];for(const u in LOG)for(const k in LOG[u]){const e=LOG[u][k];if(e&&typeof e==='object')ev.push({u,p:e.p,g:+e.g||0,t:+e.t||0})}
+  ev.sort((x,y)=>y.t-x.t);
+  const by={},who={};let tot=0;ev.forEach(e=>{tot+=e.g;by[e.p]=(by[e.p]||0)+1;who[e.u]=(who[e.u]||0)+e.g});
+  b.appendChild(E('small','','Total: '+ev.length+' pembelian · 💎 '+fmt(tot)+' · '+PM.plans.map(p=>p.n+' '+(by[p.id]||0)).join(' · ')));
+  const top=Object.keys(who).sort((x,y)=>who[y]-who[x]).slice(0,3);
+  if(top.length)b.appendChild(E('small','','🏆 Teratas: '+top.map(u=>nm(u)+' (💎'+fmt(who[u])+')').join(', ')));
+  const ls=E('div','pmls');ev.slice(0,5).forEach(e=>{const r=E('div','pmrow'),pl=PM.plans.find(x=>x.id===e.p);r.append(E('b','',nm(e.u)),E('small','',(pl?pl.n:e.p)+' · '+(e.t?dt(e.t):'-')));ls.appendChild(r)});
+  b.appendChild(ls)}
+async function buy(p){
+  if(buying)return;const u=me(),g=gm();
+  if(!u){toast('Masuk dulu');return}
+  if(!g){toast('Data game tidak ditemukan');return}
+  if(g.gems<p.gem){toast('Gem kurang (butuh '+fmt(p.gem)+')');render();return}
+  const now=Date.now(),exp=Math.max(now,+MAP[u]||0)+p.days*864e5;
+  if(exp>now+365*864e5){toast('Maksimal perpanjang sampai 1 tahun ke depan');render();return}
+  buying=1;render();
+  const left=g.gems-p.gem;g.gems=left;
+  try{localStorage.setItem(GK,JSON.stringify(g))}catch(e){buying=0;toast('Gagal menyimpan, gem tidak dipotong');render();return}
+  const chk=gm();if(!chk||chk.gems!==left){buying=0;toast('Gagal menyimpan, coba lagi');render();return}
+  const ok=await setExp(u,exp);
+  if(ok)api('/plog/'+u+'.json',{method:'POST',body:JSON.stringify({p:p.id,g:p.gem,t:{'.sv':'timestamp'}})}).catch(()=>{});
+  if(!ok){chk.gems+=p.gem;try{localStorage.setItem(GK,JSON.stringify(chk))}catch(e){}toast('Gagal mengaktifkan, gem dikembalikan')}
+  else toast('⭐ Premium '+p.n+' aktif sampai '+dt(exp));
+  buying=0;render()}
+function render(){
+  const b=$('pmb');b.textContent='';const u=me();
+  if(!u){b.appendChild(E('p','','Masuk dulu untuk memakai Premium.'));return}
+  const own=isOwner(u),exp=+MAP[u]||0,on=isPrem(u);
+  b.appendChild(E('p','pmst',own?'👑 Premium+ (pemilik, gratis selamanya)':on?'✅ Aktif sampai '+dt(exp)+' (sisa '+left(exp)+')'+(exp-Date.now()<=2*864e5?' ⚠️ segera habis':''):'Belum berlangganan'));
+  const ul=E('ul','pmpk');[own?'👑 Lencana PREMIUM+ ungu di samping namamu (khusus pemilik)':'⭐ Lencana PREMIUM di samping namamu (terlihat semua orang)','🟡 Cincin emas di avatar','🎨 4 warna aksen eksklusif','🏷 Gelar eksklusif (Sultan, Sepuh, Legenda): pilih di 🛍 Shop','🛍 Diskon 15% semua aksesori di Shop','📍 Lencana tampil juga di daftar obrolan'].forEach(t=>ul.appendChild(E('li','',t)));b.appendChild(ul);
+  if(on){
+    b.appendChild(E('h3','','Warna aksen eksklusif'));
+    const row=E('div','pmac'),cur=lget(AKEY)||'';
+    const mk=(id,c,t)=>{const x=E('button');x.type='button';x.title=t;x.style.background=c;if(cur===id)x.classList.add('on');x.onclick=()=>{lset(AKEY,id);accApply();render()};row.appendChild(x)};
+    mk('','linear-gradient(135deg,#888,#ccc)','Bawaan');PM.accents.forEach(a=>mk(a.id,a.c,a.n));b.appendChild(row)}
+  if(!own){
+    b.appendChild(E('h3','',on?'Perpanjang (masa aktif ditambah)':'Pilih paket'));
+    const g=gm();b.appendChild(E('small','',g?'Saldo: 💎 '+fmt(g.gems):'Data Pulau Mancing belum ada di perangkat ini. Main game dulu untuk mengumpulkan gem.'));
+    const ref=PM.plans.find(x=>x.days===7);
+    PM.plans.forEach(p=>{
+      const r=E('div','pmpr pmplan'),tx=E('div'),t=E('b','',p.n+' · '+p.days+' hari');
+      if(ref&&p.days>ref.days){const h=Math.round((1-p.gem/(ref.gem*p.days/ref.days))*100);if(h>0)t.appendChild(E('span','pmhm','Hemat '+h+'%'))}
+      tx.append(t,E('small','','💎 '+fmt(p.gem)));
+      const ok=!!g&&g.gems>=p.gem,bt=E('button','pmbtn',buying?'Memproses…':pend===p.id?'Yakin? 💎'+fmt(p.gem):'Beli 💎'+fmt(p.gem));bt.type='button';bt.disabled=!ok||!!buying;
+      bt.onclick=()=>{if(pend!==p.id){pend=p.id;clearTimeout(pt);pt=setTimeout(()=>{pend=null;render()},3000);render();return}pend=null;clearTimeout(pt);buy(p)};
+      r.append(tx,bt);b.appendChild(r)});
+    b.appendChild(E('small','','Gem dipotong dari save game Pulau Mancing. Jika game masih terbuka di tab lain, muat ulang game setelah membeli.'))}
+  const ur=E('div','pmrow'),uc=E('code','',u),cp=E('button','pill','Salin');cp.type='button';
+  cp.onclick=()=>{try{navigator.clipboard.writeText(u).then(()=>toast('UID disalin'))}catch(e){toast(u)}};
+  ur.append(E('small','','UID:'),uc,cp);b.appendChild(ur);
+  if(own){
+    b.appendChild(E('h3','','Panel admin'));
+    const now=Date.now(),all=Object.keys(MAP),act=all.filter(k=>(+MAP[k]||0)>now).sort((x,y)=>MAP[x]-MAP[y]),exs=all.filter(k=>(+MAP[k]||0)<=now);
+    const soon=act.filter(k=>MAP[k]-now<=3*864e5).length;
+    b.appendChild(E('small','','📊 Pelanggan aktif: '+act.length+' · habis ≤3 hari: '+soon+' · kedaluwarsa: '+exs.length));
+    const r1=E('div','pmrow'),inp=E('input'),sel=E('select'),go=E('button','pill','Aktifkan');
+    inp.placeholder='Nama atau UID';inp.autocomplete='off';
+    [[7,'7 hari'],[30,'30 hari'],[90,'90 hari'],[365,'1 tahun']].forEach(([d,t])=>{const o=E('option','',t);o.value=d;sel.appendChild(o)});go.type='button';
+    go.onclick=async()=>{const k=resolve(inp.value);if(!k){toast('Pengguna tidak ketemu: pakai UID lengkap');return}
+      go.disabled=true;const ok=await setExp(k,Math.max(Date.now(),+MAP[k]||0)+(+sel.value)*864e5);go.disabled=false;if(ok)toast('⭐ Premium aktif untuk '+nm(k))};
+    r1.append(inp,sel,go);b.appendChild(r1);
+    const ls=E('div','pmls');
+    if(!act.length)ls.appendChild(E('small','','Belum ada pelanggan aktif.'));
+    act.forEach(k=>{const r=E('div','pmrow'),p7=E('button','pill','+7'),x=E('button','pill','Cabut');p7.type=x.type='button';
+      p7.onclick=()=>setExp(k,(+MAP[k]||0)+7*864e5);x.onclick=()=>setExp(k,0);
+      r.append(E('b','',nm(k)),E('small','','sisa '+left(MAP[k])),p7,x);ls.appendChild(r)});
+    b.appendChild(ls);
+    if(exs.length){const cl=E('button','pill','🧹 Bersihkan '+exs.length+' data kedaluwarsa');cl.type='button';cl.style.marginTop='8px';
+      cl.onclick=async()=>{cl.disabled=true;for(const k of exs)await setExp(k,0);toast('Data kedaluwarsa dibersihkan')};b.appendChild(cl)}
+    logBox(b)}}
+/* pintu masuk: di panel "Tampilan cepat" (tombol Aa) */
+const pq=$('pxqp');
+if(pq){const x=E('button','pxb','⭐ Premium');x.type='button';x.onclick=()=>{pq.hidden=true;const q=$('pxqb');if(q)q.classList.remove('on');open()};pq.appendChild(x)}
+setInterval(sync,60000);setTimeout(()=>{sync();accApply()},3500);document.addEventListener('visibilitychange',sync);
 })();
 </script>
 </body>
