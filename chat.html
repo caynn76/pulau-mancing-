@@ -16,6 +16,7 @@ Project Firebase dan login sama dengan index.html (REST, tanpa SDK).
 Rules lengkap ada di firebase-rules-lengkap.json.
 - v35: PROFIL PENGGUNA LAIN bisa dibuka dari mana saja: ketuk avatar di daftar obrolan, Obrolan baru, daftar online, catatan teman, atau ketuk nama di header DM. Kartu profil kini menampilkan catatan aktif dan foto bisa diperbesar. Tanpa Rules baru.
 - v36: Tab Status: status yang belum dilihat di atas, yang sudah dilihat dipisah dan diredupkan; blok 'Tahukah kamu?' hanya muncul kalau belum ada status teman.
+- v65: Premium: bingkai berkilau di gelembung pesan, coba gratis 1 hari (BUTUH Rules baru /ptrial), splash Hype Chat
 - v64: Premium: diskon 15% Shop, lencana PREMIUM di daftar obrolan/Obrolan baru, log pembelian di panel admin (Rules /plog)
 - v63: Premium: 3 gelar eksklusif (Sultan/Sepuh/Legenda, di Shop), panel admin lengkap (statistik, +7 hari, bersihkan), pengingat masa aktif
 - v62: PREMIUM LANGGANAN PAKAI GEM (Mingguan 24.000 / Bulanan 80.000), lencana teks 'PREMIUM' di samping nama -> Rules /premium diperbarui (user boleh menulis UID sendiri, lihat komentar di script v61)
@@ -5109,6 +5110,12 @@ html.px-off #stv .slk.pop{animation:none}
 #pmov .pmls .pmrow small{margin:0;white-space:nowrap}
 #pmov .pmls .pmrow button{width:auto;height:auto;border-radius:12px;padding:5px 10px;font-size:12px}
 #pmov h3{margin:14px 0 4px;font-size:14px}
+/* v65: efek gelembung pesan Premium (terlihat semua orang) */
+.row[data-fx] .bub:not(.big):not(.stk){position:relative}
+.row[data-fx] .bub:not(.big):not(.stk)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;background:linear-gradient(110deg,#ffb300 20%,#ffe98a 40%,#fff 50%,#ffe98a 60%,#ffb300 80%);background-size:250% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:pmfx 1.8s linear 3}
+.row[data-fx="plus"] .bub:not(.big):not(.stk)::after{background-image:linear-gradient(110deg,#7c3aed 20%,#c084fc 40%,#fff 50%,#c084fc 60%,#7c3aed 80%)}
+@keyframes pmfx{from{background-position:100% 0}to{background-position:-150% 0}}
+@media (prefers-reduced-motion:reduce){.row[data-fx] .bub::after{animation:none!important}}
 </style>
 <script>
 (function(){
@@ -5144,6 +5151,7 @@ paintAv=function(av,u){p0.apply(this,arguments);const on=isPrem(u);
   if(box){if(on)box.dataset.pm=lv;else delete box.dataset.pm;
     if(!on&&PMT.includes(box.dataset.ttl))delete box.dataset.ttl;if(!on&&PMT.includes(box.dataset.acc))delete box.dataset.acc}};
 function repaint(){try{[pub,dm].forEach(f=>{if(f&&f.rows)f.rows.forEach(r=>{r._pk=null})});refreshAll()}catch(e){}
+  fxAll();
   if(me()){try{renderList()}catch(e){}try{renderNew()}catch(e){}try{const o=$('ons');if(o)o._k=null;renderOns()}catch(e){}}}
 /* lencana di daftar obrolan & Obrolan baru: tandai kolom avatar (.avw), CSS menaruh lencana di depan nama */
 const ci0=ci;
@@ -5165,11 +5173,31 @@ function remind(){const u=me();if(!loaded||!u||isOwner(u))return;
   else{const last=+lget(LAST)||0;
     if(last&&last<=now&&lget(REM)!==day+'e'){lset(REM,day+'e');lset(LAST,0);toast('Premium kamu sudah habis. Perpanjang lewat ikon ⭐ di atas')}}}
 setInterval(remind,600000);
+/* v65: tandai baris pesan milik pengguna Premium, dan coba gratis 1 hari */
+function fx(r){if(!r.classList.contains('row'))return;if(isPrem(r._u))r.dataset.fx=isOwner(r._u)?'plus':'1';else delete r.dataset.fx}
+function fxAll(){document.querySelectorAll('.row').forEach(fx)}
+new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType!==1)return;fx(n);n.querySelectorAll('.row').forEach(fx)}))).observe($('app'),{childList:true,subtree:true});
+/* Rules tambahan (wajib untuk coba gratis): sekali per akun, tidak bisa diubah/dihapus pengguna
+   "ptrial":{"$uid":{".read":"auth!=null && auth.uid===$uid",".write":"auth!=null && auth.uid===$uid && !data.exists()",".validate":"newData.val()===now"}} */
+let TR={u:'',v:'?'},trying=0;
+async function loadTrial(){const u=me();if(!u)return;
+  try{const r=await api('/ptrial/'+u+'.json');TR={u,v:r.ok?await r.json():(r.status===401||r.status===403?'deny':'?')}}catch(e){TR={u,v:'?'}}
+  if(!ov.hidden)render()}
+async function claimTrial(){const u=me();if(!u||trying||isPrem(u))return;trying=1;render();
+  try{const r=await api('/ptrial/'+u+'.json',{method:'PUT',body:JSON.stringify({'.sv':'timestamp'})});
+    if(r.ok){TR={u,v:Date.now()};if(await setExp(u,Date.now()+864e5))toast('🎁 Premium gratis 1 hari aktif!')}
+    else toast('Coba gratis sudah pernah dipakai atau belum tersedia')}
+  catch(e){toast('Gagal, cek koneksi')}
+  trying=0;loadTrial();render()}
+function trialBox(b,u){
+  if(!loaded||TR.u!==u||TR.v!==null||MAP[u])return;
+  const bt=E('button','pmbtn',trying?'Mengaktifkan…':'🎁 Coba gratis 1 hari');bt.type='button';bt.disabled=!!trying;bt.onclick=claimTrial;
+  b.append(bt,E('small','','Sekali per akun, tanpa potong gem.'))}
 /* layar Premium */
 const ov=E('div','ov');ov.id='pmov';ov.hidden=true;
 ov.innerHTML='<div class="card glass"><h2>⭐ Premium</h2><div id="pmb"></div><div class="acts"><button type="button" class="pill" id="pmx">Tutup</button></div></div>';
 document.body.appendChild(ov);
-const open=()=>{ov.hidden=false;render();sync()},close=()=>{ov.hidden=true};
+const open=()=>{ov.hidden=false;render();sync();loadTrial()},close=()=>{ov.hidden=true};
 $('pmx').onclick=close;ov.addEventListener('click',e=>{if(e.target===ov)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden)close()});
 function resolve(q){q=(q||'').trim();if(!q)return null;
@@ -5220,8 +5248,9 @@ function render(){
   if(!u){b.appendChild(E('p','','Masuk dulu untuk memakai Premium.'));return}
   const own=isOwner(u),exp=+MAP[u]||0,on=isPrem(u);
   b.appendChild(E('p','pmst',own?'👑 Premium+ (pemilik, gratis selamanya)':on?'✅ Aktif sampai '+dt(exp)+' (sisa '+left(exp)+')'+(exp-Date.now()<=2*864e5?' ⚠️ segera habis':''):'Belum berlangganan'));
-  const ul=E('ul','pmpk');[own?'👑 Lencana PREMIUM+ (ungu) di samping namamu':'⭐ Lencana PREMIUM di samping namamu + cincin emas di avatar','🎨 Warna aksen & gelar eksklusif (pilih di 🛍 Shop)','🛍 Diskon 15% semua aksesori di Shop'].forEach(t=>ul.appendChild(E('li','',t)));b.appendChild(ul);
+  const ul=E('ul','pmpk');[own?'👑 Lencana PREMIUM+ (ungu) di samping namamu':'⭐ Lencana PREMIUM di samping namamu + cincin emas di avatar','🎨 Warna aksen & gelar eksklusif (pilih di 🛍 Shop)','🛍 Diskon 15% semua aksesori di Shop','✨ Bingkai berkilau di gelembung pesanmu, terlihat oleh lawan chat'].forEach(t=>ul.appendChild(E('li','',t)));b.appendChild(ul);
   if(!own){
+    trialBox(b,u);
     b.appendChild(E('h3','',on?'Perpanjang (masa aktif ditambah)':'Pilih paket'));
     const g=gm();b.appendChild(E('small','',g?'Saldo: 💎 '+fmt(g.gems):'Data Pulau Mancing belum ada di perangkat ini. Main game dulu untuk mengumpulkan gem.'));
     const ref=PM.plans.find(x=>x.days===7);
@@ -5238,6 +5267,7 @@ function render(){
   ur.append(E('small','','UID:'),uc,cp);b.appendChild(ur);
   if(own){
     b.appendChild(E('h3','','Panel admin'));
+    if(TR.v==='deny')b.appendChild(E('small','','⚠️ Coba gratis belum jalan: pasang Rules /ptrial (lihat catatan v65 di kode).'));
     const now=Date.now(),all=Object.keys(MAP),act=all.filter(k=>(+MAP[k]||0)>now).sort((x,y)=>MAP[x]-MAP[y]),exs=all.filter(k=>(+MAP[k]||0)<=now);
     const soon=act.filter(k=>MAP[k]-now<=3*864e5).length;
     b.appendChild(E('small','','📊 Pelanggan aktif: '+act.length+' · habis ≤3 hari: '+soon+' · kedaluwarsa: '+exs.length));
