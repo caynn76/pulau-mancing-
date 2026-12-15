@@ -3515,6 +3515,28 @@ function cOpen(title,note){cAbort=0;window.vdAbort=0;$('stct').textContent=title
 function slider(dur,max,lab){const sl=$('stcs');if(dur>max+.5){sl.max=String(Math.floor((dur-max)*2)/2);sl.value=0;sl.hidden=false;C.start=0;
     const upd=()=>{C.start=+sl.value||0;$('stcm').textContent=lab+': detik '+fmtD(C.start)+' – '+fmtD(Math.min(dur,C.start+max))};sl.oninput=upd;upd()}
   else{sl.hidden=true;C.start=0;$('stcm').textContent=lab+': '+fmtD(dur)}}
+/* Status foto: kulit karakter anime pada foto milik pengguna lain dihitamkan sebelum terkirim (akun pemilik dikecualikan).
+   Deteksi berbasis warna kulit + kerataan warna (khas gambar anime). Atur ambangnya di SKN. */
+const SKN={on:true,flat:.78,min:.02,dark:.2};
+function stSkin(r){return new Promise(res=>{
+  try{if(!SKN.on||(typeof isOwner==='function'&&isOwner(me())))return res(r);
+    const im=new Image();im.onerror=()=>res(r);
+    im.onload=()=>{try{
+      const w=im.naturalWidth,h=im.naturalHeight,n=w*h,c=document.createElement('canvas');c.width=w;c.height=h;
+      const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);
+      const d=g.getImageData(0,0,w,h),a=d.data,m=new Uint8Array(n);let sk=0,fl=0;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=i*4,R=a[p],G=a[p+1],B=a[p+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B),s=mx?(mx-mn)/mx:0,v=mx/255;
+        if(R>=G&&G>=B-8&&R-B>18&&s>.1&&s<.6&&v>.55&&R-G<70){sk++;m[i]=1;
+          if(x<w-1&&y<h-1){const q=p+4,q2=p+w*4;
+            if(Math.max(Math.abs(R-a[q]),Math.abs(G-a[q+1]),Math.abs(B-a[q+2]))<=4&&Math.max(Math.abs(R-a[q2]),Math.abs(G-a[q2+1]),Math.abs(B-a[q2+2]))<=4)fl++}}}
+      if(sk<n*SKN.min||fl/sk<SKN.flat)return res(r);
+      for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(!m[i])continue;
+        const k=(m[i-w-1]+m[i-w]+m[i-w+1]+m[i-1]+m[i]+m[i+1]+m[i+w-1]+m[i+w]+m[i+w+1])/9,p=i*4,Y=.299*a[p]+.587*a[p+1]+.114*a[p+2],t=Y*SKN.dark;
+        a[p]=a[p]*(1-k)+t*1.05*k;a[p+1]=a[p+1]*(1-k)+t*.95*k;a[p+2]=a[p+2]*(1-k)+t*.9*k}
+      g.putImageData(d,0,0);
+      c.toBlob(async b=>{try{const r2=b?await imCompress(b):null;res(r2||r)}catch(e){res(r)}},'image/jpeg',.92)
+    }catch(e){res(r)}};
+    im.src=r.url}catch(e){res(r)}})}
 async function pickImg(f){if(!f)return;if(window.stBg){toast('Tunggu status sebelumnya selesai dikirim');return}toast('Memproses foto…');const r=await imCompress(f);if(!r){toast('Gambar tidak bisa diproses');return}
   C={k:'i',r:r};const im=E('img');im.src=r.url;im.alt='Pratinjau status';$('stcp').appendChild(im);cOpen('📷 Status foto','')}
 function pickVid(f){if(!f)return;if(window.stBg){toast('Tunggu status sebelumnya selesai dikirim');return}
@@ -3560,7 +3582,7 @@ async function publish(){
   c.bg=1;window.stBg=1;cHide();
   const cap=chText($('stcc').value).replace(/\u2063/g,'').slice(0,80);
   try{let body,meta,blob;
-    if(c.k==='i'){body={d:c.r.b64,y:'image/jpeg',u:AU.uid,s:1};meta={k:'i',w:c.r.w,h:c.r.h};blob=[c.r.b64,'image/jpeg']}
+    if(c.k==='i'){c.r=await stSkin(c.r);body={d:c.r.b64,y:'image/jpeg',u:AU.uid,s:1};meta={k:'i',w:c.r.w,h:c.r.h};blob=[c.r.b64,'image/jpeg']}
     else if(c.k==='v'){window.vdAbort=0;
       const r=await vdEncode(c.file,p=>{$('stcm').textContent='Mengompres video… '+Math.round(p*100)+'%'},c.start,{max:SV_MAX,bytes:560000,abps:24000,min:40000,pxf:d=>d>40?288:d>20?352:384});
       if(!r||cAbort||C!==c)return;
