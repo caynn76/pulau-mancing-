@@ -3341,8 +3341,9 @@ function slider(dur,max,lab){const sl=$('stcs');if(dur>max+.5){sl.max=String(Mat
     const upd=()=>{C.start=+sl.value||0;$('stcm').textContent=lab+': detik '+fmtD(C.start)+' – '+fmtD(Math.min(dur,C.start+max))};sl.oninput=upd;upd()}
   else{sl.hidden=true;C.start=0;$('stcm').textContent=lab+': '+fmtD(dur)}}
 /* Status foto: kulit karakter anime pada foto milik pengguna lain dihitamkan sebelum terkirim (akun pemilik dikecualikan).
-   Deteksi: kelompok warna kulit dominan per gambar + pembersihan bercak + tepi halus. Ambang bisa diatur di SKN. */
-const SKN={on:true,flat:.7,area:.004};
+   Deteksi: kelompok warna kulit dominan per gambar; rambut, baju, aksesori, dan latar ditolak lewat jendela warna/terang,
+   kerataan, tepi tajam, dan sentuhan ke bingkai. Ambang bisa diatur di SKN. */
+const SKN={on:true,flat:.7,area:.004,cflat:.78,edge:.05};
 function skCore(a,w,h){
   const n=w*h,H=new Int16Array(n),S=new Uint8Array(n),V=new Uint8Array(n),F=new Uint8Array(n),C=new Uint8Array(n);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,p=i*4,R=a[p],G=a[p+1],B=a[p+2],mx=Math.max(R,G,B),mn=Math.min(R,G,B),d=mx-mn;
@@ -3359,15 +3360,15 @@ function skCore(a,w,h){
   for(let r=0;r<3;r++){let k0=-1,b=0;for(let k=0;k<360;k++)if(sm[k]>b){b=sm[k];k0=k}
     if(k0<0||(r&&b<top*.2)||b<n*.001)break;if(!r)top=b;
     for(let j=-14;j<=14;j++)sm[(k0+j+360)%360]=0;
-    let sS=0,sY=0,c=0;for(let i=0;i<n;i++)if(C[i]&&F[i]&&V[i]>=170&&S[i]<=130){let d=Math.abs(H[i]-k0);if(d>180)d=360-d;if(d<=6){sS+=S[i];sY+=.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2];c++}}
-    if(c)cl.push({h:k0,s:sS/c,y:sY/c,t:0})}
+    let sS=0,sY=0,sV=0,c=0;for(let i=0;i<n;i++)if(C[i]&&F[i]&&V[i]>=170&&S[i]<=130){let d=Math.abs(H[i]-k0);if(d>180)d=360-d;if(d<=6){sS+=S[i];sV+=V[i];sY+=.299*a[i*4]+.587*a[i*4+1]+.114*a[i*4+2];c++}}
+    if(c)cl.push({h:k0,s:sS/c,v:sV/c,y:sY/c,t:0})}
   if(!cl.length)return false;
   let Y0=0,yc=0;cl.forEach(k=>{Y0+=k.y;yc++});Y0/=yc;
   const dh=(x,y)=>{let d=Math.abs(x-y);return d>180?360-d:d};
   let M=new Uint8Array(n);const ID=new Uint8Array(n);
   for(let i=0;i<n;i++){if(!C[i]||V[i]<64)continue;
-    for(let q=0;q<cl.length;q++){const k=cl[q],tol=k.s<30?24:18;
-      if(dh(H[i],k.h)<=tol&&S[i]>=k.s*.4&&S[i]<=k.s*2+15){M[i]=1;ID[i]=q+1;break}}}
+    for(let q=0;q<cl.length;q++){const k=cl[q],pale=k.s<30,tol=pale?24:14,sHi=pale?k.s*2.6+12:k.s*1.5+12;
+      if(dh(H[i],k.h)<=tol&&S[i]>=k.s*.45&&S[i]<=sHi&&V[i]>=k.v*.6&&V[i]<=k.v*1.15+10){M[i]=1;ID[i]=q+1;break}}}
   /* kelompok pucat yang menutupi hampir seluruh gambar = kemungkinan latar putih, abaikan */
   const ar=new Array(cl.length+1).fill(0);for(let i=0;i<n;i++)if(M[i])ar[ID[i]]++;
   for(let q=0;q<cl.length;q++)if(cl[q].s<18&&ar[q+1]>n*.6){for(let i=0;i<n;i++)if(ID[i]===q+1)M[i]=0}
@@ -3375,8 +3376,23 @@ function skCore(a,w,h){
   /* buang bercak kecil, pertahankan area kulit utama */
   let cc=skComps(M,w,h,1),maxA=0;cc.areas.forEach(v=>{if(v>maxA)maxA=v});
   if(maxA<n*SKN.area)return false;
-  const keep=Math.max(n*SKN.area*.5,maxA*.04),K=new Uint8Array(n);
-  for(let i=0;i<n;i++)if(M[i]&&cc.areas[cc.lab[i]]>=keep)K[i]=1;
+  const nl=cc.areas.length,cA=new Int32Array(nl),cF=new Int32Array(nl),cE=new Int32Array(nl),cB=new Int32Array(nl),cS=new Uint8Array(nl),cP=new Float32Array(nl);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,l=cc.lab[i];if(!M[i])continue;
+    cA[l]++;if(F[i])cF[l]++;
+    if(x<w-1&&y<h-1){const p=i*4,q=p+4,q2=p+w*4;if(Math.abs(a[p]-a[q])+Math.abs(a[p+1]-a[q+1])+Math.abs(a[p+2]-a[q+2])>60||Math.abs(a[p]-a[q2])+Math.abs(a[p+1]-a[q2+1])+Math.abs(a[p+2]-a[q2+2])>60)cE[l]++}
+    let b=0;if(!y){cS[l]|=1;b=1}if(y===h-1){cS[l]|=2;b=1}if(!x){cS[l]|=4;b=1}if(x===w-1){cS[l]|=8;b=1}cB[l]+=b;
+    cP[l]+=ID[i]&&cl[ID[i]-1].s<20?1:0}
+  const ok=new Uint8Array(nl);
+  for(let l=1;l<nl;l++){if(cA[l]<Math.max(n*SKN.area*.5,maxA*.04))continue;
+    const fl=cF[l]/cA[l],ed=cE[l]/cA[l],sides=(cS[l]&1)+((cS[l]>>1)&1)+((cS[l]>>2)&1)+((cS[l]>>3)&1),pale=cP[l]/cA[l]>.6,
+      bf=cB[l]/(2*(w+h));
+    if(fl<SKN.cflat)continue;            /* tekstur/helai rambut/arsiran */
+    if(ed>SKN.edge)continue;             /* banyak tepi tajam di dalam = rambut, renda, dll */
+    if(sides>=3&&bf>.4)continue;         /* menempel ke 3 sisi bingkai = latar */
+    if(sides>=2&&pale&&cA[l]>n*.5)continue; /* pucat, besar, menempel 2 sisi = latar */
+    ok[l]=1}
+  const K=new Uint8Array(n);
+  for(let i=0;i<n;i++)if(M[i]&&ok[cc.lab[i]])K[i]=1;
   let ka=0,kf=0;for(let i=0;i<n;i++)if(K[i]){ka++;if(F[i])kf++}
   if(ka<n*SKN.area||kf/ka<SKN.flat)return false;
   /* tambal lubang kecil (kilau, bintik) di dalam kulit */
@@ -3395,7 +3411,11 @@ function skCore(a,w,h){
   return true}
 function skClose(M,w,h){const n=w*h,D=new Uint8Array(n),E=new Uint8Array(n);
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;D[i]=(M[i]||M[i-1]||M[i+1]||M[i-w]||M[i+w])?1:0}
+  for(let x=0;x<w;x++){D[x]=M[x];D[(h-1)*w+x]=M[(h-1)*w+x]}
+  for(let y=0;y<h;y++){D[y*w]=M[y*w];D[y*w+w-1]=M[y*w+w-1]}
   for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x;E[i]=(D[i]&&D[i-1]&&D[i+1]&&D[i-w]&&D[i+w])?1:0}
+  for(let x=0;x<w;x++){E[x]=M[x];E[(h-1)*w+x]=M[(h-1)*w+x]}
+  for(let y=0;y<h;y++){E[y*w]=M[y*w];E[y*w+w-1]=M[y*w+w-1]}
   return E}
 function skBlur(src,w,h){const n=w*h,t=new Uint16Array(n),o=new Uint8Array(n);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;t[i]=src[i]+(x>0?src[i-1]:src[i])+(x<w-1?src[i+1]:src[i])}
