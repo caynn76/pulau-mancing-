@@ -4895,8 +4895,8 @@ html.px-off #bnav .bd,html.px-hid #bnav .bd{animation:none}
 @media (prefers-reduced-motion:no-preference){
   .scr.pxs-f{animation:pxSF .38s cubic-bezier(.2,.9,.3,1) both!important}
   .scr.pxs-b{animation:pxSB .38s cubic-bezier(.2,.9,.3,1) both!important}
-  .pxo-f{animation:pxOF .38s cubic-bezier(.2,.9,.3,1) both}
-  .pxo-b{animation:pxOB .38s cubic-bezier(.2,.9,.3,1) both}
+  .scr.pxo-f,.pxo-f{animation:pxOF .38s cubic-bezier(.2,.9,.3,1) both!important}
+  .scr.pxo-b,.pxo-b{animation:pxOB .38s cubic-bezier(.2,.9,.3,1) both!important}
   @keyframes pxSF{from{transform:translateX(100%)}}
   @keyframes pxSB{from{transform:translateX(-28%);opacity:0}}
   @keyframes pxOF{60%{opacity:.35}to{transform:translateX(-28%);opacity:0}}
@@ -4967,7 +4967,7 @@ html.px-off #bnav .bd,html.px-hid #bnav .bd{animation:none}
       try{if(prev&&box){const nw=vEl(v);
         if(nw&&nw!==prev&&prev.hidden){const fwd=(DEPTH[v]||0)>=(DEPTH[old]||0),oc=prev.style.cssText;
           prev.hidden=false;prev.style.cssText=oc+';position:absolute;left:'+box.l+'px;top:'+box.t+'px;width:'+box.w+'px;height:'+box.h+'px;margin:0;z-index:1;pointer-events:none';
-          prev.classList.add(fwd?'pxo-f':'pxo-b');nw.classList.add(fwd?'pxs-f':'pxs-b');
+          prev.classList.remove('in','inb');nw.classList.remove('in','inb');prev.classList.add(fwd?'pxo-f':'pxo-b');nw.classList.add(fwd?'pxs-f':'pxs-b');
           if(fwd&&(v==='dm'||v==='pub')){nw.classList.add('pxo-open');setTimeout(()=>nw.classList.remove('pxo-open'),900);setTimeout(()=>stag(nw),170)}
           setTimeout(()=>{prev.classList.remove('pxo-f','pxo-b');prev.style.cssText=oc;if(vEl(view)!==prev)prev.hidden=true;nw.classList.remove('pxs-f','pxs-b')},430)}}}catch(e){}
       return res};
