@@ -1,5 +1,5 @@
-const C='pm-v9';
-const PRE=['./','./index.html','./chat.html','./pulau3.html','./kota.html','./keyboard-pc.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const C='pm-v10';
+const PRE=['./','./index.html','./mancing.html','./chat.html','./pulau3.html','./kota.html','./keyboard-pc.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const PUSH_URL='https://noisy-boat-ff4e.aduduter2.workers.dev';
 // pasang: tiap file disimpan sendiri-sendiri (selalu ambil versi terbaru dari server, bukan dari cache browser)
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(PRE.map(u=>fetch(u,{cache:'no-cache'}).then(res=>{if(res.ok)return c.put(u,res)})))))});
@@ -62,24 +62,21 @@ self.addEventListener('push',e=>{
     }finally{await ap}
   })());
 });
-// ketuk notifikasi chat: fokuskan aplikasi dan buka percakapannya
+// ketuk notifikasi chat: fokuskan aplikasi (beranda/launcher atau halaman langsung) dan buka percakapannya
 self.addEventListener('notificationclick',e=>{
   const n=e.notification,id=String((n.data&&n.data.id)||'');
   n.close();
   e.waitUntil((async()=>{
     const list=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-    const chat=list.find(c=>/chat\.html/.test(c.url));
-    const any=chat||list[0];
-    if(chat){
-      try{await chat.focus()}catch(x){}
-      chat.postMessage({t:'open',id:id});
-      return;
-    }
-    if(any){
-      try{await any.focus()}catch(x){}
-      try{await any.navigate('./chat.html#c='+encodeURIComponent(id))}catch(x){}
-      return;
-    }
+    const isHub=c=>{try{return /\/(index\.html)?$/.test(new URL(c.url).pathname)}catch(x){return false}};
+    const top=list.filter(c=>c.frameType!=='nested');
+    const hub=top.find(isHub),chat=list.find(c=>/chat\.html/.test(c.url));
+    // semua jendela ikut diberi tahu: beranda pindah ke Hype Chat, chat membuka percakapannya
+    list.forEach(c=>{try{c.postMessage({t:'open',id:id})}catch(x){}});
+    const front=hub||top.find(c=>/chat\.html/.test(c.url))||top[0];
+    if(front){try{await front.focus()}catch(x){}}
+    if(hub||chat)return;
+    if(front){try{await front.navigate('./chat.html#c='+encodeURIComponent(id))}catch(x){}return}
     await self.clients.openWindow('./chat.html#c='+encodeURIComponent(id));
   })());
 });
