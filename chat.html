@@ -5577,6 +5577,14 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
 #pfv .gr button.pt1,#pfu .gr button.pt1,#pfu .gr button.pt1,#pfu .gr button.pt1{background:rgba(127,127,127,.22) center/cover no-repeat}
 #pfv .ba button.pri,#pfu .ba button.pri,#pfu .ba button.pri,#pfu .ba button.pri{background:var(--ac);color:#04251a}
 #pfu .ba button svg{display:block;margin:auto}
+#pfv .pw,#pfu .pw{position:relative;margin:0 4px;padding:2px 0 4px}
+#pfv .pw.hb,#pfu .pw.hb{padding:16px 0 12px;border-radius:18px;overflow:hidden;background-size:cover;background-position:center;color:#fff;--mute:rgba(255,255,255,.82)}
+#pfv .pw.hb::before,#pfu .pw.hb::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.18),rgba(0,0,0,.6));pointer-events:none}
+#pfv .pw.hb>*,#pfu .pw.hb>*{position:relative}
+#pfv .pw.hb .nb{color:#fff;background:rgba(0,0,0,.38)}
+#pfv .pw.hb .chip{color:#fff;border-color:rgba(255,255,255,.6)}
+#pfv .bne,#pfu .bne{position:absolute;top:8px;right:8px;z-index:2;width:auto;height:28px;padding:0 11px;border:0;border-radius:14px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:600}
+#pfv .tabs button,#pfu .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:54px;font-size:11px;font-weight:600}
 .pfuv{position:fixed;inset:0;z-index:11;background:var(--bg1);color:var(--ink);overflow-y:auto;padding:calc(4px + env(safe-area-inset-top,0px)) 4px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
 .pfc .pvw{height:240px;border-radius:16px;background:rgba(127,127,127,.25) center/contain no-repeat;display:grid;place-items:center;color:var(--mute);font-size:14px;cursor:pointer}
 .pfc textarea,.pfc input:not([type=file]){width:100%;border-radius:14px;border:1px solid var(--edge);background:var(--glass);color:inherit;padding:10px 12px;font:inherit;resize:none}
@@ -5626,6 +5634,7 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
 #pnav button{position:relative;flex:1;width:auto;height:50px;border:0;border-radius:21px;background:none;color:inherit;box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600}
 #pnav button i{font-style:normal;font-size:20px;line-height:1}
 #pnav button.on{background:var(--ac);color:#04251a}
+#vl.pfm #me{display:none}
 #vl.pfm~#bnav{display:none!important}
 #app:has(#vl.pfm) #bnav{display:none!important}
 </style>
@@ -5892,14 +5901,10 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
   /* ---------- profil sendiri ---------- */
   function paintTop(){
     const u=AU.uid,un=AU.u||dirRev[u]||'',t=h('div','pt');
-    const dn=document.getElementById('dmn'),dot=dn&&!dn.hidden?h('i','dot'):null,nm=h('b','',(un||myName())+' ▾');
-    if(dot)nm.appendChild(dot);
-    const un2=unread(),hb=ibtn('heart',openNot,26);if(un2){hb.appendChild(h('i','nbadge',un2>9?'9+':String(un2)))}
-    const gl=h('div','pg'),gr2=h('div','pg');
-    gl.append(ibtn('plus',()=>{const f=document.getElementById('fab');f&&f.click()},28),h('span','sp'));
-    gr2.append(hb,ibtn('menu',()=>{const s=document.getElementById('se');s&&s.click()},28));
-    t.append(gl,nm,gr2);
-    return t}
+    const nm=h('b','',un?'@'+un:myName());
+    const n2=unread(),hb=ibtn('heart',openNot,26);hb.title='Aktivitas';
+    if(n2)hb.appendChild(h('i','nbadge',n2>9?'9+':String(n2)));
+    t.append(h('span','sp'),nm,hb);return t}
   function paintHead(){
     const u=AU.uid,hd=h('div','ph'),pa=h('div','pa'),av=h('div','av');
     paintAv(av,u);pa.appendChild(av);
@@ -5911,16 +5916,13 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
     const p=prof||{},bio=chText(p.b||'');
     if(bio)box.appendChild(h('div','bio',bio));
     else box.appendChild(btn('chip','＋ Tambahkan bio',()=>openPf(false)))}
-  function paintBanner(box){
-    const b=getBn();
-    if(b){const d=h('div','bn');d.style.backgroundImage=bg(b);d.onclick=pickBanner;box.appendChild(d)}
-    else box.appendChild(btn('chip','＋ Tambahkan banner',pickBanner))}
+  function paintBanner(box){if(!getBn())box.appendChild(btn('chip','＋ Tambahkan banner',pickBanner))}
   function share(){
     const un=AU.u||dirRev[AU.uid]||'',tx=un?'Cari aku di Chat Pulau Mancing: @'+un:'Chat Pulau Mancing';
     try{if(navigator.share){navigator.share({title:myName(),text:tx,url:location.href.split('#')[0]}).catch(()=>{});return}}catch(e){}
     try{navigator.clipboard.writeText(tx).then(()=>toast('Disalin: '+tx),()=>toast(tx))}catch(e){toast(tx)}}
   function paintActs(){
-    const r=h('div','ba');r.append(btn('','Edit profil',()=>openPf(false)),btn('','Bagikan profil',share),(()=>{const b=ibtn('user',()=>{const f=document.getElementById('fab');f&&f.click()},22);b.className='ic';return b})());return r}
+    const r=h('div','ba');r.append(btn('','Edit profil',()=>openPf(false)),btn('','Bagikan profil',share));return r}
   function cands(){
     const out=new Set([...online]);Object.keys(profs).forEach(u=>out.add(u));
     return [...out].filter(u=>u&&u!==AU.uid&&!isF(u)&&!dis.includes(u)&&!(typeof muted==='object'&&muted[u])).sort((a,b)=>(online.has(b)-online.has(a))||nameOf(a).localeCompare(nameOf(b))).slice(0,12)}
@@ -5934,7 +5936,7 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
     box.appendChild(hs)}
   function paintTabs(box){
     const tb=h('div','tabs');
-    [['grid','Postingan'],['reel','Status'],['tag','Info']].forEach(([ic,t],i)=>{const b=btn(i===tab?'on':'','',()=>{tab=i;key='';render(true)});b.appendChild(svg(ic,26));b.title=t;tb.appendChild(b)});
+    [['grid','Postingan'],['reel','Status'],['tag','Info']].forEach(([ic,t],i)=>{const b=btn(i===tab?'on':'','',()=>{tab=i;key='';render(true)});b.appendChild(svg(ic,24));b.appendChild(h('span','',t));b.title=t;tb.appendChild(b)});
     box.appendChild(tb);
     if(tab===0)paintPosts(box,AU.uid);
     else if(tab===1){
@@ -5967,7 +5969,7 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
     const p=prof||{},n=note(),k=[AU.uid,p.n,p.b,p.v,n&&n.t,sts().map(s=>s.id).join(),peers.size,online.size,cands().join(),tab,(pics[AU.uid]&&pics[AU.uid].v)||0,AU.u,own()?1:0,getBn().length,PD.v,unread()].join('|');
     if(!force&&k===key)return;key=k;
     const y=host.scrollTop;host.textContent='';
-    host.append(paintTop());if(getBn())paintBanner(host);host.append(paintHead());paintBio(host);if(!getBn())paintBanner(host);host.appendChild(paintActs());paintHl(host,AU.uid);paintFind(host);paintTabs(host);paintDone(host);
+    host.append(paintTop());const w=h('div','pw'+(getBn()?' hb':''));if(getBn()){w.style.backgroundImage=bg(getBn());w.appendChild(btn('bne','🖼 Ganti',pickBanner))}w.append(paintHead());paintBio(w);host.appendChild(w);paintBanner(host);host.appendChild(paintActs());paintHl(host,AU.uid);paintFind(host);paintTabs(host);
     host.scrollTop=y}
 
   /* ---------- profil orang lain ---------- */
@@ -5976,12 +5978,12 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
     if(!uo||!uo.isConnected||!uu)return;const u=uu,y=uo.scrollTop,p=profs[u]||{};uo.textContent='';
     const t=h('div','pt');t.append(ibtn('back',closeUser,28),h('b','',dirRev[u]?dirRev[u]:chName(nameOf(u))),h('span'));uo.appendChild(t);
     const hd=h('div','ph'),pa=h('div','pa'),av=h('div','av');paintAv(av,u);pa.appendChild(av);
-    const pm=h('div','pm');pm.append(h('div','pn',chName(p.n||nameOf(u))),paintStats(u));hd.append(pa,pm);uo.appendChild(hd);
-    const ub=getBn(u);if(ub){const d=h('div','bn');d.style.backgroundImage=bg(ub);d.style.cursor='default';uo.insertBefore(d,hd)}
-    const bio=chText(p.b||'');if(bio)uo.appendChild(h('div','bio',bio));
+    const pm=h('div','pm');pm.append(h('div','pn',chName(p.n||nameOf(u))),paintStats(u));hd.append(pa,pm);
+    const ub=getBn(u),w=h('div','pw'+(ub?' hb':''));if(ub)w.style.backgroundImage=bg(ub);w.appendChild(hd);
+    const bio=chText(p.b||'');if(bio)w.appendChild(h('div','bio',bio));uo.appendChild(w);
     const r=h('div','ba'),f=isF(u);const fb=btn(f?'':'pri',f?'Mengikuti':'Ikuti',()=>setFol(u,!isF(u)));
-    r.append(fb,btn('','Kirim DM',()=>{closeUser();openConv(u)}),btn('ic','',()=>openPc(u)));r.lastChild.appendChild(svg('user',22));uo.appendChild(r);
-    paintHl(uo,u);const tb=h('div','tabs');const b=btn('on','',()=>{});b.appendChild(svg('grid',26));tb.appendChild(b);uo.appendChild(tb);paintPosts(uo,u);
+    r.append(fb,btn('','Kirim DM',()=>{closeUser();openConv(u)}));uo.appendChild(r);
+    paintHl(uo,u);const tb=h('div','tabs');const b=btn('on','',()=>{});b.appendChild(svg('grid',24));b.appendChild(h('span','','Postingan'));tb.appendChild(b);uo.appendChild(tb);paintPosts(uo,u);
     uo.scrollTop=y}
   function closeUser(){if(uo){uo.remove();uo=null;uu=null}}
   function openUser(u){
