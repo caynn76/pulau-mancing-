@@ -6084,6 +6084,8 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
 .eic{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.22em;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .eicw{display:contents}.eicr{display:flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:6px}.eict{font-size:0!important}
 i>.eicw>.eic,.eic.solo{vertical-align:middle}
+#plb .eic,header .eic.solo,#f .eic.solo{width:22px;height:22px}
+#cav .eic,#cl .av .eic{width:55%;height:55%}
 </style>
 <script id="eic-js">
 /* Ganti emoji yang berfungsi sebagai ikon dengan ikon garis. Emoji aslinya tetap ada (tersembunyi) supaya logika yang membaca teks tidak berubah. */
@@ -6127,21 +6129,28 @@ i>.eicw>.eic,.eic.solo{vertical-align:middle}
   status:c(12,12,9)+c(12,12,4), rew:p('M11 6l-7 6 7 6zM20 6l-7 6 7 6z'), fwd:p('M13 6l7 6-7 6zM4 6l7 6-7 6z'), tap:p('M9 12V5a1.500 1.500 0 0 1 3 0v6l5 1c2 .5 2 2 1.500 4L17 21h-6l-5-7c-1-1.500 1-2.500 3-1'),
   spark:p('M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'), hand:p('M8 13V4.500a1.500 1.500 0 0 1 3 0V11V4a1.500 1.500 0 0 1 3 1v7l2-5a1.500 1.500 0 0 1 3 1l-2 8c-1 3-3 5-6 5s-5-2-7-7c0-2 2-2 4 1'),
   chess:p('M8 21h8M9 18h6l-1-6h-4zM12 3a3.500 3.500 0 1 0 .01 0M9 12h6'), snake:p('M5 19c7 0 0-7 7-7s0-7 7-7M19 5h.01'), island:p('M3 20c4-3 14-3 18 0M12 18c0-5 1-8 3-10M15 8c-3-3-7-2-8 1M15 8c3-2 6 0 6 3M15 8c0-3-3-5-6-4')};
-  const M={'⭐':'star','📷':'camera','📸':'camera','🎬':'video','🎥':'video','✕':'x','✖':'x','🖼':'image','📞':'phone','💎':'gem','🏷':'tag','🗑':'trash','✓':'check','✅':'okbox',
+  Object.assign(I,{plus:p('M12 5v14M5 12h14'),back:p('M19 12H5M11 6l-6 6 6 6'),more:p('M12 5h.01M12 12h.01M12 19h.01'),
+  chevd:p('M6 9l6 6 6-6'),chevu:p('M6 15l6-6 6 6'),reply:p('M9 7l-5 5 5 5M4 12h9a7 7 0 0 1 7 7'),forward:p('M15 7l5 5-5 5M20 12h-9a7 7 0 0 0-7 7'),
+  undo:p('M8 5L4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3'),rotl:p('M4 4v6h6M4.5 10a8 8 0 1 1 0 5'),rotr:p('M20 4v6h-6M19.5 10a8 8 0 1 0 0 5')});
+  Object.assign(I,{wave:p('M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0'),flower:c(12,12,2.5)+c(12,6,3)+c(18,12,3)+c(12,18,3)+c(6,12,3),
+  shell:p('M12 20L3 10c2-8 16-8 18 0zM12 20V5M12 20L7 6M12 20l5-14'),ring:c(12,15,6)+p('M9 6l3-3 3 3-3 3z'),heart:p('M12 20S3 15 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 15 12 20 12 20z'),
+  flame:p('M12 3c1 5 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2-7 2 1 3 3 3 4 2-2 2-6 1-9z'),orb:c(12,10,7)+p('M7 21h10M9 17l-1 4M15 17l1 4'),
+  sun:c(12,12,4)+p('M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'),rainbow:p('M3 18a9 9 0 0 1 18 0M7 18a5 5 0 0 1 10 0'),dot:c(12,12,7)});
+  const M={'🌊':'wave','🌸':'flower','🐚':'shell','🐋':'fish','🐟':'fish','💍':'ring','💗':'heart','🖤':'heart','🔥':'flame','🔮':'orb','🌇':'sun','🌈':'rainbow','📈':'chart','🟡':'dot','🟢':'dot','🟣':'dot','🙂':'smile','＋':'plus','←':'back','⋮':'more','⌄':'chevd','▼':'chevd','▲':'chevu','↩':'reply','↪':'forward','↶':'undo','⟲':'rotl','⟳':'rotr','⬇️':'down','⭐':'star','📷':'camera','📸':'camera','🎬':'video','🎥':'video','✕':'x','✖':'x','🖼':'image','📞':'phone','💎':'gem','🏷':'tag','🗑':'trash','✓':'check','✅':'okbox',
   '🎣':'fish','📌':'pin','📵':'phoneoff','➤':'send','🎨':'palette','👑':'crown','🛍':'bag','📊':'chart','💬':'chat','💭':'chat','✉':'mail','⚙':'gear','👤':'user','👥':'users',
   '🕓':'clock','⏳':'hourglass','⌛':'hourglass','⏰':'alarm','⏱':'clock','🔇':'mute','🔊':'sound','📎':'clip','👁':'eye','❓':'help','🎲':'dice','😀':'smile','🔍':'search',
   '🎤':'mic','🔒':'lock','🌐':'globe','📍':'loc','🔁':'repeat','🔄':'repeat','⬇':'down','🗣':'dictate','🎁':'gift','🎮':'game','🔔':'bell','⚠':'warn','📱':'device','📲':'device',
   '✏':'pencil','✍':'pencil','🗄':'archive','🗜':'archive','🧹':'broom','🏳':'flag','⏹':'stop','⏸':'pause','⏺':'rec','🎵':'music','✂':'cut','📋':'copy','📤':'share','🔗':'link','⛶':'full',
   '🔑':'key','🚪':'door','🚫':'ban','🪙':'coin','💰':'coin','📡':'wifi','🍿':'popcorn','🏆':'trophy','📰':'news','⭕':'status','⏪':'rew','⏩':'fwd','▶':'play','👆':'tap','✨':'spark','✌':'hand','♟':'chess','🐍':'snake','🏝':'island'};
   const K=Object.keys(M).join('|'),HEAD=new RegExp('^(\\s*)((?:'+K+')\\uFE0F?)','u'),TAIL=new RegExp('((?:'+K+')\\uFE0F?)(\\s*)$','u');
-  const OK='button,.btn,.pill,summary,label,h1,h2,h3,#toast,#bnav,#pnav,.sgnav,.tk,.em,.pvw,#pcempty,#ctt,.cst,#off,#rot,#shnt,#crtov b,#ctpb,#ctpw';
+  const OK='button,.btn,.pill,summary,label,h1,h2,h3,#toast,#shop,.pmov,.stb,#cav,#cl .av,.sysm,#bnav,#pnav,.sgnav,.tk,.em,.pvw,#pcempty,#ctt,.cst,#off,#rot,#shnt,#crtov b,#ctpb,#ctpw';
   /* konten pengguna dan pemilih emoji/reaksi tidak disentuh */
-  const NO='.eicw,input,textarea,select,option,[contenteditable],.bub>.tx,.rxs,.rxp,.rxbst,.rxbig,.rxring,.sem,.mn,.q,.bio,.vc,.ct,.nt>b';
+  const NO='.eicw,input,textarea,select,option,[contenteditable],.bub>.tx,.rxs,.rxp,.rxbst,.rxbig,.rxring,.sem>button:not(.sks),.mn,.q,.bio,.vc,.ct,.nt>b';
   const icon=k=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('class','eic');s.setAttribute('aria-hidden','true');s.innerHTML=I[k];return s};
-  const wrap=ch=>{const w=document.createElement('span');w.className='eicw';const t=document.createElement('span');t.className='eict';t.textContent=ch;w.append(icon(M[ch.replace('️','')]),t);return w};
+  const wrap=ch=>{const w=document.createElement('span');w.className='eicw';const t=document.createElement('span');t.className='eict';t.textContent=ch;const col={'🟡':'#e0a800','🟢':'#1fae5a','🟣':'#8b5cf6'}[ch];if(col){w.style.color=col}const g=icon(M[ch.replace('\uFE0F','')]);if(col)g.style.fill='currentColor';w.append(g,t);return w};
   function one(n){
-    const e=n.parentElement;if(!e||!n.nodeValue||e.closest(NO)||!e.closest(OK)||e.namespaceURI!=='http://www.w3.org/1999/xhtml'||/^(SCRIPT|STYLE)$/.test(e.tagName))return;
-    if(e.closest('#rc,#nbrx,#stv .sem')&&!/[A-Za-z]{3}/.test(n.nodeValue))return;
+    const e=n.parentElement;if(!e||!n.nodeValue||(e.closest('.av')&&n.nodeValue.trim()!=='🌐')||e.closest(NO)||!e.closest(OK)||e.namespaceURI!=='http://www.w3.org/1999/xhtml'||/^(SCRIPT|STYLE)$/.test(e.tagName))return;
+    if(!e.closest('.stb,.sks')&&e.closest('#rc,#nbrx,#stv .sem')&&!/[A-Za-z]{3}/.test(n.nodeValue))return;
     let v=n.nodeValue,m=HEAD.exec(v)||(e.id==='shnt'?new RegExp('^([^]*?)(💎\\uFE0F?)','u').exec(v):null);
     if(m){const rest=v.slice(m[0].length);n.nodeValue=m[1];const w=wrap(m[2]);n.after(w);const t=document.createTextNode(rest);w.after(t);row(e);if(rest.trim())one(t);return}
     m=TAIL.exec(v);
