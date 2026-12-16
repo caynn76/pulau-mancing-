@@ -5044,7 +5044,7 @@ document.addEventListener('pointerdown',e=>{if(rm.matches||!e.isPrimary)return;
 #wp{transform:translate3d(var(--wx,0px),var(--wy,0px),0) scale(1.05);transition:transform .45s cubic-bezier(.2,.8,.3,1);will-change:transform}
 #bnav{position:relative}
 #bnav::after{content:"";position:absolute;bottom:3px;width:22px;height:3px;border-radius:3px;background:rgba(4,37,26,.55);pointer-events:none;
-  left:calc(5px + var(--ti,0) * ((100% - 22px) / 4 + 4px) + ((100% - 22px) / 4 - 22px) / 2);
+  left:var(--tx,-40px);
   transition:left .38s cubic-bezier(.3,1.5,.5,1),opacity .2s}
 #bnav.pxsw::after{opacity:.0}
 #f button[type=submit]{transition:transform .28s cubic-bezier(.3,1.6,.5,1),opacity .2s,filter .2s}
@@ -5064,7 +5064,8 @@ html.px-off #wp{transition:none}
   if(typeof scrAnim==='function'){const o=scrAnim;scrAnim=function(el,fwd){kick=fwd?-9:9;put();setTimeout(()=>{kick=0;put()},260);return o.apply(this,arguments)}}
   /* 2. indikator geser di nav bawah */
   const nv=document.getElementById('bnav');
-  if(nv){const sync=()=>{const i=[...nv.children].findIndex(b=>b.classList&&b.classList.contains('on'));if(i>=0)nv.style.setProperty('--ti',i)};
+  if(nv){const sync=()=>{const b=nv.querySelector('button.on');if(b&&b.offsetWidth)nv.style.setProperty('--tx',(b.offsetLeft+b.offsetWidth/2-11)+'px')};
+    if(window.ResizeObserver)new ResizeObserver(sync).observe(nv);
     new MutationObserver(sync).observe(nv,{attributes:true,attributeFilter:['class'],subtree:true});sync()}
 })();
 </script>
