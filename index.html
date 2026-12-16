@@ -73,6 +73,7 @@ body.inapp #edge{display:block}
 body.inapp #pill{display:block}
 #hm{position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top,0px));z-index:52;width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.42);color:#fff;font-size:16px;display:none;opacity:.55}
 body.inapp #hm{display:grid;place-items:center}
+@media (orientation:landscape){#clk{font-size:44px}#grid{margin-top:18px;grid-template-columns:repeat(8,1fr)}#home{padding-top:calc(44px + env(safe-area-inset-top,0px))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -102,6 +103,7 @@ const base=a=>a.src.split('?')[0];
 const appFor=fn=>APPS.find(a=>fn===base(a)||(a.alias||[]).includes(fn));
 function fsOn(a){try{const go=()=>{try{screen.orientation.lock(a.orient).catch(()=>{})}catch(e){}};
   if(document.fullscreenElement)go();else document.documentElement.requestFullscreen().then(go).catch(go)}catch(e){}}
+function homeLock(){try{screen.orientation.lock('portrait').catch(()=>{})}catch(e){}}
 function fsOff(){try{screen.orientation.unlock()}catch(e){}try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 /* pengalihan dari dalam jendela (mis. game memanggil chat.html, atau Pulang ke index.html) */
 function route(id){const f=S[id].frame;let fn;try{fn=f.contentWindow.location.pathname.split('/').pop()||'index.html'}catch(e){return}
@@ -145,7 +147,7 @@ function mkWin(id){
 function openApp(id,from){hideQp();
   const s=S[id];if(!s.win)mkWin(id);
   if(cur&&cur!==id)S[cur].win.classList.remove('on');
-  if(s.a.orient)fsOn(s.a);else if(cur&&S[cur].a.orient)fsOff();
+  if(s.a.orient)fsOn(s.a);else{try{screen.orientation.unlock()}catch(e){}if(cur&&S[cur].a.orient)fsOff()}
   const r=(from||s.btn).getBoundingClientRect();
   s.win.style.transformOrigin=(r.left+r.width/2)+'px '+(r.top+r.height/2)+'px';
   document.title=s.a.name;
@@ -154,7 +156,7 @@ function openApp(id,from){hideQp();
   cur=id}
 
 function goHome(fromPop){
-  if(cur===null)return;const s=S[cur];if(s.a.orient)fsOff();s.win.classList.remove('on');home.classList.remove('away');
+  if(cur===null)return;const s=S[cur];if(s.a.orient)fsOff();s.win.classList.remove('on');setTimeout(homeLock,200);home.classList.remove('away');
   document.body.classList.remove('inapp');document.title='Beranda';cur=null;
   if(!fromPop&&history.state&&history.state.app)history.back()}
 addEventListener('popstate',()=>{if(cur!==null)goHome(true)});
@@ -245,7 +247,7 @@ if(/[?&]open=chat/.test(location.search))setTimeout(()=>openChatFor(''),50);
 const HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BL=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 function tick(){const n=new Date(),p=x=>String(x).padStart(2,'0');$('clk').textContent=p(n.getHours())+'.'+p(n.getMinutes());
   $('dt').textContent=HR[n.getDay()]+', '+n.getDate()+' '+BL[n.getMonth()]}
-tick();setInterval(tick,10000);
+tick();setInterval(tick,10000);homeLock();
 </script>
 </body>
 </html>
