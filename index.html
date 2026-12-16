@@ -33,11 +33,37 @@ html,body{height:100%;margin:0;background:#14205a;color:var(--ink);font-family:s
 .app span{font-size:12.5px;text-shadow:0 1px 6px rgba(0,0,0,.45);max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app .dot{position:absolute;bottom:-9px;width:5px;height:5px;border-radius:50%;background:#fff;opacity:0;transition:opacity .2s}
 .app.run .dot{opacity:.9}
+#sbar{position:absolute;left:22px;right:22px;top:calc(8px + env(safe-area-inset-top,0px));height:30px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:600;color:var(--mute);touch-action:none;cursor:pointer}
+#sbar span{display:flex;gap:10px;align-items:center;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+#qscrim{position:fixed;inset:0;z-index:69;background:rgba(8,12,40,.4);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
+#qscrim.on{opacity:1;pointer-events:auto}
+#qp{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top,0px));z-index:70;padding:14px;border-radius:24px;background:rgba(30,36,100,.9);border:1px solid rgba(255,255,255,.18);box-shadow:0 16px 44px rgba(0,0,0,.5);transform:translateY(-130%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-width:460px;margin:0 auto}
+#qp.on{transform:none}
+#qp .inf{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);padding:0 4px 12px}
+#qp .tl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#qp .tl button{display:flex;align-items:center;gap:10px;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:14px;font-weight:600;padding:14px;text-align:left}
+#qp .tl button.on{background:#2aa8ff;color:#04251a}
+#qp .tl button i{font-style:normal;font-size:20px}
+#qp .dm{margin-top:10px;width:100%;border:0;border-radius:16px;background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:14px;padding:13px 14px;text-align:left}
+#hint,.app{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.app .ic{position:relative}
+.bd{position:absolute;top:-6px;right:-7px;min-width:21px;height:21px;padding:0 6px;border-radius:11px;background:#ff2d55;color:#fff;font:700 12px/21px system-ui,sans-serif;text-align:center;box-shadow:0 2px 7px rgba(0,0,0,.4);animation:bdp 2.4s ease-in-out infinite}
+.bd[hidden]{display:none}
+@keyframes bdp{50%{transform:scale(1.12)}}
+#mscrim{position:fixed;inset:0;z-index:60;background:rgba(8,12,40,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
+#mscrim.on{opacity:1;pointer-events:auto}
+#menu{position:fixed;z-index:61;min-width:190px;padding:6px;border-radius:18px;background:rgba(30,36,100,.88);border:1px solid rgba(255,255,255,.18);box-shadow:0 14px 40px rgba(0,0,0,.45);transform:scale(.9);opacity:0;pointer-events:none;transition:transform .18s cubic-bezier(.2,.8,.2,1),opacity .15s}
+#menu.on{transform:none;opacity:1;pointer-events:auto}
+#menu b{display:block;padding:8px 12px 6px;font-size:13px;color:var(--mute);font-weight:600}
+#menu button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:#fff;font:inherit;font-size:15px;padding:11px 12px;border-radius:12px;text-align:left}
+#menu button:active{background:rgba(255,255,255,.14)}
+#menu button.dng{color:#ff8aa0}
 #hint{margin-top:auto;text-align:center;font-size:12.5px;color:var(--mute)}
 /* jendela aplikasi */
-.win{position:fixed;inset:0;background:#000;transform:scale(.3);opacity:0;border-radius:36px;overflow:hidden;pointer-events:none;visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .25s,border-radius .32s,visibility 0s .32s}
+.win{position:fixed;inset:0;background:#000;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);transform:scale(.3);opacity:0;border-radius:36px;overflow:hidden;pointer-events:none;visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .25s,border-radius .32s,visibility 0s .32s}
 .win.on{transform:none;opacity:1;border-radius:0;pointer-events:auto;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .25s,border-radius .32s,visibility 0s}
 .win iframe{width:100%;height:100%;border:0;display:block;background:#0b1236}
+.win.np{padding:0}
 .win .ld{position:absolute;inset:0;display:grid;place-items:center;background:#0b1236;font-size:54px;transition:opacity .3s}
 .win .ld.x{opacity:0;pointer-events:none}
 /* gestur & tombol rumah */
@@ -54,18 +80,21 @@ body.inapp #hm{display:grid;place-items:center}
 <div id="wall"><i></i><i></i><i></i></div>
 <main id="home">
   <div id="clk">00.00</div><div id="dt"></div>
+  <div id="sbar"><span id="sl"></span><span id="sr"></span></div>
   <div id="grid"></div>
-  <div id="hint">Ketuk aplikasi untuk membuka</div>
+  <div id="hint">Ketuk untuk membuka · tahan untuk menu</div>
 </main>
 <div id="wins"></div>
+<div id="qscrim"></div><div id="qp"></div>
+<div id="mscrim"></div><div id="menu" role="menu"></div>
 <div id="edge"></div><div id="pill"></div>
 <button id="hm" type="button" title="Beranda" aria-label="Kembali ke beranda">🏠</button>
 <script>
 /* Daftar aplikasi: id unik, nama, file, ikon (svg atau emoji + warna) */
 const CHATSVG='<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee676"/><stop offset=".35" stop-color="#12a8c4"/><stop offset=".62" stop-color="#8a3ffc"/><stop offset=".82" stop-color="#e8307a"/><stop offset="1" stop-color="#ffa43d"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><path d="M60 25a35 35 0 1 1-17.5 65.3L24 96l6.2-17.5A35 35 0 0 1 60 25z" fill="none" stroke="#fff" stroke-width="7.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M48 45v30M72 45v30M48 60h24" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><circle cx="96" cy="24" r="7" fill="#fff"/></svg>';
 const APPS=[
-  {id:'mancing',name:'Pulau Mancing',src:'mancing.html?game=1',alias:['index.html'],orient:'landscape',emoji:'🎣',bg:'linear-gradient(160deg,#35d6c8,#0b6fb3)'},
-  {id:'chat',name:'Hype Chat',src:'chat.html',svg:CHATSVG,emoji:'💬'}
+  {id:'mancing',name:'Pulau Mancing',src:'mancing.html?game=1',alias:['index.html'],orient:'landscape',bg2:'#0e3a5c',emoji:'🎣',bg:'linear-gradient(160deg,#35d6c8,#0b6fb3)'},
+  {id:'chat',name:'Hype Chat',bg2:'#1b2a6b',src:'chat.html',svg:CHATSVG,emoji:'💬'}
 ];
 const $=id=>document.getElementById(id),grid=$('grid'),home=$('home'),wins=$('wins');
 const S={};let cur=null;
@@ -84,7 +113,14 @@ APPS.forEach(a=>{
   const ic=document.createElement('div');ic.className='ic'+(a.svg?'':' em');
   if(a.svg)ic.innerHTML=a.svg;else{ic.textContent=a.emoji;ic.style.background=a.bg}
   const t=document.createElement('span');t.textContent=a.name;const d=document.createElement('i');d.className='dot';
-  b.append(ic,t,d);b.onclick=()=>openApp(a.id,b);grid.appendChild(b);S[a.id]={a:a,btn:b}});
+  const bd=document.createElement('span');bd.className='bd';bd.hidden=true;ic.appendChild(bd);
+  b.append(ic,t,d);b.onclick=()=>{if(b._lp){b._lp=0;return}openApp(a.id,b)};grid.appendChild(b);S[a.id]={a:a,btn:b,bd:bd};
+  /* tekan lama = menu cepat */
+  let tm=0,sx=0,sy=0;const stop=()=>clearTimeout(tm);
+  b.addEventListener('pointerdown',e=>{b._lp=0;sx=e.clientX;sy=e.clientY;stop();tm=setTimeout(()=>{b._lp=1;showMenu(a.id)},480)});
+  b.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>10)stop()});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+  b.addEventListener('contextmenu',e=>{e.preventDefault();stop();b._lp=1;showMenu(a.id)})});
 
 function intercept(id){ /* tautan antar aplikasi (mis. 🎣 di Hype Chat) pindah jendela, bukan menimpa isi */
   const f=S[id].frame;let d;try{d=f.contentDocument}catch(e){return}if(!d)return;
@@ -94,15 +130,19 @@ function intercept(id){ /* tautan antar aplikasi (mis. 🎣 di Hype Chat) pindah
     const fn=u.pathname.split('/').pop()||'index.html';const hit=appFor(fn);
     if(hit){e.preventDefault();e.stopPropagation();if(hit.id!==id)openApp(hit.id)}},true)}
 
+/* area aman (poni/status bar): kalau isi jendela sudah dapat nilainya sendiri, jangan diberi jarak dua kali */
+function insets(id){const s=S[id];try{const d=s.frame.contentDocument,p=d.createElement('div');
+  p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-left,0px) 0 0';d.body.appendChild(p);
+  const cs=d.defaultView.getComputedStyle(p),v=parseFloat(cs.paddingTop)+parseFloat(cs.paddingLeft);p.remove();s.win.classList.toggle('np',v>0)}catch(e){}}
 function mkWin(id){
-  const a=S[id].a,w=document.createElement('div');w.className='win';
+  const a=S[id].a,w=document.createElement('div');w.className='win';w.style.background=a.bg2||'#000';
   const f=document.createElement('iframe');f.src=a.src+(S[id].pend?'#c='+encodeURIComponent(S[id].pend):'');S[id].pend=null;f.title=a.name;
   f.allow='camera;microphone;clipboard-read;clipboard-write;fullscreen;autoplay;web-share;geolocation;notifications;vibrate';
   const ld=document.createElement('div');ld.className='ld';ld.textContent=a.emoji;
-  f.onload=()=>{ld.classList.add('x');S[id].frame=f;intercept(id);route(id)};
+  f.onload=()=>{insets(id);ld.classList.add('x');S[id].frame=f;intercept(id);route(id);if(S[id].tab){const k=S[id].tab;S[id].tab=null;gotoTab(id,k)}};
   w.append(f,ld);wins.appendChild(w);S[id].win=w;S[id].frame=f;S[id].run=1;S[id].btn.classList.add('run')}
 
-function openApp(id,from){
+function openApp(id,from){hideQp();
   const s=S[id];if(!s.win)mkWin(id);
   if(cur&&cur!==id)S[cur].win.classList.remove('on');
   if(s.a.orient)fsOn(s.a);else if(cur&&S[cur].a.orient)fsOff();
@@ -133,6 +173,67 @@ addEventListener('popstate',()=>{if(cur!==null)goHome(true)});
   e.addEventListener('touchend',()=>{y0=null});
   let m=null;e.addEventListener('pointerdown',p=>{if(p.pointerType==='mouse')m=p.clientY});
   addEventListener('pointerup',p=>{if(m!=null&&m-p.clientY>40)goHome();m=null})})();
+
+/* badge DM di ikon Hype Chat (dibaca dari penanda DM di dalam chat) */
+function pollBadge(){const s=S.chat;if(!s)return;let n='';
+  try{if(s.win&&s.frame){const d=s.frame.contentDocument.getElementById('dmn');if(d&&!d.hidden)n=(d.textContent||'').trim()}}catch(e){}
+  s.bd.hidden=!n;if(n)s.bd.textContent=n;if(s.n!==n){s.n=n;updSb()}}
+setInterval(pollBadge,1500);
+
+/* pindah tab di dalam chat (Chat Umum / DM / Status / Profil), tunggu sampai bilah bawahnya siap */
+function gotoTab(id,k,tries){tries=tries||0;const s=S[id];let b=null;
+  try{b=s.frame.contentDocument.querySelector('#bnav [data-k='+k+']')}catch(e){}
+  if(b)b.click();else if(tries<25)setTimeout(()=>gotoTab(id,k,tries+1),300)}
+function reloadApp(id){const s=S[id];if(!s.win)return;const ld=s.win.querySelector('.ld');ld.classList.remove('x');s.frame.src=s.a.src}
+function closeApp(id){const s=S[id];if(!s.win)return;s.win.remove();s.win=null;s.frame=null;s.run=0;s.tab=null;s.btn.classList.remove('run');if(s.bd)s.bd.hidden=true}
+
+/* bilah status + panel cepat (tarik dari atas) */
+const sb={bat:null,ins:null};
+const conn=()=>{if(!navigator.onLine)return 'Offline';const c=navigator.connection;if(!c)return 'Online';return c.type==='wifi'?'Wi-Fi':c.type==='ethernet'?'Kabel':(c.effectiveType||'online').toUpperCase()};
+const batt=()=>sb.bat?(sb.bat.charging?'⚡':'🔋')+' '+Math.round(sb.bat.level*100)+'%':'';
+function updSb(){const n=S.chat&&S.chat.n;$('sl').textContent=(navigator.onLine?'● ':'○ ')+conn()+(n?'   ✉ '+n:'');$('sr').textContent=batt();paintQp()}
+try{navigator.getBattery&&navigator.getBattery().then(b=>{sb.bat=b;['levelchange','chargingchange'].forEach(e=>b.addEventListener(e,updSb));updSb()})}catch(e){}
+addEventListener('online',updSb);addEventListener('offline',updSb);try{navigator.connection&&navigator.connection.addEventListener('change',updSb)}catch(e){}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();sb.ins=e;paintQp()});
+const qp=$('qp'),qs=$('qscrim');
+function paintQp(){if(!qp.classList.contains('on'))return;qp.textContent='';
+  const mk=(t,ic,f,on)=>{const b=document.createElement('button');b.type='button';if(on)b.className='on';const i=document.createElement('i');i.textContent=ic;b.append(i,t);b.onclick=f;return b};
+  const inf=document.createElement('div');inf.className='inf';const a=document.createElement('span');a.textContent=conn();const b2=document.createElement('span');b2.textContent=batt()||'';inf.append(a,b2);
+  const tl=document.createElement('div');tl.className='tl';const fs=!!document.fullscreenElement;
+  tl.append(mk(fs?'Keluar layar penuh':'Layar penuh','⛶',()=>{try{fs?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}setTimeout(paintQp,300)},fs),
+    mk('Tutup semua aplikasi','🧹',()=>{Object.keys(S).forEach(closeApp);hideQp()}),
+    mk('Mulai ulang beranda','🔄',()=>location.reload()));
+  if(sb.ins)tl.append(mk('Pasang aplikasi','📲',async()=>{try{sb.ins.prompt();await sb.ins.userChoice}catch(e){}sb.ins=null;paintQp()}));
+  const n=S.chat&&S.chat.n,dm=document.createElement('button');dm.type='button';dm.className='dm';
+  dm.textContent=n?'✉ '+n+' DM belum dibaca · buka Hype Chat':'Tidak ada DM baru';dm.onclick=()=>{hideQp();if(n){if(S.chat.win)gotoTab('chat','dm');openApp('chat')}};
+  qp.append(inf,tl,dm)}
+function showQp(){hideMenu();qp.classList.add('on');qs.classList.add('on');paintQp()}
+function hideQp(){qp.classList.remove('on');qs.classList.remove('on')}
+qs.onclick=hideQp;
+(function(){const bar=$('sbar');let y0=null,moved=0;
+  bar.addEventListener('touchstart',t=>{y0=t.touches[0].clientY;moved=0},{passive:true});
+  bar.addEventListener('touchmove',t=>{if(y0!=null&&t.touches[0].clientY-y0>25){y0=null;moved=1;showQp()}},{passive:true});
+  bar.addEventListener('click',()=>{if(!moved)showQp();moved=0});
+  let q0=null;qp.addEventListener('touchstart',t=>{q0=t.touches[0].clientY},{passive:true});
+  qp.addEventListener('touchmove',t=>{if(q0!=null&&q0-t.touches[0].clientY>40){q0=null;hideQp()}},{passive:true})})();
+updSb();
+
+/* menu tekan lama */
+const menu=$('menu'),scrim=$('mscrim');
+function hideMenu(){menu.classList.remove('on');scrim.classList.remove('on')}
+scrim.onclick=hideMenu;
+function showMenu(id){
+  const s=S[id],a=s.a;try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}
+  const it=[['Buka',()=>openApp(id)]];
+  if(id==='chat')[['pub','Chat Umum'],['dm','DM'],['st','Status'],['me','Profil']].forEach(([k,t])=>it.push([t,()=>{if(s.win)gotoTab(id,k);else s.tab=k;openApp(id)}]));
+  if(s.win){it.push(['Muat ulang',()=>reloadApp(id)]);it.push(['Tutup aplikasi',()=>closeApp(id),1])}
+  menu.textContent='';const h=document.createElement('b');h.textContent=a.name;menu.appendChild(h);
+  it.forEach(([t,f,d])=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(d)b.className='dng';b.onclick=()=>{hideMenu();f()};menu.appendChild(b)});
+  const r=s.btn.getBoundingClientRect();menu.style.left='0px';menu.style.top='0px';menu.classList.add('on');scrim.classList.add('on');
+  const w=menu.offsetWidth,hh=menu.offsetHeight;
+  let x=Math.max(10,Math.min(innerWidth-w-10,r.left+r.width/2-w/2)),y=r.bottom+14;if(y+hh>innerHeight-10)y=Math.max(10,r.top-hh-10);
+  menu.style.left=x+'px';menu.style.top=y+'px'}
+addEventListener('popstate',()=>{hideMenu();hideQp()});
 
 /* notifikasi chat diketuk / pintasan ?open=chat -> buka Hype Chat */
 function openChatFor(id){const s=S.chat;if(!s)return;if(!s.win&&id)s.pend=id;openApp('chat')}
