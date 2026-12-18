@@ -2563,6 +2563,13 @@ $('mn4').onclick=()=>{$('mn').hidden=true;slOpen()};$('slx').onclick=()=>{$('sl'
 function vdLbl(){const sl=$('ipst'),st=+sl.value||0;if(ipD&&ipD.video)ipD.start=st;const f=n=>fmtD(Math.round(n));$('ipp').textContent='Dikirim: detik '+f(st)+' – '+f(st+vdMx());const v=$('ipv');try{v.currentTime=st}catch(e){}}
 $('ipst').addEventListener('input',vdLbl);
 $('ipv').addEventListener('timeupdate',()=>{const v=$('ipv');if(ipD&&ipD.video&&ipD.start!=null&&v.currentTime>=ipD.start+vdMx())v.pause()});
+
+/* --- hook untuk beranda (index.html): balas cepat dari banner notifikasi --- */
+window.hypeQuick={
+  peer(){try{return Object.keys(cnt).filter(k=>k!=='pub'&&cnt[k]>0&&!mdm[k]).sort((a,b)=>((last[b]&&last[b].t)||0)-((last[a]&&last[a].t)||0))[0]||''}catch(e){return ''}},
+  async send(id,t){t=String(t||'').trim().slice(0,1000);if(!AU||!id||!t)return false;const n=Date.now();if(n-lastSend<1000)return false;lastSend=n;
+    try{return !!(await sendRaw([AU.uid,id].sort().join('_'),id,t))}catch(e){return false}}
+};
 </script>
 
 <script>
