@@ -458,9 +458,15 @@ function buat(id){const t=document.createElement('button');t.type='button';t.cla
 function gabung(a,b){let id=b.id;
   if(b.classList.contains('folder')){F[id].push(K(a));simpanDi(id,a);lukis(id)}
   else{id='f'+Date.now();F[id]=[K(b),K(a)];pos[id]=pos[K(b)];buat(id)}
-  delete pos[K(a)];if(F[id].length===2)delete pos[F[id][0]];susun();simpan();catat()}
-function bubar(id){[...isiF.children].filter(m=>m.dataset.f===id).forEach(m=>{delete m.dataset.f;delete pos[K(m)];m.hidden=false;m.style.cssText='animation:none';grid.appendChild(m);apps.push(m)});
-  const t=q(id);apps.splice(apps.indexOf(t),1);t.remove();delete pos[id];delete F[id];{const o=UK();delete o[id];try{localStorage.setItem('home-ukuran',JSON.stringify(o))}catch(e){}}susun();simpan();catat()}
+  delete pos[K(a)];if(F[id].length===2)delete pos[F[id][0]];susun();simpan();catat();pantul(q(id))}
+function pantul(t){if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.body.classList.contains('hemat'))return;const i=t&&t.querySelector('.ic');if(i&&i.animate)i.animate([{scale:.7},{scale:1.12,offset:.6},{scale:1}],{duration:380,easing:'ease-out'})}
+function bubar(id){const asl=q(id).querySelector('.ic').getBoundingClientRect(),ms=[...isiF.children].filter(m=>m.dataset.f===id);ms.forEach(m=>{delete m.dataset.f;delete pos[K(m)];m.hidden=false;m.getAnimations().forEach(x=>x.cancel());m.style.cssText='animation:none';grid.appendChild(m);apps.push(m)});
+  const t=q(id);apps.splice(apps.indexOf(t),1);t.remove();delete pos[id];delete F[id];{const o=UK();delete o[id];try{localStorage.setItem('home-ukuran',JSON.stringify(o))}catch(e){}}susun();simpan();catat();terbang(asl,ms)}
+/* ikon terbang keluar dari bekas folder ke tempat barunya */
+function terbang(asl,ms){if(matchMedia('(prefers-reduced-motion:reduce)').matches||document.body.classList.contains('hemat'))return;
+  ms.forEach((m,i)=>{const r=m.querySelector('.ic').getBoundingClientRect();if(!r.width||!m.animate)return;
+    const dr=asl.left+asl.width/2-r.left-r.width/2,dt=asl.top+asl.height/2-r.top-r.height/2;
+    m.animate([{translate:dr+'px '+dt+'px',scale:.35,opacity:0},{translate:'0 0',scale:1,opacity:1}],{duration:420,delay:i*50,easing:'cubic-bezier(.2,.9,.3,1.25)',fill:'backwards'})})}
 Object.keys(F).forEach(buat);susun();
 fd.querySelectorAll('[data-u]').forEach(x=>x.onclick=()=>ukur(buka,+x.dataset.u));
 fd.querySelector('.bubar').onclick=()=>{bubar(buka);history.back()};
@@ -1317,5 +1323,27 @@ tema=L('ikontema')==='1';bd.classList.toggle('ikontema',tema);
 hemat=L('hemat')==='1';bd.classList.toggle('hemat',hemat);let autoH=0;
 setInterval(()=>{if(!sb.bat)return;if(sb.bat.charging){autoH=0;return}if(sb.bat.level<=.15&&!hemat&&!autoH){autoH=1;hemat=true;bd.classList.add('hemat');W('hemat','1');toast('Baterai rendah, mode hemat efek menyala')}},20000)})();
 </script>
+<style id="poles1">
+@media(prefers-reduced-motion:no-preference){
+body:not(.hemat) #grid .app>.ic{transition:scale .18s cubic-bezier(.2,.9,.3,1.4),filter .18s}
+body:not(.hemat) #grid .app:active>.ic{scale:.9;filter:brightness(1.12)}
+body:not(.hemat) #grid .app.drag>.ic{scale:1.14;filter:drop-shadow(0 12px 14px #0008)}
+}
+</style>
+<style id="poles2">
+@media(prefers-reduced-motion:no-preference){
+body:not(.hemat) #hmn.on .cl button{animation:p2pop .35s cubic-bezier(.2,1.4,.4,1) backwards}
+body:not(.hemat) #hmn.on .cl button:nth-child(2n){animation-delay:.05s}
+body:not(.hemat) #hmn.on .cl button:nth-child(n+5){animation-delay:.1s}
+body:not(.hemat) #hmn.on .ac button{animation:p2naik .3s .14s ease-out backwards}
+body:not(.hemat) #grid .folder:has(>.hdl)>.ic{animation:p2goyang .45s ease-in-out 2}
+body:not(.hemat) #sapa{animation:p2naik .6s 1.42s ease-out backwards}
+body:not(.hemat) .dk>.ic{transition:scale .18s cubic-bezier(.2,.9,.3,1.4)}
+body:not(.hemat) .dk:active>.ic{scale:.86}
+}
+@keyframes p2pop{from{scale:0}}
+@keyframes p2naik{from{opacity:0;translate:0 12px}}
+@keyframes p2goyang{25%{rotate:-2.5deg}75%{rotate:2.5deg}}
+</style>
 </body>
 </html>
