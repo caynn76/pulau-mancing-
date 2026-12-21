@@ -4350,6 +4350,7 @@ function apply(){let c='';const a=ACC.find(x=>x.id===D.eq.acc);if(a&&has(a.id))c
   let st=el('shopst');if(!st){st=document.createElement('style');st.id='shopst';document.head.appendChild(st)}st.textContent=c}
 /* v39: bagikan kosmetik yang dipakai lewat /cshop/<uid> = {a:aksen, r:cincin} */
 let SH={},sent=null,busy=false;
+window.shTitle=u=>{const c=(AU&&u===AU.uid)?mine():(SH[u]||{}),x=TTL.find(q=>q.id===c.t);return x?x.txt:''};
 const mine=()=>({a:has(D.eq.acc)?D.eq.acc:'',r:has(D.eq.ring)?D.eq.ring:'',b:has(D.eq.bub)?D.eq.bub:'',t:has(D.eq.ttl)?D.eq.ttl:''});
 function skin(row){if(!row._u||!row.classList.contains('row'))return;
   const c=(AU&&row._u===AU.uid)?mine():(SH[row._u]||{});
@@ -5663,6 +5664,7 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
 <script id="pf-js">
 /* Halaman Profil ala Instagram (tab di bilah bawah, sebelah kanan Telepon): postingan, pengikut/mengikuti, sorotan.
    BUTUH Rules Firebase baru (tambahkan di root "rules", ganti UID tidak perlu):
+   "cbn":{"$uid":{".read":"auth!=null",".write":"auth!=null && (auth.uid===$uid || auth.uid==='pyjK3COGROWYOgMOsxCDs7hIDqb2')",".validate":"newData.isString() && newData.val().length<600000"}},
    "cfol":{"$uid":{".read":"auth!=null",".write":"auth!=null && auth.uid===$uid"}},
    "cfolr":{"$uid":{".read":"auth!=null","$f":{".write":"auth!=null && auth.uid===$f"}}},
    "cpost":{"$uid":{".read":"auth!=null",".write":"auth!=null && auth.uid===$uid"}},
@@ -5705,12 +5707,18 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
     if(!AU||!u)return;const t=PD.ts[u]||0;if(!force&&Date.now()-t<20000)return;PD.ts[u]=Date.now();
     const [pp,hh,a,b,bn]=await Promise.all([jget('/cpost/'+u),jget('/chl/'+u),keysOf('/cfol/'+u),keysOf('/cfolr/'+u),jget('/cbn/'+u)]);
     PD.bn[u]=(typeof bn==='string'&&IMG_RE.test(bn))?bn:'';
+    if(u===AU.uid&&bn===''){try{localStorage.removeItem(BK+u)}catch(e){}}
     PD.posts[u]=pp&&typeof pp==='object'?Object.keys(pp).map(k=>Object.assign({id:k},pp[k])).filter(x=>x&&IMG_RE.test(x.th||'')).sort((x,y)=>(+y.t||0)-(+x.t||0)):[];
     PD.hl[u]=hh&&typeof hh==='object'?Object.keys(hh).map(k=>Object.assign({id:k},hh[k])).filter(x=>x&&typeof x.n==='string'&&Array.isArray(x.p)).sort((x,y)=>(+x.t||0)-(+y.t||0)):[];
     if(pp&&typeof pp==='object')healHl(u,pp);
+    if(u===AU.uid&&!PD.bn[u])syncBanner(u);
     PD.cnt[u]={ing:a.length,ers:b.length};
     if(u===AU.uid){PD.fing=a;PD.fers=b}
     PD.v++;refresh()}
+  /* banner yang dulu hanya tersimpan di HP: kirim ulang kalau di server memang kosong */
+  async function syncBanner(u){try{const d=localStorage.getItem(BK+u);if(!d||!IMG_RE.test(d))return;
+    const r=await api('/cbn/'+u+'.json');if(!r.ok||await r.json()!==null)return;
+    const w=await api('/cbn/'+u+'.json',{method:'PUT',body:JSON.stringify(d)});if(w.ok)PD.bn[u]=d}catch(e){}}
   const isF=u=>PD.fing.includes(u);
   const vis=u=>(PD.posts[u]||[]).filter(x=>!x.h);
   async function setFol(u,on){
@@ -5730,6 +5738,13 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
     i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;let d='';try{const im=await loadImg(f);d=shrink(im,900,.82)}catch(e){toast('Foto tidak bisa dibuka');return}
       try{localStorage.setItem(BK+AU.uid,d)}catch(e){}PD.bn[AU.uid]=d;key='';render(true);
       try{const r=await api('/cbn/'+AU.uid+'.json',{method:'PUT',body:JSON.stringify(d)});if(!r.ok)throw 0}catch(e){toast('Banner hanya tersimpan di HP ini: tambahkan Rules /cbn')}};i.click()}
+
+  /* ---------- admin (pemilik): moderasi banner ---------- */
+  async function modBanner(u,d){
+    try{const r=await api('/cbn/'+u+'.json',{method:'PUT',body:JSON.stringify(d)});if(!r.ok)throw 0;PD.bn[u]=d;toast(d?'Banner diganti':'Banner dihapus');refresh()}
+    catch(e){toast('Ditolak: perbarui Rules /cbn')}}
+  function modPick(u){const i=document.createElement('input');i.type='file';i.accept='image/*';
+    i.onchange=async()=>{const f=i.files&&i.files[0];if(!f)return;try{await modBanner(u,shrink(await loadImg(f),900,.82))}catch(e){toast('Foto tidak bisa dibuka')}};i.click()}
 
   /* ---------- overlay ---------- */
   function mkOv(full){const o=h('div','ov pfo'),c=h('div','card glass pfc');o.appendChild(c);o.onclick=e=>{if(e.target===o)o.remove()};document.body.appendChild(o);return[o,c]}
@@ -6047,11 +6062,16 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
     if(!uo||!uo.isConnected||!uu)return;const u=uu,y=uo.scrollTop,p=profs[u]||{};uo.textContent='';
     const t=h('div','pt');t.append(ibtn('back',closeUser,28),h('b','',dirRev[u]?dirRev[u]:chName(nameOf(u))),h('span'));uo.appendChild(t);
     const hd=h('div','ph'),pa=h('div','pa'),av=h('div','av');paintAv(av,u);pa.appendChild(av);
-    const pm=h('div','pm');pm.append(h('div','pn',chName(p.n||nameOf(u))),paintStats(u));hd.append(pa,pm);
+    const pm=h('div','pm');pm.append(h('div','pn',chName(p.n||nameOf(u))));
+    const gl=window.shTitle?shTitle(u):'',pmb=window.pmIsOwner&&pmIsOwner(u)?'👑 PREMIUM+':window.pmIsOn&&pmIsOn(u)?'⭐ PREMIUM':'';
+    if(gl||pmb){const bd=h('div','',[pmb,gl].filter(Boolean).join(' · '));bd.style.cssText='margin:-8px 0 10px;font-size:12.5px;font-weight:600';pm.appendChild(bd)}
+    const nt=window.pfApi?pfApi.note(u):null;if(nt){const nb=h('div','nb',nt.t);nb.onclick=()=>toast(nt.t);pa.appendChild(nb)}
+    pm.appendChild(paintStats(u));hd.append(pa,pm);if(nt)hd.style.marginTop='30px';
     const ub=getBn(u),w=h('div','pw'+(ub?' hb':''));if(ub)w.style.backgroundImage=bg(ub);w.appendChild(hd);
     const bio=chText(p.b||'');if(bio)w.appendChild(h('div','bio',bio));uo.appendChild(w);
     const r=h('div','ba'),f=isF(u);const fb=btn(f?'':'pri',f?'Mengikuti':'Ikuti',()=>setFol(u,!isF(u)));
     r.append(fb,btn('','Kirim DM',()=>{closeUser();openConv(u)}));uo.appendChild(r);
+    if(own()){const m=h('div','ba');m.append(btn('','Admin: ganti banner',()=>modPick(u)));if(ub)m.append(btn('','Admin: hapus banner',()=>{if(confirm('Hapus banner pengguna ini?'))modBanner(u,'')}));uo.appendChild(m)}
     paintHl(uo,u);const tb=h('div','tabs');const b=btn('on','',()=>{});b.appendChild(svg('grid',24));b.appendChild(h('span','','Postingan'));tb.appendChild(b);uo.appendChild(tb);paintPosts(uo,u);
     uo.scrollTop=y}
   function closeUser(){if(uo){uo.remove();uo=null;uu=null}}
