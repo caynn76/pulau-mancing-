@@ -5365,8 +5365,9 @@ async function buy(p){
   if(!ok){const cur=gm()||chk;cur.gems+=p.gem;try{localStorage.setItem(GK,JSON.stringify(cur))}catch(e){}toast('Gagal mengaktifkan, gem dikembalikan')}
   else toast('⭐ Premium '+p.n+' aktif sampai '+dt(exp));
   buying=0;render()}
+let admNama='',admHari='7';
 function render(){
-  const b=$('pmb');b.textContent='';const u=me();
+  const b=$('pmb'),f=document.activeElement;if(f&&b.contains(f)&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName))return;b.textContent='';const u=me();
   if(!u){b.appendChild(E('p','','Masuk dulu untuk memakai Premium.'));return}
   const own=isOwner(u),exp=+MAP[u]||0,on=isPrem(u);
   b.appendChild(E('p','pmst',own?'👑 Premium+ (pemilik, gratis selamanya)':on?'✅ Aktif sampai '+dt(exp)+' (sisa '+left(exp)+')'+(exp-Date.now()<=2*864e5?' ⚠️ segera habis':''):'Belum berlangganan'));
@@ -5388,22 +5389,23 @@ function render(){
   cp.onclick=()=>{try{navigator.clipboard.writeText(u).then(()=>toast('UID disalin'))}catch(e){toast(u)}};
   ur.append(E('small','','UID:'),uc,cp);b.appendChild(ur);
   if(own){
-    b.appendChild(E('h3','','Panel admin'));
+    b.appendChild(E('h3','pmadm','🛠 Panel admin'));
     if(TR.v==='deny')b.appendChild(E('small','','⚠️ Coba gratis belum jalan: pasang Rules /ptrial (lihat catatan v65 di kode).'));
     const now=Date.now(),all=Object.keys(MAP),act=all.filter(k=>(+MAP[k]||0)>now).sort((x,y)=>MAP[x]-MAP[y]),exs=all.filter(k=>(+MAP[k]||0)<=now);
     const soon=act.filter(k=>MAP[k]-now<=3*864e5).length;
     b.appendChild(E('small','','📊 Pelanggan aktif: '+act.length+' · habis ≤3 hari: '+soon+' · kedaluwarsa: '+exs.length));
-    const r1=E('div','pmrow'),inp=E('input'),sel=E('select'),go=E('button','pill','Aktifkan');
-    inp.placeholder='Nama atau UID';inp.autocomplete='off';
+    const r1=E('div','pmrow'),inp=E('input'),sel=E('select'),go=E('button','pill','⭐ Aktifkan');
+    inp.placeholder='🔍 Nama atau UID';inp.autocomplete='off';
     [[7,'7 hari'],[30,'30 hari'],[90,'90 hari'],[365,'1 tahun']].forEach(([d,t])=>{const o=E('option','',t);o.value=d;sel.appendChild(o)});go.type='button';
     go.onclick=async()=>{const k=resolve(inp.value);if(!k){toast(RAMB.length?'Ada beberapa yang cocok: '+RAMB.map(nm).join(', ')+'. Tulis nama lengkap atau UID':'Pengguna tidak ketemu: pakai UID lengkap');return}
-      go.disabled=true;const ok=await setExp(k,Math.max(Date.now(),+MAP[k]||0)+(+sel.value)*864e5);go.disabled=false;if(ok)toast('⭐ Premium aktif untuk '+nm(k))};
+      go.disabled=true;const ok=await setExp(k,Math.min(Date.now()+365*864e5,Math.max(Date.now(),+MAP[k]||0)+(+sel.value)*864e5));go.disabled=false;if(ok){admNama='';inp.blur();render();toast('⭐ Premium aktif untuk '+nm(k))}};
+    inp.value=admNama;inp.oninput=()=>{admNama=inp.value};sel.value=admHari;sel.onchange=()=>{admHari=sel.value;sel.blur()};
     r1.append(inp,sel,go);b.appendChild(r1);
     const ls=E('div','pmls');
     if(!act.length)ls.appendChild(E('small','','Belum ada pelanggan aktif.'));
-    act.forEach(k=>{const r=E('div','pmrow'),p7=E('button','pill','+7'),x=E('button','pill','Cabut');p7.type=x.type='button';
-      p7.onclick=()=>setExp(k,(+MAP[k]||0)+7*864e5);x.onclick=()=>{if(!x._a){x._a=1;x.textContent='Yakin?';setTimeout(()=>{x._a=0;x.textContent='Cabut'},3000);return}setExp(k,0)};
-      r.append(E('b','',nm(k)),E('small','','sisa '+left(MAP[k])),p7,x);ls.appendChild(r)});
+    act.forEach(k=>{const r=E('div','pmrow'),p7=E('button','pill','➕ 7 hari'),x=E('button','pill','🗑️ Cabut');p7.type=x.type='button';
+      p7.onclick=()=>setExp(k,Math.min(Date.now()+365*864e5,(+MAP[k]||0)+7*864e5));x.onclick=()=>{if(!x._a){x._a=1;x.textContent='⚠️ Yakin?';setTimeout(()=>{x._a=0;x.textContent='🗑️ Cabut'},3000);return}setExp(k,0)};
+      r.append(E('b','','👤 '+nm(k)),E('small','','⏳ sisa '+left(MAP[k])),p7,x);ls.appendChild(r)});
     b.appendChild(ls);
     if(exs.length){const cl=E('button','pill','🧹 Bersihkan '+exs.length+' data kedaluwarsa');cl.type='button';cl.style.marginTop='8px';
       cl.onclick=async()=>{cl.disabled=true;let bad=0;for(const k of exs)if(!await setExp(k,0))bad++;toast(bad?'Selesai, '+bad+' data gagal dibersihkan':'Data kedaluwarsa dibersihkan')};b.appendChild(cl)}
@@ -5425,7 +5427,17 @@ function render(){
       sv.onclick=async()=>{sv.disabled=true;
         try{await wfSave(ta.value,+md.value);toast('Filter kata disimpan')}
         catch(e){toast('Gagal menyimpan: pasang Rules /cfg/words (lihat catatan di kode)')}sv.disabled=false}}
-    logBox(b)}}
+    logBox(b);tabAdmin(b)}}
+let admTab=0;
+function tabAdmin(b){
+  const judul=b.querySelector('h3.pmadm'),nav=E('div','pmtab'),pane=['⭐ Premium','🚫 Filter','💰 Log','⚙️ Atur'].map(()=>E('div','pmpane'));
+  let log=false,n;
+  while((n=judul.nextSibling)){
+    if(n.tagName==='H3'&&n.textContent.includes('Log pembelian'))log=true;
+    pane[log?2:n.querySelector('textarea')?1:n.textContent.startsWith('🖤')?3:0].appendChild(n)}
+  const pilih=i=>{admTab=i;pane.forEach((x,j)=>{x.hidden=i!==j;nav.children[j].classList.toggle('on',i===j)})};
+  ['⭐ Premium','🚫 Filter','💰 Log','⚙️ Atur'].forEach((t,i)=>{const k=E('button','',t);k.type='button';k.onclick=()=>pilih(i);nav.appendChild(k)});
+  b.append(nav,...pane);pilih(admTab)}
 /* pintu masuk: tombol ⭐ di header (sebelah 🎣); warna & titik merah mengikuti status */
 function hdr(){const b=$('pmh');if(!b)return;const u=me(),on=isPrem(u),own=isOwner(u),exp=+MAP[u]||0;
   b.classList.toggle('on',on&&!own);b.classList.toggle('plus',own);
@@ -6357,6 +6369,21 @@ html:not(.px-off) :is(#pfv,#pfu) :is(.gr button,.hc,.ba button):active{scale:.94
 @keyframes p2masuk{from{opacity:0;transform:translateX(40px)}}
 @keyframes p2naik{from{opacity:0;transform:translateY(18px)}}
 @keyframes p2geser{from{opacity:0;transform:translateX(-16px)}}
+</style>
+<style id="poles-admin">
+#pmb h3.pmadm{margin:18px 0 8px;padding:10px 14px;border-radius:14px;background:linear-gradient(100deg,#7b3ff2,#e8489a);color:#fff}
+#pmb .pmpane .pmrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:10px;border-radius:14px;background:#8882;border:1px solid #8883}
+#pmb .pmpane .pmrow b{flex:1 1 40%;min-width:0;overflow-wrap:anywhere}
+#pmb .pmpane :is(input,select,textarea){box-sizing:border-box;min-height:40px;padding:8px 12px;border-radius:12px;border:1px solid #8886;font:inherit}
+#pmb .pmpane .pmrow input{flex:1 1 100%}#pmb .pmpane .pmrow select{flex:1}
+#pmb .pmpane textarea{width:100%}
+#pmb .pmpane button{min-height:38px;border-radius:12px;font-weight:700}
+#pmb .pmpane>small{display:block;padding:4px 2px;opacity:.8}
+#pmb .pmpane>small{display:block;padding:4px 2px;opacity:.8}
+#pmb .pmtab{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:8px 0}
+#pmb .pmtab button{border:0;border-radius:12px;padding:9px 2px;background:#8882;color:inherit;font:700 12px inherit;font-family:inherit}
+#pmb .pmtab button.on{background:linear-gradient(100deg,#7b3ff2,#e8489a);color:#fff}
+#pmb .pmpane[hidden]{display:none}
 </style>
 </body>
 </html>
