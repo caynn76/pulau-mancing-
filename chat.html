@@ -5931,7 +5931,7 @@ html.pxsl .scr .glass,html.pxsl .scr.glass,html.pxsl .scr>input,html.pxsl .lst.g
     if(!AU)return;closeFeed();const o=subPage('Beranda',null,true),box=h('div','fd');barisCerita(o);kerangka(box,'feed');o.appendChild(box);fo=o;
     o.style.bottom=Math.max(0,window.innerHeight-pnav.getBoundingClientRect().top)+'px';
     await loadUser(AU.uid);
-    const us=[AU.uid].concat(PD.fing.slice(0,30));
+    const us=[...new Set([AU.uid].concat(PD.fing,await keysOf('/cprof')))];
     const res=await Promise.all(us.map(async u=>{try{const r=await api('/cpost/'+u+'.json?orderBy=%22%24key%22&limitToLast=6');if(!r.ok)return[];const x=await r.json();return x&&typeof x==='object'?Object.keys(x).map(k=>Object.assign({id:k,u:u},x[k])):[]}catch(e){return[]}}));
     const all=[].concat(...res).filter(p=>p&&!p.h&&IMG_RE.test(p.th||'')).sort((a,b)=>(+b.t||0)-(+a.t||0)).slice(0,40);
     await ensureNames(all.map(p=>p.u));box.textContent='';

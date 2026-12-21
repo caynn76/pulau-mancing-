@@ -10,6 +10,11 @@ button{border:0;border-radius:18px;padding:8px 14px;background:#2b3566;color:#ff
 #info{text-align:center;padding:16px}
 #v{position:fixed;inset:0;background:#000e;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:12px}
 #v[hidden]{display:none}#v img{max-width:100%;max-height:70%}#del{background:#c0334d}
+button{transition:transform .15s}button:active{transform:scale(.95)}
+#g .sk{aspect-ratio:1;background:linear-gradient(100deg,#1c2448 30%,#2f3a6e 50%,#1c2448 70%) 0 0/300% 100%;animation:sk 1.2s linear infinite}
+@keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
+#vi{transition:opacity .2s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <header><b>Galeri</b><button id="re">Muat ulang</button></header>
 <div id="info"></div><div id="g"></div>
@@ -30,21 +35,29 @@ async function get(path){const r=await api(path);if(!r.ok)throw new Error(r.stat
 async function load(){
   const g=$('g');g.textContent='';
   if(!AU||!AU.rt){$('info').textContent='Login dulu di game, lalu buka Galeri lagi.';return}
-  $('info').textContent='Memuat…';
+  $('info').textContent='';for(let i=0;i<12;i++){const k=document.createElement('div');k.className='sk';g.appendChild(k)}
   try{
     const prof=await get('/cprof.json')||{},ids=Object.keys(prof),all=[];
     for(let i=0;i<ids.length;i+=8)await Promise.all(ids.slice(i,i+8).map(async u=>{
       const x=await get('/cpost/'+u+'.json?orderBy=%22%24key%22&limitToLast=30').catch(()=>null);
       for(const k in x||{})if(x[k]&&IMG.test(x[k].th||''))all.push({u:u,id:k,t:+x[k].t||0,c:String(x[k].c||''),th:x[k].th,n:String(prof[u].n||'Tanpa nama')})}));
-    all.sort((a,b)=>b.t-a.t);
+    all.sort((a,b)=>b.t-a.t);g.textContent='';
     all.forEach(p=>{const b=document.createElement('button'),s=document.createElement('small');s.textContent=p.n;b.style.backgroundImage='url("'+p.th+'")';b.appendChild(s);b.onclick=()=>show(p,b);g.appendChild(b)});
     $('info').textContent=all.length?'':'Belum ada postingan.';
-  }catch(e){$('info').textContent='Galeri gagal dimuat. Cek koneksi atau login ulang di game.'}}
+  }catch(e){g.textContent='';$('info').textContent='Galeri gagal dimuat. Cek koneksi atau login ulang di game.'}}
 async function show(p,b){
-  cur={p:p,b:b};$('vi').src=p.th;$('vn').textContent=p.n;$('vc').textContent=p.c;$('del').hidden=AU.uid!==OWNER;$('v').hidden=false;
+  cur={p:p,b:b};$('vi').src=p.th;$('vn').textContent=p.n;$('vc').textContent=p.c;$('del').hidden=AU.uid!==OWNER;$('v').hidden=false;$('vi').decode().catch(()=>{}).then(()=>{if(cur&&cur.p===p)zoom(b,false)});
   const f=await get('/cpostf/'+p.u+'/'+p.id+'.json').catch(()=>null);
-  if(cur&&cur.p===p&&typeof f==='string'&&IMG.test(f))$('vi').src=f}
-$('x').onclick=()=>{$('v').hidden=true;cur=null};
+  if(cur&&cur.p===p&&typeof f==='string'&&IMG.test(f)){const i=$('vi');i.src=f;if(!diam())i.animate([{opacity:.4},{opacity:1}],200)}}
+const diam=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+function zoom(b,tutup){
+  const i=$('vi');if(diam()||!i.animate)return null;
+  const a=b.getBoundingClientRect(),z=i.getBoundingClientRect();if(!z.width)return null;
+  const k={transform:'translate('+(a.left+a.width/2-z.left-z.width/2)+'px,'+(a.top+a.height/2-z.top-z.height/2)+'px) scale('+a.width/z.width+')',opacity:.3},n={transform:'none',opacity:1};
+  return i.animate(tutup?[n,k]:[k,n],{duration:220,easing:'ease-out'})}
+$('x').onclick=()=>{
+  const c=cur;cur=null;const done=()=>{if(!cur)$('v').hidden=true};
+  const an=c&&c.b.isConnected?zoom(c.b,true):null;if(an)an.onfinish=done;else done()};
 $('del').onclick=async()=>{
   if(!cur||!confirm('Hapus postingan '+cur.p.n+'?'))return;const {p,b}=cur,path=p.u+'/'+p.id+'.json';
   try{for(const d of ['/cpostf/','/cpost/']){const r=await api(d+path,{method:'DELETE'});if(!r.ok)throw 0}b.remove();$('x').onclick()}
