@@ -12,13 +12,38 @@ button{border:0;border-radius:20px;padding:9px 14px;background:#ffffff26;color:#
 #hit{position:absolute;inset:0;display:grid;place-items:center;font-size:90px;font-weight:700;pointer-events:none}
 #jepret{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid #888;padding:0}
 #zoom{width:70%;display:block;margin:0 auto}[hidden]{display:none!important}
+/* poles */
+button{background:#ffffff1f;font-weight:600;font-size:13px}button:disabled{opacity:.4}button.on{background:#ffd23f;color:#111}
+#atas{padding:8px}#box{border-radius:22px;background:#0b0b0e}
+#zb .bar{gap:4px;justify-content:center;padding:8px 6px 2px}#zb button{min-width:40px;padding:7px 9px;border-radius:50px}
+#zx{color:#ffd23f;font-size:13px}#zoom{accent-color:#ffd23f}
+#ambil{padding:12px}#jepret{width:74px;height:74px;border:4px solid #fff;box-shadow:inset 0 0 0 5px #000}
+#pakai button{flex:1;padding:13px 6px}
+#kilat{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){#hasil{animation:muncul .25s ease-out}#pakai{animation:naik .25s ease-out}}
+@keyframes muncul{from{opacity:0;transform:scale(1.04)}}@keyframes naik{from{opacity:0;transform:translateY(16px)}}
+#live{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#tanda{position:absolute;left:12px;top:12px;background:#000a;color:#ffd23f;border-radius:20px;padding:5px 11px;font-size:12px;font-weight:600;pointer-events:none}
+#box{margin:0 6px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#hasil{pointer-events:none}
+#atas button{background:#ffffff14}#atas button.on{background:#ffd23f}
+#catatan{text-align:center;color:#ffffff8c;font-size:12px;padding:6px 14px 0}
+#ambil>span,#putar{width:76px}
+#pakai button{flex:1 1 40%;border-radius:14px}
+button:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
+#filter{display:flex;gap:6px;justify-content:center;padding:6px 6px 0;overflow-x:auto}#filter button{padding:6px 11px;font-size:12px}
+#jepret.tekan{animation:denyut .45s ease-out}@keyframes denyut{40%{transform:scale(.82)}70%{box-shadow:inset 0 0 0 9px #000,0 0 0 12px #ffd23f66}}
+#hit.hitung{animation:angka 1s ease-out}@keyframes angka{from{transform:scale(1.8);opacity:0}30%{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#fokus{position:absolute;width:70px;height:70px;margin:-35px;border:2px solid #ffd23f;border-radius:14px;pointer-events:none;opacity:0}
+#atas button,#filter button{animation:turun .3s ease-out backwards}#atas button:nth-child(even){animation-delay:.07s}@keyframes turun{from{opacity:0;transform:translateY(-10px)}}
 </style></head><body>
-<div class="bar" id="atas"><button id="senter" hidden>Senter</button><button id="timer">Timer: mati</button><button id="garis">Grid</button><button id="jenis">Mode: foto</button><button id="unduh" hidden>Simpan video</button></div>
-<div id="box"><video id="vid" autoplay playsinline muted></video><canvas id="pre"></canvas><img id="hasil" alt="" hidden><div id="grid" hidden></div><div id="hit"></div></div>
+<div class="bar" id="atas"><button id="senter" hidden>Senter</button><button id="tlive">Live</button><button id="cap">Tanggal</button><button id="bingkai">Bingkai</button><button id="rasio">Kotak 1:1</button><button id="suara">Suara</button><button id="cermin" class="on">Cermin</button><button id="timer">Timer: mati</button><button id="garis">Grid</button><button id="jenis">Mode: foto</button><button id="unduh" hidden>Simpan video</button></div>
+<div id="box"><video id="vid" autoplay playsinline muted></video><canvas id="pre"></canvas><img id="hasil" alt="" hidden><div id="grid" hidden></div><canvas id="live" hidden></canvas><div id="fokus"></div><div id="tanda" hidden></div><div id="hit"></div></div>
 <div id="zb"><div class="bar"><button data-z="1">1x</button><button data-z="2">2x</button><button data-z="3">3x</button><button data-z="10">10x</button><button data-z="25">25x</button><b id="zx">1.0x</b></div><input type="range" id="zoom"></div>
-<div style="text-align:center;color:#ffd23f;padding:4px">Setiap foto otomatis masuk Galeri bersama. Video hanya di HP.</div>
+<div id="filter"></div><div id="catatan">Foto otomatis masuk Galeri bersama. Video dan gerakan Live hanya di HP.</div>
 <div class="bar" id="ambil"><span style="width:70px"></span><button id="jepret" aria-label="Ambil foto"></button><button id="putar">Putar</button></div>
-<div class="bar" id="pakai" hidden><button id="ulang" class="on">Foto lagi</button><button id="simpan">Simpan ke HP</button><button id="hapus">Hapus dari Galeri</button><button id="kirim" hidden>Kirim ulang</button></div>
+<div class="bar" id="pakai" hidden><button id="ulang" class="on">Foto lagi</button><button id="simpan">Simpan ke HP</button><button id="slive" hidden>Simpan Live</button><button id="hapus">Hapus dari Galeri</button><button id="kirim" hidden>Kirim ulang</button></div>
+<div id="kilat"></div>
 <script>
 const KEY='AIzaSyDQAa7hgphhZe6gyYZQaGXChcO1c6RGIaQ',URLDB='https://mancing-ikan-74951-default-rtdb.asia-southeast1.firebasedatabase.app',OWNER='pyjK3COGROWYOgMOsxCDs7hIDqb2';
 const IMG=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/,$=id=>document.getElementById(id);
@@ -34,10 +59,12 @@ async function api(path,opt){const t=await token();return fetch(URLDB+path+(path
 
 let st=null,depan=false,tunda=0,foto=null,sibuk=false,buka=false;
 const v=$('vid');
-let zm=1,hw=null,akhir=null,video=false,rek=null,klip=null;
+let kotak=false,bunyi=false,cermin=true,ac=null,fl='none',flFilm='none',cap=false,zm=1,hw=null,akhir=null,video=false,rek=null,klip=null;
 const hwk=()=>hw?Math.min(zm,hw.max/hw.min):1,dz=()=>zm/hwk();
 const tampil=()=>{if(document.hidden)return false;try{const w=frameElement&&frameElement.closest('.win');return !w||w.classList.contains('on')}catch(e){return true}};
-function mati(){if(rek)rek.stop();if(st){st.getTracks().forEach(t=>t.stop());st=null}}
+let pakaiLive=true,buf=[],film=[],putaran=0;
+try{pakaiLive=localStorage.getItem('kam-live')!=='0'}catch(e){}
+function mati(){buf=[];if(rek)rek.stop();if(st){st.getTracks().forEach(t=>t.stop());st=null}}
 async function nyala(){
   if(buka||st||foto||!tampil())return;buka=true;
   try{st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:depan?'user':'environment',width:{ideal:1920},height:{ideal:video?1080:1440},frameRate:{ideal:video?60:30}}});
@@ -52,18 +79,19 @@ const atur=o=>{const t=st&&st.getVideoTracks()[0];if(t)t.applyConstraints({advan
 setInterval(()=>{if(tampil()){if(!st&&!$('hit').textContent)nyala()}else mati()},700);
 function pasang(n){
   const z=$('zoom');zm=Math.max(1,Math.min(25,n));z.value=zm;$('zx').textContent=zm.toFixed(1)+'x';
+  document.querySelectorAll('[data-z]').forEach(b=>b.classList.toggle('on',Math.abs(zm-b.dataset.z)<.05));
   if(hw){clearTimeout(tz);tz=setTimeout(()=>atur({zoom:hw.min*hwk()}),80)};bingkai()}
 let tz=0;
 function bingkai(){}
 function pratinjau(){
   requestAnimationFrame(pratinjau);
   const p=$('pre'),w=v.videoWidth,h=v.videoHeight;p.hidden=v.hidden;if(!st||v.hidden||!w)return;
-  const k=Math.min(1,1280/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k),d=dz(),x=p.getContext('2d');
+  const q=kotak&&!video,rw=q?Math.min(w,h):w,rh=q?rw:h,k=Math.min(1,1280/Math.max(rw,rh)),cw=Math.round(rw*k),ch=Math.round(rh*k),d=dz(),x=p.getContext('2d');
   if(p.width!==cw||p.height!==ch){p.width=cw;p.height=ch}
-  x.setTransform(depan?-1:1,0,0,1,depan?cw:0,0);x.drawImage(v,(w-w/d)/2,(h-h/d)/2,w/d,h/d,0,0,cw,ch)}
+  x.setTransform(depan&&cermin?-1:1,0,0,1,depan&&cermin?cw:0,0);x.drawImage(v,(w-rw/d)/2,(h-rh/d)/2,rw/d,rh/d,0,0,cw,ch)}
 requestAnimationFrame(pratinjau);
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>pasang(+b.dataset.z));
-function mode(ada){$('zb').hidden=ada;$('hasil').hidden=!ada;v.hidden=ada;$('ambil').hidden=ada;$('atas').hidden=ada;$('pakai').hidden=!ada;if(ada){$('grid').hidden=true}else $('grid').hidden=!$('garis').classList.contains('on')}
+function mode(ada){$('filter').hidden=ada||video;$('zb').hidden=ada;$('hasil').hidden=!ada;v.hidden=ada;$('ambil').hidden=ada;$('atas').hidden=ada;$('pakai').hidden=!ada;if(ada){$('grid').hidden=true}else $('grid').hidden=!$('garis').classList.contains('on')}
 function kanvas(src,w,h,max,kotak){
   let x=0,y=0;if(kotak){const m=Math.min(w,h);x=(w-m)/2;y=(h-m)/2;w=h=m}
   const k=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
@@ -74,22 +102,29 @@ function tajam(src){
   for(let i=4;i<d.length;i+=4){const q=d[i+1]-d[i-3];t+=q*q}return t}
 function bingkaiFoto(){
   const w=v.videoWidth,h=v.videoHeight;if(!w)return null;
-  const c=document.createElement('canvas');const d=dz(),sw=w/d,sh=h/d;c.width=Math.round(sw);c.height=Math.round(sh);const x=c.getContext('2d');
-  if(depan){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);
+  const c=document.createElement('canvas');const d=dz(),m=Math.min(w,h),sw=(kotak?m:w)/d,sh=(kotak?m:h)/d;c.width=Math.round(sw);c.height=Math.round(sh);const x=c.getContext('2d');
+  x.filter=fl;if(depan&&cermin){x.translate(c.width,0);x.scale(-1,1)}x.drawImage(v,(w-sw)/2,(h-sh)/2,sw,sh,0,0,c.width,c.height);
   return c}
 async function jepret(){
-  let baik=null,n=-1;
+  let baik=null,n=-1;const live=pakaiLive,mulai=performance.now();buf.tahan=true;
   for(let i=0;i<5;i++){const c=bingkaiFoto();if(c){const t=tajam(c);if(t>n){n=t;baik=c}}await new Promise(r=>setTimeout(r,70))}
-  if(!baik||!st)return;
-  foto=baik;$('hasil').src=baik.toDataURL('image/jpeg',.92);mode(true);mati();kirim()}
+  if(!baik||!st){buf.tahan=false;return}
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('kilat').animate([{opacity:.9},{opacity:0}],280);
+  if(live){$('tanda').textContent='Live, tahan diam sebentar';$('tanda').hidden=false;await new Promise(r=>setTimeout(r,Math.max(0,1500-(performance.now()-mulai))))}
+  film=live?buf.slice():[];buf=[];flFilm=fl;const pinggir=bingkaiOn;
+  if(cap){const x=baik.getContext('2d'),u=Math.round(baik.width/28);x.filter='none';x.setTransform(1,0,0,1,0,0);x.font='600 '+u+'px system-ui';x.textAlign='right';x.shadowColor='#000';x.shadowBlur=u/4;x.fillStyle='#ffd23f';x.fillText(new Date().toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}),baik.width-u,baik.height-u)}
+  const ada=film.length>1;$('slive').hidden=!ada;$('tanda').hidden=!ada;$('tanda').textContent='Live: tahan foto untuk memutar';
+  if(pinggir){const t=Math.round(baik.width*.04),bw=Math.round(baik.width*.14),c=document.createElement('canvas');c.width=baik.width+t*2;c.height=baik.height+t+bw;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(baik,t,t);x.fillStyle='#14205a';x.textAlign='center';x.textBaseline='middle';x.font='600 '+Math.round(bw*.4)+'px system-ui';x.fillText('Pulau Mancing',c.width/2,baik.height+t+bw/2);baik=c}
+  foto=baik;$('hasil').src=baik.toDataURL('image/jpeg',.92);mode(true);mati();kirim();if(ada)main()}
 async function rekam(){
   if(rek){rek.stop();return}
   let mik=null;try{mik=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){}
   if(!st){if(mik)mik.getTracks().forEach(t=>t.stop());return}
   let sumber=st,jalan=true;
-  if(depan||dz()>1.01){
+  if((depan&&cermin)||dz()>1.01){
     const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;const x=c.getContext('2d');
-    const gambar=()=>{if(!jalan)return;const d=dz(),sw=v.videoWidth/d,sh=v.videoHeight/d;x.setTransform(depan?-1:1,0,0,1,depan?c.width:0,0);x.drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,c.width,c.height);requestAnimationFrame(gambar)};
+    const gambar=()=>{if(!jalan)return;const d=dz(),sw=v.videoWidth/d,sh=v.videoHeight/d;x.setTransform(depan&&cermin?-1:1,0,0,1,depan&&cermin?c.width:0,0);x.drawImage(v,(v.videoWidth-sw)/2,(v.videoHeight-sh)/2,sw,sh,0,0,c.width,c.height);requestAnimationFrame(gambar)};
     gambar();sumber=c.captureStream(60)}
   const trek=[...sumber.getVideoTracks(),...(mik?mik.getAudioTracks():[])];
   const tipe=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
@@ -100,18 +135,60 @@ async function rekam(){
   r.onstop=()=>{jalan=false;clearInterval(jam);$('hit').textContent='';if(mik)mik.getTracks().forEach(t=>t.stop());rek=null;$('jepret').style.background='#ff3b30';
     klip={b:new Blob(data,{type:tipe}),x:tipe.includes('mp4')?'mp4':'webm'};$('unduh').hidden=false;$('putar').disabled=$('jenis').disabled=false};
   rek=r;r.start(1000);$('jepret').style.background='#fff';$('unduh').hidden=true;$('putar').disabled=$('jenis').disabled=true}
-$('jenis').onclick=()=>{if(sibuk||rek)return;video=!video;$('jenis').textContent='Mode: '+(video?'video':'foto');$('jepret').style.background=video?'#ff3b30':'#fff';mati();nyala()};
+$('jenis').onclick=()=>{if(sibuk||rek)return;video=!video;$('filter').hidden=video;$('pre').style.filter=video?'none':fl;$('jenis').textContent='Mode: '+(video?'video':'foto');$('jepret').style.background=video?'#ff3b30':'#fff';mati();nyala()};
 $('unduh').onclick=()=>{if(!klip)return;const a=document.createElement('a');a.href=URL.createObjectURL(klip.b);a.download='video-'+Date.now()+'.'+klip.x;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 $('jepret').onclick=async()=>{
   if(sibuk||!st)return;if(video){sibuk=true;await rekam();sibuk=false;return}if(!setuju())return;sibuk=true;
-  for(let i=tunda;i>0;i--){$('hit').textContent=i;await new Promise(r=>setTimeout(r,1000))}
-  $('hit').textContent='';if(st){if(navigator.vibrate)navigator.vibrate(20);await jepret()}sibuk=false};
-$('putar').onclick=()=>{if(sibuk)return;depan=!depan;mati();nyala()};
+  for(let i=tunda;i>0;i--){$('hit').textContent=i;$('hit').classList.remove('hitung');void $('hit').offsetWidth;$('hit').classList.add('hitung');await new Promise(r=>setTimeout(r,1000))}
+  $('hit').classList.remove('hitung');$('hit').textContent='';if(st){$('jepret').classList.remove('tekan');void $('jepret').offsetWidth;$('jepret').classList.add('tekan');if(navigator.vibrate)navigator.vibrate(20);klik();await jepret()}sibuk=false};
+$('putar').onclick=()=>{if(sibuk)return;depan=!depan;if(!diam())$('box').animate([{transform:'perspective(800px) rotateY(90deg)'},{transform:'none'}],350);mati();nyala()};
 $('timer').onclick=()=>{tunda={0:3,3:10,10:0}[tunda];$('timer').textContent='Timer: '+(tunda?tunda+' dtk':'mati')};
 $('garis').onclick=()=>{$('garis').classList.toggle('on');$('grid').hidden=!$('garis').classList.contains('on');$('grid').style.inset='0'};
 $('senter').onclick=()=>atur({torch:$('senter').classList.toggle('on')});
 $('zoom').oninput=()=>pasang(+$('zoom').value);
-function lagi(){foto=null;akhir=null;mode(false);$('hit').textContent='';nyala()}
+$('tlive').classList.toggle('on',pakaiLive);
+$('tlive').onclick=()=>{if(sibuk)return;pakaiLive=!pakaiLive;buf=[];$('tlive').classList.toggle('on',pakaiLive);try{localStorage.setItem('kam-live',pakaiLive?'1':'0')}catch(e){}};
+// simpan bingkai 1,5 detik terakhir (15 per detik)
+setInterval(()=>{const p=$('pre');if(!pakaiLive||video||!st||foto||!p.width||v.videoWidth===0)return;
+  const c=kanvas(p,p.width,p.height,640);c.t=performance.now();buf.push(c);while(buf.length&&c.t-buf[0].t>(sibuk&&buf.tahan?3200:1500))buf.shift()},66);
+function henti(){putaran++;$('live').hidden=true}
+function main(akhirnya){
+  if(film.length<2)return;const id=++putaran,c=$('live'),x=c.getContext('2d'),awal=performance.now(),t0=film[0].t;
+  c.width=film[0].width;c.height=film[0].height;x.filter=flFilm;x.drawImage(film[0],0,0);c.hidden=false;
+  const langkah=()=>{if(id!==putaran)return;const t=t0+performance.now()-awal;let i=0;while(i<film.length-1&&film[i+1].t<=t)i++;
+    x.drawImage(film[i],0,0,c.width,c.height);
+    if(t<film[film.length-1].t)requestAnimationFrame(langkah);else{c.hidden=true;if(akhirnya)akhirnya()}};
+  langkah()}
+$('box').onpointerdown=()=>{if(foto&&!rekLive)main()};
+$('box').onpointerup=$('box').onpointercancel=$('box').onpointerleave=()=>{if(foto&&!rekLive)henti()};
+$('box').oncontextmenu=e=>e.preventDefault();
+let rekLive=null;
+$('slive').onclick=()=>{
+  if(rekLive||film.length<2)return;const c=$('live'),tipe=['video/mp4','video/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  if(!tipe||!c.captureStream){alert('HP ini belum bisa menyimpan Live');return}
+  c.width=film[0].width;c.height=film[0].height;const y=c.getContext('2d');y.filter=flFilm;y.drawImage(film[0],0,0);
+  const data=[],m=new MediaRecorder(c.captureStream(30),{mimeType:tipe,videoBitsPerSecond:5e6});rekLive=m;$('slive').disabled=$('ulang').disabled=true;
+  m.ondataavailable=e=>data.push(e.data);
+  m.onstop=()=>{rekLive=null;$('slive').disabled=$('ulang').disabled=false;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(data,{type:tipe}));a.download='live-'+Date.now()+'.'+(tipe.includes('mp4')?'mp4':'webm');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
+  m.start();main(()=>m.stop())};
+const diam=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+if('filter' in CanvasRenderingContext2D.prototype)[['Asli','none'],['Hangat','sepia(.3) saturate(1.4)'],['Dingin','hue-rotate(15deg) saturate(1.1) brightness(1.05)'],['Hitam putih','grayscale(1) contrast(1.1)'],['Retro','sepia(.6) contrast(.9) brightness(1.1)']].forEach(([n,f],i)=>{const b=$('filter').appendChild(document.createElement('button'));b.textContent=n;if(!i)b.className='on';
+  b.onclick=()=>{if(sibuk)return;fl=f;$('pre').style.filter=f;[...$('filter').children].forEach(o=>o.classList.toggle('on',o===b))}});
+let bingkaiOn=false;
+$('bingkai').onclick=()=>$('bingkai').classList.toggle('on',bingkaiOn=!bingkaiOn);
+function klik(){if(!bunyi||!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='square';o.frequency.setValueAtTime(1800,t);o.frequency.exponentialRampToValueAtTime(300,t+.07);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.1)}
+$('rasio').onclick=()=>{if(sibuk)return;$('rasio').classList.toggle('on',kotak=!kotak);buf=[];if(!diam())$('pre').animate([{transform:'scale(.9)',opacity:.4},{transform:'none',opacity:1}],250)};
+$('suara').onclick=()=>{$('suara').classList.toggle('on',bunyi=!bunyi);const A=window.AudioContext||window.webkitAudioContext;if(bunyi&&A){ac=ac||new A();ac.resume();klik()}};
+$('cermin').onclick=()=>{if(sibuk||rek)return;$('cermin').classList.toggle('on',cermin=!cermin);buf=[]};
+$('box').addEventListener('pointerdown',e=>{if(foto||diam())return;const a=$('box').getBoundingClientRect(),f=$('fokus');f.style.left=e.clientX-a.left+'px';f.style.top=e.clientY-a.top+'px';f.animate([{opacity:0,transform:'scale(1.5)'},{opacity:1,transform:'scale(1)',offset:.35},{opacity:0,transform:'scale(.95)'}],700)});
+$('cap').onclick=()=>$('cap').classList.toggle('on',cap=!cap);
+// cubit untuk zoom, ketuk dua kali untuk balik kamera
+let jarak=0,awalZ=1;const rentang=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+$('box').ontouchstart=e=>{if(!foto&&e.touches.length===2){jarak=rentang(e.touches);awalZ=zm}};
+$('box').ontouchmove=e=>{if(!foto&&jarak&&e.touches.length===2)pasang(awalZ*rentang(e.touches)/jarak)};
+$('box').ontouchend=()=>{jarak=0};
+$('box').ondblclick=()=>{if(!foto&&!rek)$('putar').click()};
+function lagi(){if(rekLive)return;henti();film=[];$('tanda').hidden=true;$('slive').hidden=true;foto=null;akhir=null;mode(false);$('hit').textContent='';nyala()}
 $('ulang').onclick=lagi;
 $('simpan').onclick=()=>foto.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='foto-'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},'image/jpeg',.95);
 function setuju(){
@@ -126,7 +203,7 @@ async function kirim(){
   try{
     const full=kanvas(f,f.width,f.height,1280).toDataURL('image/jpeg',.82),th=kanvas(f,f.width,f.height,320,true).toDataURL('image/jpeg',.7);
     const a=await api('/cpostf/'+AU.uid+'/'+id+'.json',{method:'PUT',body:JSON.stringify(full)});if(!a.ok)throw 0;
-    const r=await api('/cpost/'+AU.uid+'/'+id+'.json',{method:'PUT',body:JSON.stringify({t:Date.now(),c:'',th:th})});
+    const r=await api('/cpost/'+AU.uid+'/'+id+'.json',{method:'PUT',body:JSON.stringify({t:Date.now(),c:'📷 Kamera',th:th})});
     if(!r.ok){api('/cpostf/'+AU.uid+'/'+id+'.json',{method:'DELETE'}).catch(()=>{});throw 0}
     akhir=id;tombol('Masuk Galeri ✓',true)}
   catch(e){tombol('Gagal terkirim',false,true)}}

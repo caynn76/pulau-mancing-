@@ -15,10 +15,22 @@ button{transition:transform .15s}button:active{transform:scale(.95)}
 @keyframes sk{from{background-position:100% 0}to{background-position:0 0}}
 #vi{transition:opacity .2s}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#g .kam{position:absolute;top:4px;right:4px;background:#000a;border-radius:10px;padding:2px 6px;font-size:12px}
+header{position:sticky;top:0;background:#0f1530ee;z-index:1}
+#tab{display:flex;gap:8px;padding:0 12px 10px}#tab button.on{background:#ffd23f;color:#111;font-weight:600}
+#g{gap:4px;padding:0 4px}#g button{border-radius:12px;overflow:hidden;animation:pop .35s ease-out backwards}
+@keyframes pop{from{opacity:0;transform:scale(.8)}}
+#v{z-index:2;touch-action:none}#vi{border-radius:16px}#v>div:last-child{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}#vw{font-size:12px;opacity:.6}
+#cari{display:block;box-sizing:border-box;width:calc(100% - 24px);margin:0 12px 10px;padding:9px 14px;border:0;border-radius:18px;background:#1c2448;color:#fff;font:inherit}
+#tab{overflow-x:auto}#v:not([hidden]){animation:muncul .2s ease-out}@keyframes muncul{from{opacity:0}}
+#suka.on{background:#ff4d7a}
+#hati{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:90px;pointer-events:none;opacity:0}
+#g .fav{position:absolute;top:4px;left:4px;font-size:14px;text-shadow:0 0 4px #000}
 </style></head><body>
-<header><b>Galeri</b><button id="re">Muat ulang</button></header>
-<div id="info"></div><div id="g"></div>
-<div id="v" hidden><img id="vi" alt=""><b id="vn"></b><div id="vc"></div><div><button id="x">Tutup</button> <button id="del">Hapus (admin)</button></div></div>
+<header><b>Galeri</b><button id="kolom">Ukuran</button><button id="re">Muat ulang</button></header>
+<input id="cari" type="search" placeholder="Cari nama" aria-label="Cari nama"><div id="tab"><button data-f="semua" class="on">Semua</button><button data-f="kamera">Kamera</button><button data-f="aku">Punyaku</button><button data-f="suka">Favorit</button></div><div id="info"></div><div id="g"></div>
+<div id="v" hidden><img id="vi" alt=""><b id="vn"></b><div id="vc"></div><div id="vw"></div><div><button id="kiri" aria-label="Sebelumnya">‹</button> <button id="kanan" aria-label="Berikutnya">›</button> <button id="suka">♥ Favorit</button> <button id="dl">Simpan</button> <button id="putar">Putar otomatis</button> <button id="bagi" hidden>Bagikan</button> <button id="x">Tutup</button> <button id="del">Hapus (admin)</button></div></div>
+<div id="hati" aria-hidden="true">❤️</div>
 <script>
 const KEY='AIzaSyDQAa7hgphhZe6gyYZQaGXChcO1c6RGIaQ',URLDB='https://mancing-ikan-74951-default-rtdb.asia-southeast1.firebasedatabase.app',OWNER='pyjK3COGROWYOgMOsxCDs7hIDqb2';
 const IMG=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/,$=id=>document.getElementById(id);
@@ -42,11 +54,16 @@ async function load(){
       const x=await get('/cpost/'+u+'.json?orderBy=%22%24key%22&limitToLast=30').catch(()=>null);
       for(const k in x||{})if(x[k]&&IMG.test(x[k].th||''))all.push({u:u,id:k,t:+x[k].t||0,c:String(x[k].c||''),th:x[k].th,n:String(prof[u].n||'Tanpa nama')})}));
     all.sort((a,b)=>b.t-a.t);g.textContent='';
-    all.forEach(p=>{const b=document.createElement('button'),s=document.createElement('small');s.textContent=p.n;b.style.backgroundImage='url("'+p.th+'")';b.appendChild(s);b.onclick=()=>show(p,b);g.appendChild(b)});
-    $('info').textContent=all.length?'':'Belum ada postingan.';
+    semua=all;gambar()
   }catch(e){g.textContent='';$('info').textContent='Galeri gagal dimuat. Cek koneksi atau login ulang di game.'}}
-async function show(p,b){
-  cur={p:p,b:b};$('vi').src=p.th;$('vn').textContent=p.n;$('vc').textContent=p.c;$('del').hidden=AU.uid!==OWNER;$('v').hidden=false;$('vi').decode().catch(()=>{}).then(()=>{if(cur&&cur.p===p)zoom(b,false)});
+let semua=[],saring='semua',daftar=[];
+function gambar(){
+    const g=$('g');g.textContent='';daftar=[];
+    semua.filter(p=>p.n.toLowerCase().includes($('cari').value.trim().toLowerCase())&&(saring==='semua'||(saring==='kamera'?p.c.startsWith('📷'):saring==='suka'?fav.has(kunci(p)):p.u===AU.uid))).forEach((p,n)=>{const b=document.createElement('button'),s=document.createElement('small');s.textContent=p.n;b.style.backgroundImage='url("'+p.th+'")';b.appendChild(s);if(fav.has(kunci(p))){const h=document.createElement('span');h.className='fav';h.textContent='❤️';b.appendChild(h)}if(p.c.startsWith('📷')){const m=document.createElement('span');m.className='kam';m.textContent='📷';m.title='Dari Kamera';b.appendChild(m)}b.onclick=()=>show(p,b);b.style.animationDelay=Math.min(n,18)*30+'ms';daftar.push({p:p,b:b});g.appendChild(b)});
+    $('info').textContent=daftar.length?'':'Belum ada foto di sini.';}
+async function show(p,b,geser){
+  $('vw').textContent=p.t?new Date(p.t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'';$('vi').style.transform='';
+  cur={p:p,b:b};$('suka').classList.toggle('on',fav.has(kunci(p)));$('vi').src=p.th;$('vn').textContent=p.n;$('vc').textContent=p.c;$('del').hidden=AU.uid!==OWNER;$('v').hidden=false;$('vi').decode().catch(()=>{}).then(()=>{if(!cur||cur.p!==p)return;if(!geser)zoom(b,false);else if(!diam())$('vi').animate([{transform:'translateX('+geser*60+'px)',opacity:0},{transform:'none',opacity:1}],220)});
   const f=await get('/cpostf/'+p.u+'/'+p.id+'.json').catch(()=>null);
   if(cur&&cur.p===p&&typeof f==='string'&&IMG.test(f)){const i=$('vi');i.src=f;if(!diam())i.animate([{opacity:.4},{opacity:1}],200)}}
 const diam=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -60,7 +77,35 @@ $('x').onclick=()=>{
   const an=c&&c.b.isConnected?zoom(c.b,true):null;if(an)an.onfinish=done;else done()};
 $('del').onclick=async()=>{
   if(!cur||!confirm('Hapus postingan '+cur.p.n+'?'))return;const {p,b}=cur,path=p.u+'/'+p.id+'.json';
-  try{for(const d of ['/cpostf/','/cpost/']){const r=await api(d+path,{method:'DELETE'});if(!r.ok)throw 0}b.remove();$('x').onclick()}
+  try{for(const d of ['/cpostf/','/cpost/']){const r=await api(d+path,{method:'DELETE'});if(!r.ok)throw 0}semua=semua.filter(q=>q!==p);b.remove();$('x').onclick()}
   catch(e){alert('Ditolak: perbarui Rules cpost dan cpostf')}};
+const kunci=p=>p.u+'/'+p.id;let fav=new Set();try{fav=new Set(JSON.parse(localStorage.getItem('gal-fav')||'[]'))}catch(e){}
+$('suka').onclick=()=>{if(!cur)return;const k=kunci(cur.p),ada=!fav.has(k);ada?fav.add(k):fav.delete(k);try{localStorage.setItem('gal-fav',JSON.stringify([...fav]))}catch(e){}
+  $('suka').classList.toggle('on',ada);if(ada&&!diam())$('hati').animate([{opacity:0,transform:'translate(-50%,-50%) scale(.3)'},{opacity:1,transform:'translate(-50%,-50%) scale(1.2)',offset:.4},{opacity:0,transform:'translate(-50%,-90%) scale(1)'}],800)};
+$('x').addEventListener('click',()=>{if(saring==='suka')setTimeout(gambar,250)});
+$('cari').oninput=()=>gambar();
+let kol=3;try{kol=+localStorage.getItem('gal-kol')||3}catch(e){}
+const atur=()=>$('g').style.gridTemplateColumns='repeat('+kol+',1fr)';atur();
+$('kolom').onclick=()=>{kol=kol===4?2:kol+1;atur();try{localStorage.setItem('gal-kol',kol)}catch(e){}if(!diam())$('g').animate([{opacity:.3,transform:'scale(.96)'},{opacity:1,transform:'none'}],220)};
 $('re').onclick=load;load();
+document.querySelectorAll('[data-f]').forEach(t=>t.onclick=()=>{saring=t.dataset.f;document.querySelectorAll('[data-f]').forEach(o=>o.classList.toggle('on',o===t));gambar()});
+function pindah(a){if(!cur)return;const i=daftar.findIndex(d=>d.p===cur.p),d=daftar[i+a];if(d)show(d.p,d.b,a)}
+$('kiri').onclick=()=>pindah(-1);$('kanan').onclick=()=>pindah(1);
+let sx=null;$('vi').draggable=false;
+$('v').onpointerdown=e=>{sx=e.target.closest('button')?null:e.clientX};
+$('v').onpointerup=e=>{if(sx!==null&&Math.abs(e.clientX-sx)>50)pindah(e.clientX<sx?1:-1);sx=null};
+$('vi').ondblclick=()=>{const i=$('vi');i.style.transform=i.style.transform?'':'scale(2)'};
+let tayang=0;
+function stop(){clearInterval(tayang);tayang=0;$('putar').textContent='Putar otomatis'}
+$('putar').onclick=()=>{if(tayang)return stop();$('putar').textContent='Jeda';
+  tayang=setInterval(()=>{if(!cur||$('v').hidden)return stop();const i=daftar.findIndex(d=>d.p===cur.p),d=daftar[(i+1)%daftar.length];if(d)show(d.p,d.b,1)},3000)};
+['x','del','kiri','kanan'].forEach(id=>$(id).addEventListener('click',stop));
+$('vi').addEventListener('pointerdown',stop);
+const berkas=()=>{const d=atob($('vi').src.split(',')[1]),a=new Uint8Array(d.length);for(let i=0;i<d.length;i++)a[i]=d.charCodeAt(i);return new File([a],'galeri.jpg',{type:'image/jpeg'})};
+try{$('bagi').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.jpg',{type:'image/jpeg'})]}))}catch(e){}
+$('bagi').onclick=()=>{stop();navigator.share({files:[berkas()]}).catch(()=>{})};
+$('dl').onclick=()=>{const a=document.createElement('a');a.href=$('vi').src;a.download='galeri-'+Date.now()+'.jpg';a.click()};
+// muat ulang tiap Galeri dibuka lagi, supaya jepretan baru langsung muncul
+const tampil=()=>{if(document.hidden)return false;try{const w=frameElement&&frameElement.closest('.win');return !w||w.classList.contains('on')}catch(e){return true}};
+let tadi=tampil();setInterval(()=>{const kini=tampil();if(kini&&!tadi&&$('v').hidden)load();tadi=kini},700);
 </script></body></html>
