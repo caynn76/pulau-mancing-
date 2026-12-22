@@ -65,7 +65,7 @@ header{gap:5px}header button{width:38px;height:38px;flex:none}#pilih.on{backgrou
 </style></head><body>
 <header><b>Galeri</b><button id="pilih" aria-label="Pilih foto">Pilih</button><button id="acak" aria-label="Foto acak">Acak</button><button id="urut" aria-label="Urutkan">Urutkan</button><button id="kolom">Ukuran</button><button id="re">Muat ulang</button></header>
 <input id="cari" type="search" placeholder="Cari nama" aria-label="Cari nama"><div id="tab"><button data-f="semua" class="on">Semua</button><button data-f="kamera">Kamera</button><button data-f="aku">Punyaku</button><button data-f="suka">Favorit</button></div><div id="info"></div><div id="g"></div>
-<div id="massal" hidden><b id="jml"></b><button id="msimpan">Simpan</button><button id="mhapus">Hapus</button></div><div id="v" hidden><img id="vi" alt=""><b id="vn"></b><div id="vc"></div><div id="vw"></div><div><button id="kiri" aria-label="Sebelumnya">‹</button> <button id="kanan" aria-label="Berikutnya">›</button> <button id="suka">♥ Favorit</button> <button id="dl">Simpan</button> <button id="putar">Putar otomatis</button> <button id="bagi" hidden>Bagikan</button> <button id="x">Tutup</button> <button id="del">Hapus (admin)</button></div></div>
+<div id="massal" hidden><b id="jml"></b><button id="mkolase">Kolase</button><button id="msimpan">Simpan</button><button id="mhapus">Hapus</button></div><div id="v" hidden><img id="vi" alt=""><b id="vn"></b><div id="vc"></div><div id="vw"></div><div><button id="kiri" aria-label="Sebelumnya">‹</button> <button id="kanan" aria-label="Berikutnya">›</button> <button id="suka">♥ Favorit</button> <button id="dl">Simpan</button> <button id="putar">Putar otomatis</button> <button id="bagi" hidden>Bagikan</button> <button id="x">Tutup</button> <button id="del">Hapus (admin)</button></div></div>
 <div id="hati" aria-hidden="true">❤️</div>
 <script>
 const KEY='AIzaSyDQAa7hgphhZe6gyYZQaGXChcO1c6RGIaQ',URLDB='https://mancing-ikan-74951-default-rtdb.asia-southeast1.firebasedatabase.app',OWNER='pyjK3COGROWYOgMOsxCDs7hIDqb2';
@@ -130,9 +130,15 @@ $('kolom').onclick=()=>{kol=kol===4?2:kol+1;atur();try{localStorage.setItem('gal
 let terlama=false,pilihan=null;
 $('urut').onclick=()=>{terlama=!terlama;semua.reverse();gambar()};
 $('acak').onclick=()=>{if(pilihan||!daftar.length)return;const d=daftar[Math.random()*daftar.length|0];d.b.scrollIntoView({block:'center'});show(d.p,d.b)};
-function hitung(){$('massal').hidden=!pilihan;if(!pilihan)return;$('jml').textContent=pilihan.size+' dipilih';$('msimpan').disabled=!pilihan.size;$('mhapus').disabled=![...pilihan].some(bolehHapus)}
+function hitung(){$('massal').hidden=!pilihan;if(!pilihan)return;$('jml').textContent=pilihan.size+' dipilih';$('msimpan').disabled=!pilihan.size;$('mkolase').disabled=pilihan.size<2||pilihan.size>4;$('mhapus').disabled=![...pilihan].some(bolehHapus)}
 function tandai(p,b){pilihan.has(p)?pilihan.delete(p):pilihan.add(p);b.classList.toggle('dipilih',pilihan.has(p));hitung()}
 $('pilih').onclick=()=>{pilihan=pilihan?null:new Set();$('pilih').classList.toggle('on',!!pilihan);hitung();gambar()};
+$('mkolase').onclick=async()=>{$('mkolase').disabled=true;
+  try{const gbr=await Promise.all([...pilihan].map(async p=>{const f=await get('/cpostf/'+p.u+'/'+p.id+'.json');if(typeof f!=='string'||!IMG.test(f))throw 0;const i=new Image();i.src=f;await i.decode();return i}));
+    const n=gbr.length,c=document.createElement('canvas');c.width=1500;c.height=n===2?762:1500;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+    gbr.forEach((im,i)=>{const w=n===3&&i===2?1452:714,h=714,k=Math.max(w/im.width,h/im.height),sw=w/k,sh=h/k;x.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,24+(i%2)*738,24+(i>>1)*738,w,h)});
+    const a=document.createElement('a');a.href=c.toDataURL('image/jpeg',.92);a.download='kolase-'+Date.now()+'.jpg';a.click()}
+  catch(e){alert('Kolase gagal dibuat, coba lagi')}hitung()};
 $('msimpan').onclick=async()=>{const list=[...pilihan];$('msimpan').disabled=true;let gagal=0;
   for(const p of list){const f=await get('/cpostf/'+p.u+'/'+p.id+'.json').catch(()=>null);if(typeof f!=='string'||!IMG.test(f)){gagal++;continue}
     const a=document.createElement('a');a.href=f;a.download='galeri-'+p.id+'.jpg';a.click();await new Promise(r=>setTimeout(r,400))}
